@@ -495,9 +495,16 @@ fn find_static_ipa(root: &Path, build_dir: &Path) -> Option<PathBuf> {
     None
 }
 
-/// Older and ad-hoc DerivedData trees left directly in `build/`, besides the stable caches.
+/// Older and ad-hoc DerivedData trees left directly in `build/`, besides the stable caches and the
+/// trees a build is using (`tree_in_use`).
 fn prune_legacy_derived_data(build_dir: &Path) {
+    prune_derived_data(build_dir, running_commands);
+}
+
+fn prune_derived_data(build_dir: &Path, running: impl FnOnce() -> Vec<String>) {
     let Ok(entries) = fs::read_dir(build_dir) else { return };
+    let mut running = Some(running);
+    let mut commands: Option<Vec<String>> = None;
     for entry in entries.filter_map(Result::ok) {
         let path = entry.path();
         let name = entry.file_name().to_string_lossy().into_owned();
@@ -505,10 +512,70 @@ fn prune_legacy_derived_data(build_dir: &Path) {
             continue;
         }
         if path.join("Info.plist").is_file() && path.join("Build/Products").is_dir() && path.join("Build/Intermediates.noindex").is_dir() {
+            let commands = commands.get_or_insert_with(|| running.take().map(|f| f()).unwrap_or_default());
+            if let Some(why) = tree_in_use(&path, commands) {
+                println!("==> Keeping DerivedData {} ({why})", path.display());
+                continue;
+            }
             println!("==> Removing legacy DerivedData cache: {}", path.display());
             let _ = fs::remove_dir_all(&path);
         }
     }
+}
+
+/// How long an empty `.in-use` (a plain `touch`) holds its tree.
+const IN_USE_LEASE: Duration = Duration::from_secs(6 * 3600);
+
+/// Why the DerivedData tree `tree` is in use by a build outside build-and-sign, which the prune then
+/// leaves alone; None when nothing holds it. Agents build variants into `build/<name>` by hand, and
+/// the prune deleted one mid-build on 2026-11-28 (another agent's build-and-sign started two minutes
+/// into it). Held by:
+/// - its dotfile lock, `<tree>/.in-use`: holding a pid, while that process lives (`echo $$ >
+///   build/x/.in-use; exec xcodebuild ...`, so a build that dies frees it); empty, for IN_USE_LEASE
+///   after it was last written (`touch`, which covers a build and a later test run of it). The builder
+///   deletes it with the tree when done.
+/// - with no lock, a running process that names the tree on its command line (`-derivedDataPath
+///   build/x`, absolute or relative), so a raw build that took none is not deleted under it either.
+fn tree_in_use(tree: &Path, running: &[String]) -> Option<String> {
+    let lock = tree.join(".in-use");
+    if let Ok(meta) = fs::metadata(&lock) {
+        let text = fs::read_to_string(&lock).unwrap_or_default();
+        match text.trim().parse::<i32>() {
+            // SAFETY: signal 0 only checks that the process exists.
+            Ok(pid) if pid > 0 && unsafe { libc::kill(pid, 0) } == 0 => return Some(format!("locked by running pid {pid}")),
+            Ok(_) => {}
+            Err(_) if text.trim().is_empty() => {
+                let age = meta.modified().ok().and_then(|t| t.elapsed().ok());
+                if age.is_some_and(|a| a < IN_USE_LEASE) {
+                    return Some("locked by its .in-use".into());
+                }
+            }
+            Err(_) => {}
+        }
+    }
+    named_by(tree, running).then(|| "a running build names it".into())
+}
+
+/// Whether one of the `running` command lines names `tree`: its absolute path, `build/<name>`, or a
+/// path ending in `/build/<name>`, as an argument or an option's `=value`.
+fn named_by(tree: &Path, running: &[String]) -> bool {
+    let Some(name) = tree.file_name().map(|n| n.to_string_lossy().into_owned()) else { return false };
+    let absolute = tree.display().to_string();
+    let relative = format!("build/{name}");
+    let suffix = format!("/{relative}");
+    running.iter().any(|line| {
+        line.split_whitespace().any(|arg| {
+            let arg = arg.rsplit('=').next().unwrap_or(arg).trim_end_matches('/');
+            arg == absolute || arg == relative || arg.ends_with(&suffix)
+        })
+    })
+}
+
+/// Every running process's command line (`ps`); empty if it cannot be read.
+fn running_commands() -> Vec<String> {
+    Command::new("ps").args(["-axww", "-o", "command="]).stdin(Stdio::null()).output()
+        .map(|o| String::from_utf8_lossy(&o.stdout).lines().map(str::to_owned).collect())
+        .unwrap_or_default()
 }
 
 /// What `xcodebuild -showBuildSettings -json` says about `target`'s product.
@@ -1650,5 +1717,47 @@ mod tests {
         assert_eq!(fs::read_to_string(lock_dir.join("pid")).unwrap().trim(), std::process::id().to_string());
         drop(lock);
         assert!(!lock_dir.exists());
+    }
+
+    #[test]
+    fn the_prune_keeps_a_derived_data_tree_a_build_is_using() {
+        let dir = tempfile::tempdir().unwrap();
+        let tree = |name: &str| {
+            let t = dir.path().join(name);
+            fs::create_dir_all(t.join("Build/Products")).unwrap();
+            fs::create_dir_all(t.join("Build/Intermediates.noindex")).unwrap();
+            fs::write(t.join("Info.plist"), "").unwrap();
+            t
+        };
+        let stale = tree("dd-old");
+        let touched = tree("dd-touched");
+        fs::write(touched.join(".in-use"), "").unwrap();
+        let live = tree("dd-live");
+        fs::write(live.join(".in-use"), format!("{}\n", std::process::id())).unwrap();
+        let dead = tree("dd-dead");
+        fs::write(dead.join(".in-use"), "999999\n").unwrap();
+        let named = tree("dd-raw");
+        let kept = tree("DerivedData");
+        prune_derived_data(dir.path(), || {
+            vec!["/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild build-for-testing -derivedDataPath build/dd-raw -quiet".into()]
+        });
+        assert!(!stale.exists(), "nothing holds it");
+        assert!(touched.exists(), "an empty .in-use holds it for the lease");
+        assert!(live.exists(), "its .in-use names a running pid");
+        assert!(!dead.exists(), "the pid its .in-use names is gone");
+        assert!(named.exists(), "a running build names it on its command line");
+        assert!(kept.exists(), "build-and-sign's own cache");
+    }
+
+    #[test]
+    fn a_running_command_names_a_tree_by_its_absolute_or_build_relative_path() {
+        let tree = Path::new("/Users/x/Projects/App/build/dd-mac");
+        let names = |line: &str| named_by(tree, &[line.to_string()]);
+        assert!(names("xcodebuild -derivedDataPath /Users/x/Projects/App/build/dd-mac build"));
+        assert!(names("xcodebuild -derivedDataPath build/dd-mac/ build"));
+        assert!(names("swift build --scratch-path=build/dd-mac"));
+        assert!(names("xcodebuild -derivedDataPath ../App/build/dd-mac"));
+        assert!(!names("xcodebuild -derivedDataPath build/dd-mac2"));
+        assert!(!names("xcodebuild -derivedDataPath build/DerivedData"));
     }
 }
