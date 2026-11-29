@@ -13,6 +13,12 @@ Follow these steps in order, stopping on any error. Steps marked **USER** need t
 - In `~/Projects/Apparition`: `git status --porcelain` must be empty, and `git fetch origin && git status -sb` must show `main` not behind `origin/main`.
 - Before pushing the version commit or tag, run the same dependency preflight as CI: install the pinned `cargo-audit` version (`0.22.2`, recorded in `scripts/audit-dependencies.sh`), then run `scripts/audit-dependencies.sh .`. It checks both lock files are current, every git dependency is pinned, no crate is yanked, and no RustSec advisory is outside `scripts/audit-allow`. If it fails, fix dependencies before starting a release build; don't wait for `publish.py add` to find it after CI finishes.
 - For a release with the `macos` part: `xcodebuild -version` on this Mac, or some `/Applications/Xcode*.app`, must be the build `scripts/release-toolchain` names, and the release image must have it too (the macOS job fails when it doesn't). The audit in step 6 rebuilds the macOS files with it. Check now rather than after a 45-minute build.
+- For a release with the `app` part, translations must be current. Run `python3 ~/Projects/RAVESDK/scripts/l10n/sync-catalog.py --config l10n.json` (builds the iOS, visionOS and tvOS Release variants, about 5 minutes), then `python3 ~/Projects/RAVESDK/scripts/l10n/check-l10n.py --config l10n.json`. If sync changed the catalogs, or the check lists missing languages:
+  - translate the new strings for each language in `l10n.json` with `export-untranslated.py`, then write them in with `import-translations.py` (workflow in `~/Projects/RAVESDK/CLAUDE.md`, "Localization");
+  - check the check passes;
+  - commit the catalogs before the version bump.
+
+  New strings ship as `needs_review`, which the check reports as a warning and doesn't fail on; mention their count in the report.
 - `git log origin/main..main --format='%h %G? %s'` lists unpushed commits. Every one must show `G` (signed). If any is unsigned, stop: this repo's pre-push hook rejects unsigned commits authored as illixion, and signing needs a touch.
 
 ## 1. Decide the version
