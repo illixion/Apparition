@@ -1,6 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { UpdateBanner, UpdatePreferences } from '../ui/updater.js';
+import { setLocalization, t } from '../ui/l10n.js';
+
+const catalog = JSON.parse(readFileSync(new URL('../ui/strings.json', import.meta.url), 'utf8'));
+setLocalization(catalog, ['en']);
+
+test('regional locales use app translations and unsupported locales fall back to English', () => {
+  setLocalization(catalog, ['fr-CA', 'de-AT']);
+  assert.equal(t('update_restart'), 'Aktualisieren und neu starten');
+  setLocalization(catalog, ['fr-CA']);
+  assert.equal(t('update_restart'), 'Update & restart');
+  assert.equal(t('update_available_version', { version: '1.2.0' }), 'Apparition 1.2.0 is available.');
+});
 
 function fixture(busy = () => false, invoke) {
   const text = {};

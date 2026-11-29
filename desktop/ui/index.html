@@ -17,15 +17,15 @@
     <img src="shared/logo.svg" alt="" width="30" height="30" data-tauri-drag-region>
     <span data-tauri-drag-region>Apparition</span>
   </div>
-  <div class="views" role="tablist" aria-label="Views" data-tauri-drag-region hidden>
-    <button type="button" role="tab" id="tab-install" aria-selected="true" aria-controls="view-install">Install</button>
-    <button type="button" role="tab" id="tab-companion" aria-selected="false" aria-controls="view-companion">Settings <span class="tab-dot" id="companion-dot" role="img" aria-label="Companion stopped" title="Companion stopped"></span></button>
+  <div class="views" role="tablist" aria-label="Views" data-tauri-drag-region hidden data-l10n-aria-label="views">
+    <button type="button" role="tab" id="tab-install" aria-selected="true" aria-controls="view-install" data-l10n="install">Install</button>
+    <button type="button" role="tab" id="tab-companion" aria-selected="false" aria-controls="view-companion" data-l10n="settings_companion_dot">Settings <span class="tab-dot" id="companion-dot" role="img" aria-label="Companion stopped" title="Companion stopped" data-l10n-title="companion_stopped" data-l10n-aria-label="companion_stopped" data-l10n-slot="companion_dot"></span></button>
     <button type="button" role="tab" id="tab-apps" aria-selected="false" aria-controls="view-developer">Apps</button>
     <button type="button" role="tab" id="tab-debug" aria-selected="false" aria-controls="view-developer">Debug <span class="tab-count" id="debug-count" hidden></span></button>
     <button type="button" role="tab" id="tab-builds" aria-selected="false" aria-controls="view-developer">Builds <span class="tab-count" id="builds-count" hidden></span></button>
   </div>
-  <div class="mode-switch" id="mode-switch" role="group" aria-label="What Apparition is for" hidden>
-    <button type="button" id="mode-install" data-mode="install" aria-pressed="false">Install apps</button>
+  <div class="mode-switch" id="mode-switch" role="group" aria-label="What Apparition is for" hidden data-l10n-aria-label="what_apparition_is_for">
+    <button type="button" id="mode-install" data-mode="install" aria-pressed="false" data-l10n="install_apps">Install apps</button>
     <button type="button" id="mode-develop" data-mode="develop" aria-pressed="false">Develop apps</button>
   </div>
   <div id="setup-badge" class="setup-badge" role="status" hidden><span id="setup-badge-text"></span></div>
@@ -33,18 +33,18 @@
 
 <div id="update" class="update" role="status" aria-live="polite" hidden>
   <span id="update-text"></span>
-  <button type="button" class="button quiet small" id="update-open">Update &amp; restart</button>
+  <button type="button" class="button quiet small" id="update-open" data-l10n="update_restart">Update &amp; restart</button>
 </div>
 
 <div class="shell" id="view-install" role="tabpanel" aria-labelledby="tab-install">
-  <nav class="trail" aria-label="Steps">
+  <nav class="trail" aria-label="Steps" data-l10n-aria-label="steps">
     <ol id="trail">
-      <li data-step="welcome"><span class="mark"></span><span class="text"><span class="label">Welcome</span></span></li>
-      <li data-step="headset"><span class="mark"></span><span class="text"><span class="label">Find the device</span></span></li>
-      <li data-step="pair"><span class="mark"></span><span class="text"><span class="label">Pair</span><span class="note"></span></span></li>
-      <li data-step="signing"><span class="mark"></span><span class="text"><span class="label">Signing</span><span class="note"></span></span></li>
-      <li data-step="install"><span class="mark"></span><span class="text"><span class="label">Install</span></span></li>
-      <li data-step="done"><span class="mark"></span><span class="text"><span class="label">Done</span></span></li>
+      <li data-step="welcome"><span class="mark"></span><span class="text"><span class="label" data-l10n="welcome">Welcome</span></span></li>
+      <li data-step="headset"><span class="mark"></span><span class="text"><span class="label" data-l10n="find_the_device">Find the device</span></span></li>
+      <li data-step="pair"><span class="mark"></span><span class="text"><span class="label" data-l10n="pair">Pair</span><span class="note"></span></span></li>
+      <li data-step="signing"><span class="mark"></span><span class="text"><span class="label" data-l10n="signing">Signing</span><span class="note"></span></span></li>
+      <li data-step="install"><span class="mark"></span><span class="text"><span class="label" data-l10n="install">Install</span></span></li>
+      <li data-step="done"><span class="mark"></span><span class="text"><span class="label" data-l10n="done">Done</span></span></li>
     </ol>
   </nav>
 
@@ -56,13 +56,13 @@
 
 <div class="companion-view" id="view-mode" hidden>
   <main class="panel mode-panel" tabindex="-1">
-    <h1>What do you want to do?</h1>
-    <p class="lede">Both start from the same place: pairing a device and signing in to Apple. You can switch whenever you like with the buttons in the corner.</p>
+    <h1 data-l10n="what_do_you_want_to_do">What do you want to do?</h1>
+    <p class="lede" data-l10n="both_start_from_the_same_place_pairing_a_device">Both start from the same place: pairing a device and signing in to Apple. You can switch whenever you like with the buttons in the corner.</p>
     <div class="mode-cards">
       <button type="button" class="mode-card" data-mode="install">
         <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="m7.5 10 4.5 4.5 4.5-4.5"/><path d="M4 16v3a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-3"/></svg>
-        <span class="mode-card-title">Install apps</span>
-        <span class="mode-card-text">Put apps on your Vision Pro, iPhone, iPad or Apple TV from an .ipa, and keep them refreshed before they expire. Works with a free or paid Apple ID, on Windows, Linux or Mac.</span>
+        <span class="mode-card-title" data-l10n="install_apps">Install apps</span>
+        <span class="mode-card-text" data-l10n="put_apps_on_your_vision_pro_iphone_ipad_or_apple">Put apps on your Vision Pro, iPhone, iPad or Apple TV from an .ipa, and keep them refreshed before they expire. Works with a free or paid Apple ID, on Windows, Linux or Mac.</span>
       </button>
       <button type="button" class="mode-card" data-mode="develop">
         <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4.5 4L8 16"/><path d="m16 8 4.5 4L16 16"/><path d="m13.5 5-3 14"/></svg>
@@ -84,68 +84,68 @@
 
 <template id="t-companion">
   <section class="step companion">
-    <h1>Settings</h1>
-    <p class="lede">Apparition on your devices relies on this computer to reach the device it runs on (the relay), and a Mac for signing in to Apple (anisette). On a Mac that gives its own anisette, both are this companion, which keeps running from the <span data-role="where">menu bar</span> when this window is closed.</p>
-    <p class="companion-state" data-role="companion-state"><span class="tab-dot"></span><span data-role="companion-state-text">Companion stopped</span></p>
+    <h1 data-l10n="settings">Settings</h1>
+    <p class="lede" data-l10n="apparition_on_your_devices_relies_on_this_comput">Apparition on your devices relies on this computer to reach the device it runs on (the relay), and a Mac for signing in to Apple (anisette). On a Mac that gives its own anisette, both are this companion, which keeps running from the <span data-role="where" data-l10n="menu_bar" data-l10n-slot="where">menu bar</span> when this window is closed.</p>
+    <p class="companion-state" data-role="companion-state"><span class="tab-dot"></span><span data-role="companion-state-text" data-l10n="companion_stopped">Companion stopped</span></p>
 
     <div class="group">
       <div class="group-head">
-        <h2 class="small">Relay</h2>
+        <h2 class="small" data-l10n="relay">Relay</h2>
         <span class="badge" data-role="relay-badge"></span>
       </div>
-      <label class="check"><input type="checkbox" data-role="relay-on"><span>Relay Apparition's connections back to its device</span></label>
-      <p class="hint">Apparition can't reach its own device's pairing service directly, so it connects through this computer (port <span data-role="relay-port">49160</span>), on the same Wi&#8209;Fi or over Tailscale. In Apparition, Find companion shows <strong data-role="computer">this computer</strong>. What passes through is encrypted end to end: this computer holds no keys and no Apple ID.</p>
-      <label class="check"><input type="checkbox" data-role="advertise-on"><span>Let devices on this network find this computer</span></label>
-      <p class="hint" data-role="advertise-hint">Announces <strong data-role="computer-2">this computer</strong> over Bonjour (mDNS), so Find companion lists it. Anyone on the network can see that it runs Apparition; turn this off on networks you don't trust.</p>
-      <p class="hint" data-role="advertise-off" hidden>Not announced: Find companion won't list this computer. In Apparition on the device, enter <strong data-role="relay-address">this computer's address</strong> as the companion instead. Devices already using this computer keep connecting as before.</p>
-      <p class="hint" data-role="windows-firewall" hidden>Windows Defender Firewall is blocking Apparition, so your devices can't reach this PC: Find companion won't list it and connections never show up here. Windows blocks an app when its question about it goes unanswered (at login, say), and doesn't ask again. <button type="button" class="link" data-role="allow-firewall">Allow Apparition through the firewall</button></p>
+      <label class="check"><input type="checkbox" data-role="relay-on"><span data-l10n="relay_apparition_s_connections_back_to_its_devic">Relay Apparition's connections back to its device</span></label>
+      <p class="hint" data-l10n="apparition_can_t_reach_its_own_device_s_pairing">Apparition can't reach its own device's pairing service directly, so it connects through this computer (port <span data-role="relay-port" data-l10n-slot="relay_port">49160</span>), on the same Wi&#8209;Fi or over Tailscale. In Apparition, Find companion shows <strong data-role="computer" data-l10n="this_computer" data-l10n-slot="computer">this computer</strong>. What passes through is encrypted end to end: this computer holds no keys and no Apple ID.</p>
+      <label class="check"><input type="checkbox" data-role="advertise-on"><span data-l10n="let_devices_on_this_network_find_this_computer">Let devices on this network find this computer</span></label>
+      <p class="hint" data-role="advertise-hint" data-l10n="announces_computer_2_over_bonjour_mdns_so_find_c">Announces <strong data-role="computer-2" data-l10n="this_computer" data-l10n-slot="computer_2">this computer</strong> over Bonjour (mDNS), so Find companion lists it. Anyone on the network can see that it runs Apparition; turn this off on networks you don't trust.</p>
+      <p class="hint" data-role="advertise-off" hidden data-l10n="not_announced_find_companion_won_t_list_this_com">Not announced: Find companion won't list this computer. In Apparition on the device, enter <strong data-role="relay-address" data-l10n="this_computer_s_address" data-l10n-slot="relay_address">this computer's address</strong> as the companion instead. Devices already using this computer keep connecting as before.</p>
+      <p class="hint" data-role="windows-firewall" hidden data-l10n="windows_defender_firewall_is_blocking_apparition">Windows Defender Firewall is blocking Apparition, so your devices can't reach this PC: Find companion won't list it and connections never show up here. Windows blocks an app when its question about it goes unanswered (at login, say), and doesn't ask again. <button type="button" class="link" data-role="allow-firewall" data-l10n="allow_apparition_through_the_firewall" data-l10n-slot="allow_firewall">Allow Apparition through the firewall</button></p>
       <p class="status error" data-role="relay-error" hidden></p>
       <table class="connections" data-role="connections" hidden>
-        <thead><tr><th>Started</th><th>From</th><th>Port</th><th>To device</th><th>From device</th><th>State</th></tr></thead>
+        <thead><tr><th data-l10n="started">Started</th><th data-l10n="from">From</th><th data-l10n="port">Port</th><th data-l10n="to_device">To device</th><th data-l10n="from_device">From device</th><th data-l10n="state">State</th></tr></thead>
         <tbody></tbody>
       </table>
-      <p class="empty" data-role="no-connections">No connections yet.</p>
+      <p class="empty" data-role="no-connections" data-l10n="no_connections_yet">No connections yet.</p>
     </div>
 
     <div class="group">
-      <h2 class="small">Anisette for your devices</h2>
-      <p class="hint">To sign in to Apple, Apparition on a device and on your other computers needs anisette. A Mac on macOS 26 or earlier (Intel Macs included) offers its own here, and it is the best choice: sign-ins get the normal prompt on your devices. A macOS VM on an Apple-silicon Mac on macOS 27 works too, but Apple texts its sign-ins a code instead. On a Mac with little memory (8 GB) or a Windows or Linux PC, Apparition's own Android anisette needs no VM and no Mac. Any computer can instead pass a third-party anisette server's through, so a device can sign in with no Mac at all if Apple accepts what that server serves. Your devices and computers pair with this companion for either.</p>
+      <h2 class="small" data-l10n="anisette_for_your_devices">Anisette for your devices</h2>
+      <p class="hint" data-l10n="to_sign_in_to_apple_apparition_on_a_device_and_o">To sign in to Apple, Apparition on a device and on your other computers needs anisette. A Mac on macOS 26 or earlier (Intel Macs included) offers its own here, and it is the best choice: sign-ins get the normal prompt on your devices. A macOS VM on an Apple-silicon Mac on macOS 27 works too, but Apple texts its sign-ins a code instead. On a Mac with little memory (8 GB) or a Windows or Linux PC, Apparition's own Android anisette needs no VM and no Mac. Any computer can instead pass a third-party anisette server's through, so a device can sign in with no Mac at all if Apple accepts what that server serves. Your devices and computers pair with this companion for either.</p>
       <div class="modes compact" data-role="anisette-modes">
-        <label class="mode"><input type="radio" name="anisette-mode" value="off"><span class="mode-title">Don't offer it</span><span class="mode-text">This companion relays only.</span></label>
-        <label class="mode" data-role="mode-builtin"><input type="radio" name="anisette-mode" value="builtin"><span class="mode-title">This Mac's own</span><span class="mode-text">Made by macOS and sent to paired devices and computers over the encrypted channel. Its HTTP provider listens only on this Mac. It never sees an Apple ID or password.</span></label>
-        <label class="mode" data-role="mode-vm" hidden><input type="radio" name="anisette-mode" value="vm"><span class="mode-title">This Mac's anisette VM</span><span class="mode-text">Made by macOS in the VM set up below and sent the same way, over the encrypted channel to paired devices and computers only. The VM wakes in about a second when one signs in, and is saved to disk again when idle.</span></label>
-        <label class="mode" data-role="mode-android" hidden><input type="radio" name="anisette-mode" value="android"><span class="mode-title">Apparition's own (Android libraries)</span><span class="mode-text">Made in this app with the libraries of Apple's Apple Music app for Android, fetched from Apple on first use, and sent to paired devices and computers over the encrypted channel. It needs no VM, so it suits a Mac with 8 GB of memory, or a Mac on macOS 27. Apple turned this kind of anisette away before and may again; a Mac's own is the sure choice.</span></label>
-        <label class="mode" data-role="mode-server"><input type="radio" name="anisette-mode" value="server"><span class="mode-title">A third-party anisette server</span><span class="mode-text">An anisette (v3) server at an address you give, yours or someone else's, on any computer. This companion passes paired devices' and computers' anisette requests to it over the encrypted channel, so they never need to reach the server themselves. Only anisette goes there, never an Apple ID or password.</span></label>
+        <label class="mode"><input type="radio" name="anisette-mode" value="off"><span class="mode-title" data-l10n="don_t_offer_it">Don't offer it</span><span class="mode-text" data-l10n="this_companion_relays_only">This companion relays only.</span></label>
+        <label class="mode" data-role="mode-builtin"><input type="radio" name="anisette-mode" value="builtin"><span class="mode-title" data-l10n="this_mac_s_own">This Mac's own</span><span class="mode-text" data-l10n="made_by_macos_and_sent_to_paired_devices_and_com">Made by macOS and sent to paired devices and computers over the encrypted channel. Its HTTP provider listens only on this Mac. It never sees an Apple ID or password.</span></label>
+        <label class="mode" data-role="mode-vm" hidden><input type="radio" name="anisette-mode" value="vm"><span class="mode-title" data-l10n="this_mac_s_anisette_vm">This Mac's anisette VM</span><span class="mode-text" data-l10n="made_by_macos_in_the_vm_set_up_below_and_sent_th">Made by macOS in the VM set up below and sent the same way, over the encrypted channel to paired devices and computers only. The VM wakes in about a second when one signs in, and is saved to disk again when idle.</span></label>
+        <label class="mode" data-role="mode-android" hidden><input type="radio" name="anisette-mode" value="android"><span class="mode-title" data-l10n="apparition_s_own_android_libraries">Apparition's own (Android libraries)</span><span class="mode-text" data-l10n="made_in_this_app_with_the_libraries_of_apple_s_a">Made in this app with the libraries of Apple's Apple Music app for Android, fetched from Apple on first use, and sent to paired devices and computers over the encrypted channel. It needs no VM, so it suits a Mac with 8 GB of memory, or a Mac on macOS 27. Apple turned this kind of anisette away before and may again; a Mac's own is the sure choice.</span></label>
+        <label class="mode" data-role="mode-server"><input type="radio" name="anisette-mode" value="server"><span class="mode-title" data-l10n="a_third_party_anisette_server">A third-party anisette server</span><span class="mode-text" data-l10n="an_anisette_v3_server_at_an_address_you_give_you">An anisette (v3) server at an address you give, yours or someone else's, on any computer. This companion passes paired devices' and computers' anisette requests to it over the encrypted channel, so they never need to reach the server themselves. Only anisette goes there, never an Apple ID or password.</span></label>
       </div>
       <div class="server-config" data-role="server-config" hidden>
-        <label class="field">Anisette server address<input data-role="server-address" autocomplete="off" spellcheck="false" inputmode="url" placeholder="https://ani.example.com"></label>
-        <p class="hint">Apple gives developer access only to what a Mac makes, or to what is made to look like it, and changes what it accepts without notice. A server that works today may not tomorrow; Check asks it what it serves. The server sees the anisette identity of each device that signs in through it, and this computer's IP address.</p>
+        <label class="field" data-l10n="anisette_server_address_server_address">Anisette server address<input data-role="server-address" autocomplete="off" spellcheck="false" inputmode="url" placeholder="https://ani.example.com" data-l10n-placeholder="https_ani_example_com" data-l10n-slot="server_address"></label>
+        <p class="hint" data-l10n="apple_gives_developer_access_only_to_what_a_mac">Apple gives developer access only to what a Mac makes, or to what is made to look like it, and changes what it accepts without notice. A server that works today may not tomorrow; Check asks it what it serves. The server sees the anisette identity of each device that signs in through it, and this computer's IP address.</p>
         <div class="row">
-          <button type="button" class="button small" data-role="server-use">Offer this server</button>
-          <button type="button" class="button quiet small" data-role="server-check">Check it</button>
+          <button type="button" class="button small" data-role="server-use" data-l10n="offer_this_server">Offer this server</button>
+          <button type="button" class="button quiet small" data-role="server-check" data-l10n="check_it">Check it</button>
         </div>
         <p class="status" data-role="server-status" hidden></p>
       </div>
-      <p class="hint" data-role="anisette-not-mac" hidden>This computer doesn't give its own anisette: <span data-role="anisette-not-mac-why">only a Mac does</span>. Pair your devices with your Mac's Apparition for signing in, or offer Apparition's own or a third-party anisette server above; this companion relays for them either way.</p>
+      <p class="hint" data-role="anisette-not-mac" hidden data-l10n="this_computer_doesn_t_give_its_own_anisette_anis">This computer doesn't give its own anisette: <span data-role="anisette-not-mac-why" data-l10n="only_a_mac_does" data-l10n-slot="anisette_not_mac_why">only a Mac does</span>. Pair your devices with your Mac's Apparition for signing in, or offer Apparition's own or a third-party anisette server above; this companion relays for them either way.</p>
       <div class="access" data-role="access" hidden>
         <div class="group-head">
-          <h3 class="small">Who can use it</h3>
-          <span class="pill" data-role="access-pill">Paired devices only</span>
+          <h3 class="small" data-l10n="who_can_use_it">Who can use it</h3>
+          <span class="pill" data-role="access-pill" data-l10n="paired_devices_only">Paired devices only</span>
         </div>
-        <p class="hint" data-role="access-paired-hint">The first time, Apparition on a device asks to pair: both screens show a six-digit code, and you allow it here. Paired Apparition requests use the encrypted channel.</p>
+        <p class="hint" data-role="access-paired-hint" data-l10n="the_first_time_apparition_on_a_device_asks_to_pa">The first time, Apparition on a device asks to pair: both screens show a six-digit code, and you allow it here. Paired Apparition requests use the encrypted channel.</p>
 
       </div>
       <div class="pairing-request" data-role="pairing-request" hidden>
-        <p><strong data-role="pairing-device">A device</strong> (<span data-role="pairing-peer"></span>) asks to use this Mac's anisette and relay encrypted Apple connections.</p>
+        <p data-l10n="pairing_device_pairing_peer_asks_to_use_this_mac"><strong data-role="pairing-device" data-l10n="a_device" data-l10n-slot="pairing_device">A device</strong> (<span data-role="pairing-peer" data-l10n-slot="pairing_peer"></span>) asks to use this Mac's anisette and relay encrypted Apple connections.</p>
         <p class="pairing-code" data-role="pairing-code">000 000</p>
-        <p class="hint">Allow it only if the device or computer shows the same code. This grants anisette and Apple connection relay access; Apple credentials stay on the device.</p>
+        <p class="hint" data-l10n="allow_it_only_if_the_device_or_computer_shows_th">Allow it only if the device or computer shows the same code. This grants anisette and Apple connection relay access; Apple credentials stay on the device.</p>
         <div class="row">
-          <button type="button" class="button small" data-role="pairing-allow">Allow</button>
-          <button type="button" class="button quiet small" data-role="pairing-deny">Decline</button>
+          <button type="button" class="button small" data-role="pairing-allow" data-l10n="allow">Allow</button>
+          <button type="button" class="button quiet small" data-role="pairing-deny" data-l10n="decline">Decline</button>
         </div>
       </div>
       <table class="connections" data-role="paired-devices" hidden>
-        <thead><tr><th>Paired device or computer</th><th>Since</th><th></th></tr></thead>
+        <thead><tr><th data-l10n="paired_device_or_computer">Paired device or computer</th><th data-l10n="since">Since</th><th></th></tr></thead>
         <tbody></tbody>
       </table>
       <p class="status" data-role="anisette-status" hidden></p>
@@ -153,55 +153,55 @@
 
     <div class="group" data-role="vm" hidden>
       <div class="group-head">
-        <h2 class="small">Anisette VM on this Mac</h2>
+        <h2 class="small" data-l10n="anisette_vm_on_this_mac">Anisette VM on this Mac</h2>
         <span class="pill" data-role="vm-pill" hidden></span>
       </div>
-      <p class="hint" data-role="vm-intro">macOS 27 keeps this Mac's anisette to itself. A small macOS 26 virtual machine that exists only for that gives it instead, without lowering this Mac's security. The catch: Apple never prompts your devices for a sign-in made through a VM, so the 2FA code arrives by SMS to your trusted phone number only. A Mac on macOS 26 or earlier, Intel included, doesn't have that limit. Setting it up takes about 45 minutes with nothing to do, or about 11 if this Mac has the restore image already: a 20 GB download from Apple, checked against Apple's own checksum, then the install and two short visits to the VM's recoveryOS that Apparition types for itself. No administrator password is needed. It then needs about 30 GB of disk, and 1.5 GB of memory only while it runs: idle, it is saved to disk and stopped, and it wakes in about a second when a device signs in.</p>
-      <p class="hint" data-role="vm-memory-note" hidden>While it installs, the VM uses 4 GB of memory for a few minutes. Close heavy apps first if this Mac has 8 GB.</p>
+      <p class="hint" data-role="vm-intro" data-l10n="macos_27_keeps_this_mac_s_anisette_to_itself_a_s">macOS 27 keeps this Mac's anisette to itself. A small macOS 26 virtual machine that exists only for that gives it instead, without lowering this Mac's security. The catch: Apple never prompts your devices for a sign-in made through a VM, so the 2FA code arrives by SMS to your trusted phone number only. A Mac on macOS 26 or earlier, Intel included, doesn't have that limit. Setting it up takes about 45 minutes with nothing to do, or about 11 if this Mac has the restore image already: a 20 GB download from Apple, checked against Apple's own checksum, then the install and two short visits to the VM's recoveryOS that Apparition types for itself. No administrator password is needed. It then needs about 30 GB of disk, and 1.5 GB of memory only while it runs: idle, it is saved to disk and stopped, and it wakes in about a second when a device signs in.</p>
+      <p class="hint" data-role="vm-memory-note" hidden data-l10n="while_it_installs_the_vm_uses_4_gb_of_memory_for">While it installs, the VM uses 4 GB of memory for a few minutes. Close heavy apps first if this Mac has 8 GB.</p>
       <div class="vm-progress" data-role="vm-progress" hidden>
         <p class="vm-step" data-role="vm-step"></p>
         <span class="meter"><span class="meter-fill" data-role="vm-bar"></span></span>
       </div>
       <div class="row" data-role="vm-actions">
-        <button type="button" class="button small" data-role="vm-setup-run">Set up the anisette VM</button>
-        <button type="button" class="button quiet small" data-role="vm-pick">Use a restore image I have…</button>
-        <button type="button" class="button quiet small" data-role="vm-cancel" hidden>Stop</button>
-        <button type="button" class="button quiet small" data-role="vm-check" hidden>Check with Apple</button>
-        <button type="button" class="button quiet small" data-role="vm-show" hidden>Show the VM</button>
-        <button type="button" class="button quiet small" data-role="vm-password" hidden>Type its password</button>
-        <button type="button" class="button quiet small" data-role="vm-remove" hidden>Remove…</button>
+        <button type="button" class="button small" data-role="vm-setup-run" data-l10n="set_up_the_anisette_vm">Set up the anisette VM</button>
+        <button type="button" class="button quiet small" data-role="vm-pick" data-l10n="use_a_restore_image_i_have">Use a restore image I have…</button>
+        <button type="button" class="button quiet small" data-role="vm-cancel" hidden data-l10n="stop">Stop</button>
+        <button type="button" class="button quiet small" data-role="vm-check" hidden data-l10n="check_with_apple">Check with Apple</button>
+        <button type="button" class="button quiet small" data-role="vm-show" hidden data-l10n="show_the_vm">Show the VM</button>
+        <button type="button" class="button quiet small" data-role="vm-password" hidden data-l10n="type_its_password">Type its password</button>
+        <button type="button" class="button quiet small" data-role="vm-remove" hidden data-l10n="remove">Remove…</button>
       </div>
       <p class="status" data-role="vm-status" hidden></p>
     </div>
 
     <div class="group" data-role="vm-setup" hidden>
-      <h2 class="small">Your own macOS VM (UTM, by hand)</h2>
-      <p class="hint">For a VM that gives your anisette on macOS 27 (<a href="https://github.com/illixion/Apparition/blob/main/selfhost/macos-vm/README.md" target="_blank" rel="noreferrer">the walkthrough</a>). Boot the VM into recoveryOS, open Utilities &gt; Terminal, and type the line below with the address the VM can reach this Mac at. It installs this very build, with no internet needed.</p>
-      <div class="row"><button type="button" class="button small" data-role="vm-setup-start">Show the line to type</button></div>
+      <h2 class="small" data-l10n="your_own_macos_vm_utm_by_hand">Your own macOS VM (UTM, by hand)</h2>
+      <p class="hint" data-l10n="for_a_vm_that_gives_your_anisette_on_macos_27_a">For a VM that gives your anisette on macOS 27 (<a href="https://github.com/illixion/Apparition/blob/main/selfhost/macos-vm/README.md" target="_blank" rel="noreferrer" data-l10n="the_walkthrough" data-l10n-slot="a">the walkthrough</a>). Boot the VM into recoveryOS, open Utilities &gt; Terminal, and type the line below with the address the VM can reach this Mac at. It installs this very build, with no internet needed.</p>
+      <div class="row"><button type="button" class="button small" data-role="vm-setup-start" data-l10n="show_the_line_to_type">Show the line to type</button></div>
       <div data-role="vm-setup-lines" hidden>
-        <p class="hint">Which address? The one on the VM's network: UTM's shared network, this Mac's LAN address if the VM is bridged. (Docker and others add addresses too.)</p>
+        <p class="hint" data-l10n="which_address_the_one_on_the_vm_s_network_utm_s">Which address? The one on the VM's network: UTM's shared network, this Mac's LAN address if the VM is bridged. (Docker and others add addresses too.)</p>
         <ul class="plain" data-role="vm-setup-list"></ul>
-        <div class="row"><button type="button" class="button quiet small" data-role="vm-setup-stop">Stop</button></div>
+        <div class="row"><button type="button" class="button quiet small" data-role="vm-setup-stop" data-l10n="stop">Stop</button></div>
       </div>
       <p class="status" data-role="vm-setup-status" hidden></p>
     </div>
 
     <div class="group">
-      <h2 class="small">At login</h2>
-      <label class="check"><input type="checkbox" data-role="login"><span>Open Apparition when you log in, straight to the <span data-role="where">menu bar</span></span></label>
+      <h2 class="small" data-l10n="at_login">At login</h2>
+      <label class="check"><input type="checkbox" data-role="login"><span data-l10n="open_apparition_when_you_log_in_straight_to_the">Open Apparition when you log in, straight to the <span data-role="where" data-l10n="menu_bar" data-l10n-slot="where">menu bar</span></span></label>
     </div>
 
     <div class="group">
-      <h2 class="small">Updates</h2>
-      <label class="check"><input type="checkbox" role="switch" data-role="auto-updates"><span>Automatically check for desktop updates</span></label>
-      <p class="hint">Off unless you choose it. When enabled, Apparition contacts apparition.illixion.com on launch and every six hours for releases hosted on GitHub. Installing a verified update always needs your click.</p>
+      <h2 class="small" data-l10n="updates">Updates</h2>
+      <label class="check"><input type="checkbox" role="switch" data-role="auto-updates"><span data-l10n="automatically_check_for_desktop_updates">Automatically check for desktop updates</span></label>
+      <p class="hint" data-l10n="off_unless_you_choose_it_when_enabled_apparition">Off unless you choose it. When enabled, Apparition contacts apparition.illixion.com on launch and every six hours for releases hosted on GitHub. Installing a verified update always needs your click.</p>
       <p class="status error" data-role="update-preferences-status" hidden></p>
     </div>
 
     <div class="group">
-      <h2 class="small">Troubleshooting</h2>
-      <p class="hint">Something not working? Report it on GitHub: the form opens with this app's version and your computer's OS already filled in, and tells you what else to include. It sends nothing itself.</p>
-      <div class="row"><button type="button" class="button quiet small" data-role="report-problem">Report a problem…</button></div>
+      <h2 class="small" data-l10n="troubleshooting">Troubleshooting</h2>
+      <p class="hint" data-l10n="something_not_working_report_it_on_github_the_fo">Something not working? Report it on GitHub: the form opens with this app's version and your computer's OS already filled in, and tells you what else to include. It sends nothing itself.</p>
+      <div class="row"><button type="button" class="button quiet small" data-role="report-problem" data-l10n="report_a_problem">Report a problem…</button></div>
       <p class="status error" data-role="report-status" hidden></p>
       <label class="check"><input type="checkbox" role="switch" data-role="verbose-on"><span>Record what a sign-in sends to Apple</span></label>
       <p class="hint">For finding out what Apple changed. It writes each request a sign-in makes, and the answer, as structure and sizes only: no password, token, key or anisette value. Apple's error text can still name a team or an app ID, so read the file before you post it. Off unless you choose it.</p>
@@ -213,9 +213,9 @@
     </div>
 
     <div class="group">
-      <h2 class="small">Quitting</h2>
-      <p class="hint">Closing this window keeps the companion running; open Apparition again to get back here. Quitting stops the relay and the anisette server.</p>
-      <div class="row"><button type="button" class="button quiet small" data-role="quit">Quit Apparition</button></div>
+      <h2 class="small" data-l10n="quitting">Quitting</h2>
+      <p class="hint" data-l10n="closing_this_window_keeps_the_companion_running">Closing this window keeps the companion running; open Apparition again to get back here. Quitting stops the relay and the anisette server.</p>
+      <div class="row"><button type="button" class="button quiet small" data-role="quit" data-l10n="quit_apparition">Quit Apparition</button></div>
     </div>
   </section>
 </template>
@@ -223,13 +223,13 @@
 <template id="t-welcome">
   <section class="step welcome">
     <div class="welcome-copy">
-      <h1 data-role="welcome-title">Put Apparition on your Apple device.</h1>
-      <p class="lede">Apparition installs apps on your Vision Pro, iPhone, iPad or Apple TV and signs them right there, with your own Apple ID. This computer is needed once, to put Apparition itself on the device; after that it can keep running as Apparition's companion.</p>
-      <h2 class="small">What you need</h2>
+      <h1 data-role="welcome-title" data-l10n="put_apparition_on_your_apple_device">Put Apparition on your Apple device.</h1>
+      <p class="lede" data-l10n="apparition_installs_apps_on_your_vision_pro_ipho">Apparition installs apps on your Vision Pro, iPhone, iPad or Apple TV and signs them right there, with your own Apple ID. This computer is needed once, to put Apparition itself on the device; after that it can keep running as Apparition's companion.</p>
+      <h2 class="small" data-l10n="what_you_need">What you need</h2>
       <ul class="needs">
-        <li><strong>The device and this computer on the same Wi&#8209;Fi.</strong></li>
-        <li><strong>To pair the first time:</strong> Remote Devices open on Vision Pro, or Remote App and Devices on Apple TV; an iPhone or iPad on a cable to this computer, unlocked.</li>
-        <li><strong>An Apple ID,</strong> free or paid, <strong>or your own developer certificate</strong> (.p12 and provisioning profiles).</li>
+        <li><strong data-l10n="the_device_and_this_computer_on_the_same_wi_fi">The device and this computer on the same Wi&#8209;Fi.</strong></li>
+        <li data-l10n="strong_remote_devices_open_on_vision_pro_or_remo"><strong data-l10n="to_pair_the_first_time" data-l10n-slot="strong">To pair the first time:</strong> Remote Devices open on Vision Pro, or Remote App and Devices on Apple TV; an iPhone or iPad on a cable to this computer, unlocked.</li>
+        <li data-l10n="strong_free_or_paid_strong_2_p12_and_provisionin"><strong data-l10n="an_apple_id" data-l10n-slot="strong">An Apple ID,</strong> free or paid, <strong data-l10n="or_your_own_developer_certificate" data-l10n-slot="strong_2">or your own developer certificate</strong> (.p12 and provisioning profiles).</li>
       </ul>
     </div>
     <figure class="apparition" aria-hidden="true">
@@ -241,49 +241,49 @@
         <g class="ghost"><use href="#ghost" transform="rotate(-6 64 64)"/></g>
       </svg>
     </figure>
-    <div class="actions"><button type="button" class="button primary" data-go="headset">Get started</button></div>
+    <div class="actions"><button type="button" class="button primary" data-go="headset" data-l10n="get_started">Get started</button></div>
   </section>
 </template>
 
 <template id="t-headset">
   <section class="step">
-    <h1>Find your device</h1>
-    <p class="lede">For Vision Pro, put it on and open <strong>Settings &gt; General &gt; Remote Devices</strong>; for Apple TV, open <strong>Settings &gt; Remotes and Devices &gt; Remote App and Devices</strong>. It shows up here as ready to pair. A device this computer has paired with before needs nothing open.</p>
+    <h1 data-l10n="find_your_device">Find your device</h1>
+    <p class="lede" data-l10n="for_vision_pro_put_it_on_and_open_strong_for_app">For Vision Pro, put it on and open <strong data-l10n="settings_general_remote_devices" data-l10n-slot="strong">Settings &gt; General &gt; Remote Devices</strong>; for Apple TV, open <strong data-l10n="settings_remotes_and_devices_remote_app_and_devi" data-l10n-slot="strong_2">Settings &gt; Remotes and Devices &gt; Remote App and Devices</strong>. It shows up here as ready to pair. A device this computer has paired with before needs nothing open.</p>
 
     <div class="group">
       <div class="group-head">
-        <h2 class="small">On this network</h2>
-        <span class="searching" data-role="searching"><span class="dot"></span>Looking…</span>
-        <button type="button" class="button quiet small" data-role="search">Look again</button>
+        <h2 class="small" data-l10n="on_this_network">On this network</h2>
+        <span class="searching" data-role="searching" data-l10n="span_looking"><span class="dot" data-l10n-slot="span"></span>Looking…</span>
+        <button type="button" class="button quiet small" data-role="search" data-l10n="look_again">Look again</button>
       </div>
-      <ul class="choices" data-role="list" aria-label="Devices on this network"></ul>
-      <p class="empty" data-role="empty" hidden>Nothing found yet. Check that the device is awake, on the same Wi-Fi as this computer, and showing its pairing screen: Remote Devices on Vision Pro, Remote App and Devices on Apple TV.</p>
+      <ul class="choices" data-role="list" aria-label="Devices on this network" data-l10n-aria-label="devices_on_this_network"></ul>
+      <p class="empty" data-role="empty" hidden data-l10n="nothing_found_yet_check_that_the_device_is_awake">Nothing found yet. Check that the device is awake, on the same Wi-Fi as this computer, and showing its pairing screen: Remote Devices on Vision Pro, Remote App and Devices on Apple TV.</p>
       <p class="hint" data-role="mdns-hint" hidden></p>
     </div>
 
     <div class="group">
       <div class="group-head">
-        <h2 class="small">iPhone or iPad</h2>
-        <button type="button" class="button quiet small" data-role="usb-search">Look again</button>
+        <h2 class="small" data-l10n="iphone_or_ipad">iPhone or iPad</h2>
+        <button type="button" class="button quiet small" data-role="usb-search" data-l10n="look_again">Look again</button>
       </div>
-      <p class="hint">iPhone and iPad have no pairing code. The first time, plug it into this computer and unlock it: it asks when you start pairing whether to trust this computer, so tap Trust and enter its passcode. Once it trusts this computer, it can show up here over Wi-Fi too (&ldquo;Trusted, on the network&rdquo;), and pairing again works without the cable.</p>
-      <ul class="choices" data-role="usb-list" aria-label="Devices on a cable"></ul>
+      <p class="hint" data-l10n="iphone_and_ipad_have_no_pairing_code_the_first_t">iPhone and iPad have no pairing code. The first time, plug it into this computer and unlock it: it asks when you start pairing whether to trust this computer, so tap Trust and enter its passcode. Once it trusts this computer, it can show up here over Wi-Fi too (&ldquo;Trusted, on the network&rdquo;), and pairing again works without the cable.</p>
+      <ul class="choices" data-role="usb-list" aria-label="Devices on a cable" data-l10n-aria-label="devices_on_a_cable"></ul>
       <p class="hint" data-role="usb-note" hidden></p>
     </div>
 
     <details class="manual">
-      <summary>Enter its address instead</summary>
-      <p class="hint">On the device, its Wi-Fi network in Settings shows its IP address. The pairing port changes each time its pairing screen opens; another computer's <code>apparition-installer devices</code> shows it.</p>
+      <summary data-l10n="enter_its_address_instead">Enter its address instead</summary>
+      <p class="hint" data-l10n="on_the_device_its_wi_fi_network_in_settings_show">On the device, its Wi-Fi network in Settings shows its IP address. The pairing port changes each time its pairing screen opens; another computer's <code data-l10n-slot="code">apparition-installer devices</code> shows it.</p>
       <form class="row" data-role="manual">
-        <label class="field">IP address<input name="address" required inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="192.168.1.20"></label>
-        <label class="field narrow">Pairing port<input name="port" required inputmode="numeric" autocomplete="off" placeholder="51967"></label>
-        <button type="submit" class="button quiet">Pair with it</button>
+        <label class="field" data-l10n="ip_address_input">IP address<input name="address" required inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="192.168.1.20" data-l10n-slot="input"></label>
+        <label class="field narrow" data-l10n="pairing_port_input">Pairing port<input name="port" required inputmode="numeric" autocomplete="off" placeholder="51967" data-l10n-slot="input"></label>
+        <button type="submit" class="button quiet" data-l10n="pair_with_it">Pair with it</button>
       </form>
     </details>
 
     <div class="actions">
-      <button type="button" class="button quiet" data-go="welcome">Back</button>
-      <button type="button" class="button primary" data-role="continue" disabled>Continue</button>
+      <button type="button" class="button quiet" data-go="welcome" data-l10n="back">Back</button>
+      <button type="button" class="button primary" data-role="continue" disabled data-l10n="continue">Continue</button>
     </div>
   </section>
 </template>
@@ -298,208 +298,208 @@
       </span>
       <span class="badge"></span>
     </label>
-    <button type="button" class="link forget" hidden>Forget</button>
+    <button type="button" class="link forget" hidden data-l10n="forget">Forget</button>
   </li>
 </template>
 
 <template id="t-pair">
   <section class="step">
-    <h1>Pair with <span data-role="name">the device</span></h1>
-    <p class="lede">Pairing lets this computer install apps on the device. It happens once: the pairing is kept for next time.</p>
+    <h1 data-l10n="pair_with_name">Pair with <span data-role="name" data-l10n="the_device" data-l10n-slot="name">the device</span></h1>
+    <p class="lede" data-l10n="pairing_lets_this_computer_install_apps_on_the_d">Pairing lets this computer install apps on the device. It happens once: the pairing is kept for next time.</p>
     <ol class="howto">
-      <li>Keep the pairing screen open: <strong>Settings &gt; General &gt; Remote Devices</strong> on Vision Pro, <strong>Settings &gt; Remotes and Devices &gt; Remote App and Devices</strong> on Apple TV.</li>
-      <li>Select <strong>Start pairing</strong> below. The device shows a code.</li>
-      <li>Type that code here. An Apple TV then shows a second code, for Apparition on it: type that one too.</li>
+      <li data-l10n="keep_the_pairing_screen_open_strong_on_vision_pr">Keep the pairing screen open: <strong data-l10n="settings_general_remote_devices" data-l10n-slot="strong">Settings &gt; General &gt; Remote Devices</strong> on Vision Pro, <strong data-l10n="settings_remotes_and_devices_remote_app_and_devi" data-l10n-slot="strong_2">Settings &gt; Remotes and Devices &gt; Remote App and Devices</strong> on Apple TV.</li>
+      <li data-l10n="select_strong_below_the_device_shows_a_code">Select <strong data-l10n="start_pairing" data-l10n-slot="strong">Start pairing</strong> below. The device shows a code.</li>
+      <li data-l10n="type_that_code_here_an_apple_tv_then_shows_a_sec">Type that code here. An Apple TV then shows a second code, for Apparition on it: type that one too.</li>
     </ol>
     <p class="status" data-role="status" hidden></p>
     <div class="actions">
-      <button type="button" class="button quiet" data-go="headset">Back</button>
-      <button type="button" class="button primary" data-role="start">Start pairing</button>
+      <button type="button" class="button quiet" data-go="headset" data-l10n="back">Back</button>
+      <button type="button" class="button primary" data-role="start" data-l10n="start_pairing">Start pairing</button>
     </div>
   </section>
 </template>
 
 <template id="t-signing">
   <section class="step">
-    <h1>How should apps be signed?</h1>
-    <p class="lede">The device only runs apps signed for it. Choose what signs Apparition; Apparition can then keep using it to sign the apps you install.</p>
+    <h1 data-l10n="how_should_apps_be_signed">How should apps be signed?</h1>
+    <p class="lede" data-l10n="the_device_only_runs_apps_signed_for_it_choose_w">The device only runs apps signed for it. Choose what signs Apparition; Apparition can then keep using it to sign the apps you install.</p>
 
-    <div class="modes" role="radiogroup" aria-label="Signing">
+    <div class="modes" role="radiogroup" aria-label="Signing" data-l10n-aria-label="signing">
       <label class="mode">
         <input type="radio" name="mode" value="appleId">
-        <span class="mode-title">Apple ID</span>
-        <span class="mode-text">Free or paid. With a free Apple ID, apps last 7 days and Apparition refreshes them.</span>
+        <span class="mode-title" data-l10n="apple_id">Apple ID</span>
+        <span class="mode-text" data-l10n="free_or_paid_with_a_free_apple_id_apps_last_7_da">Free or paid. With a free Apple ID, apps last 7 days and Apparition refreshes them.</span>
       </label>
       <label class="mode">
         <input type="radio" name="mode" value="certificate">
-        <span class="mode-title">Your own certificate</span>
-        <span class="mode-text">A .p12 and provisioning profiles from a paid developer account. Apps last as long as the profile, usually a year.</span>
+        <span class="mode-title" data-l10n="your_own_certificate">Your own certificate</span>
+        <span class="mode-text" data-l10n="a_p12_and_provisioning_profiles_from_a_paid_deve">A .p12 and provisioning profiles from a paid developer account. Apps last as long as the profile, usually a year.</span>
       </label>
     </div>
 
     <form class="form" data-role="apple-id" hidden autocomplete="off">
-      <label class="field">Apple ID<input name="email" type="email" required autocomplete="off" spellcheck="false" placeholder="you@example.com"></label>
-      <label class="field">Password<input name="password" type="password" required autocomplete="off" spellcheck="false"></label>
-      <label class="field" data-role="anisette-source">Anisette data
-        <select name="source">
-          <option value="builtin" data-role="source-builtin">This Mac's own</option>
-          <option value="vm" data-role="source-vm">This Mac's anisette VM</option>
-          <option value="android" data-role="source-android">Apparition's own (Android libraries)</option>
-          <option value="paired">From my paired Mac</option>
-          <option value="server">From a third-party anisette server</option>
+      <label class="field" data-l10n="apple_id_input">Apple ID<input name="email" type="email" required autocomplete="off" spellcheck="false" placeholder="you@example.com" data-l10n-placeholder="you_example_com" data-l10n-slot="input"></label>
+      <label class="field" data-l10n="password_input">Password<input name="password" type="password" required autocomplete="off" spellcheck="false" data-l10n-slot="input"></label>
+      <label class="field" data-role="anisette-source" data-l10n="anisette_data_select">Anisette data
+        <select name="source" data-l10n-slot="select">
+          <option value="builtin" data-role="source-builtin" data-l10n="this_mac_s_own">This Mac's own</option>
+          <option value="vm" data-role="source-vm" data-l10n="this_mac_s_anisette_vm">This Mac's anisette VM</option>
+          <option value="android" data-role="source-android" data-l10n="apparition_s_own_android_libraries">Apparition's own (Android libraries)</option>
+          <option value="paired" data-l10n="from_my_paired_mac">From my paired Mac</option>
+          <option value="server" data-l10n="from_a_third_party_anisette_server">From a third-party anisette server</option>
         </select>
       </label>
-      <p class="hint" data-role="anisette-builtin-hint">Signing in to Apple needs "anisette" data from a Mac. macOS makes this Mac's, so there is nothing to run or install. Only Apple sees it.</p>
-      <p class="hint" data-role="anisette-vm-hint" hidden>Signing in to Apple needs "anisette" data from a Mac. The anisette VM set up in Settings makes it, waking for the sign-in if it is saved. Only Apple sees it. Apple sends the 2FA code by SMS for this, not to your devices.</p>
-      <p class="hint" data-role="anisette-android-hint" hidden>Signing in to Apple needs "anisette" data. Apparition makes it with the libraries of Apple's own Apple Music app for Android, which it fetches from Apple on first use and runs in this program. Only Apple sees it. Apple has turned this kind of anisette away before, so if it stops working, pair with a Mac instead.</p>
+      <p class="hint" data-role="anisette-builtin-hint" data-l10n="signing_in_to_apple_needs_anisette_data_from_a_m">Signing in to Apple needs "anisette" data from a Mac. macOS makes this Mac's, so there is nothing to run or install. Only Apple sees it.</p>
+      <p class="hint" data-role="anisette-vm-hint" hidden data-l10n="signing_in_to_apple_needs_anisette_data_from_a_m_2">Signing in to Apple needs "anisette" data from a Mac. The anisette VM set up in Settings makes it, waking for the sign-in if it is saved. Only Apple sees it. Apple sends the 2FA code by SMS for this, not to your devices.</p>
+      <p class="hint" data-role="anisette-android-hint" hidden data-l10n="signing_in_to_apple_needs_anisette_data_appariti">Signing in to Apple needs "anisette" data. Apparition makes it with the libraries of Apple's own Apple Music app for Android, which it fetches from Apple on first use and runs in this program. Only Apple sees it. Apple has turned this kind of anisette away before, so if it stops working, pair with a Mac instead.</p>
       <div class="paired-mac" data-role="anisette-paired">
-        <p class="hint" data-role="paired-mac-hint">Signing in to Apple needs "anisette" data from a Mac you own: your Mac on macOS 26 or earlier (best, Intel included), or a macOS VM on an Apple-silicon Mac (SMS codes only). Run Apparition there with its companion offering the Mac's anisette, then pair this computer with it. Requests travel over the companion's encrypted channel, never your Apple ID or password. <button type="button" class="link" data-role="help">More in the FAQ</button> No Mac? <button type="button" class="link" data-role="use-server">Use a third-party anisette server instead</button></p>
+        <p class="hint" data-role="paired-mac-hint" data-l10n="signing_in_to_apple_needs_anisette_data_from_a_m_3">Signing in to Apple needs "anisette" data from a Mac you own: your Mac on macOS 26 or earlier (best, Intel included), or a macOS VM on an Apple-silicon Mac (SMS codes only). Run Apparition there with its companion offering the Mac's anisette, then pair this computer with it. Requests travel over the companion's encrypted channel, never your Apple ID or password. <button type="button" class="link" data-role="help" data-l10n="more_in_the_faq" data-l10n-slot="help">More in the FAQ</button> No Mac? <button type="button" class="link" data-role="use-server" data-l10n="use_a_third_party_anisette_server_instead" data-l10n-slot="use_server">Use a third-party anisette server instead</button></p>
         <p class="status good" data-role="paired-mac-status" hidden></p>
         <div class="row" data-role="paired-mac-pair">
-          <label class="field">Mac's address<input name="macAddress" autocomplete="off" spellcheck="false" placeholder="name.local, 192.168.1.20 or a Tailscale address"></label>
-          <button type="button" class="button quiet" data-role="pair-mac">Pair</button>
+          <label class="field" data-l10n="mac_s_address_input">Mac's address<input name="macAddress" autocomplete="off" spellcheck="false" placeholder="name.local, 192.168.1.20 or a Tailscale address" data-l10n-placeholder="name_local_192_168_1_20_or_a_tailscale_address" data-l10n-slot="input"></label>
+          <button type="button" class="button quiet" data-role="pair-mac" data-l10n="pair">Pair</button>
         </div>
-        <label class="check"><input type="checkbox" name="macDeveloper" checked><span>Also deploy and debug apps through this Mac (<code>apparition mcp</code> for your agents, <code>apparition deploy</code> for builds)</span></label>
+        <label class="check"><input type="checkbox" name="macDeveloper" checked><span>Also deploy and debug apps through this Mac (<code data-l10n-slot="code">apparition mcp</code> for your agents, <code data-l10n-slot="code_2">apparition deploy</code> for builds)</span></label>
         <p class="pairing-code" data-role="mac-pairing-code" hidden></p>
         <p class="status" data-role="mac-pairing-status" hidden></p>
         <div class="row" data-role="paired-mac-actions" hidden>
-          <button type="button" class="link" data-role="repair-mac">Pair with another Mac</button>
-          <button type="button" class="link" data-role="forget-mac">Forget this Mac</button>
+          <button type="button" class="link" data-role="repair-mac" data-l10n="pair_with_another_mac">Pair with another Mac</button>
+          <button type="button" class="link" data-role="forget-mac" data-l10n="forget_this_mac">Forget this Mac</button>
         </div>
       </div>
-      <label class="field" data-role="anisette-server">Anisette server<input name="anisette" autocomplete="off" spellcheck="false" inputmode="url" placeholder="https://ani.example.com"></label>
-      <p class="hint" data-role="anisette-server-hint">The address of an anisette (v3) server, one you run or someone else's: another way to start without a Mac. Apparition doesn't provide one, but you can run your own in Docker (Docker Desktop or WSL): the README has the command, and its address is http://localhost:6970. It sees this computer's anisette identity and IP address, never your Apple ID or password. Apple gives developer access only to what a Mac makes, or to what is made to look like it, and changes what it accepts without notice, so whether a server works is settled by signing in; Check asks it what it serves first.</p>
+      <label class="field" data-role="anisette-server" data-l10n="anisette_server_input">Anisette server<input name="anisette" autocomplete="off" spellcheck="false" inputmode="url" placeholder="https://ani.example.com" data-l10n-placeholder="https_ani_example_com" data-l10n-slot="input"></label>
+      <p class="hint" data-role="anisette-server-hint" data-l10n="the_address_of_an_anisette_v3_server_one_you_run">The address of an anisette (v3) server, one you run or someone else's: another way to start without a Mac. Apparition doesn't provide one, but you can run your own in Docker (Docker Desktop or WSL): the README has the command, and its address is http://localhost:6970. It sees this computer's anisette identity and IP address, never your Apple ID or password. Apple gives developer access only to what a Mac makes, or to what is made to look like it, and changes what it accepts without notice, so whether a server works is settled by signing in; Check asks it what it serves first.</p>
       <div class="row" data-role="anisette-server-check-row">
-        <button type="button" class="button quiet small" data-role="anisette-server-check">Check server</button>
+        <button type="button" class="button quiet small" data-role="anisette-server-check" data-l10n="check_server">Check server</button>
       </div>
       <p class="status" data-role="anisette-server-status" hidden></p>
-      <p class="hint">Your password goes to Apple and nowhere else. It isn't saved.</p>
-      <div class="row"><button type="submit" class="button primary">Sign in</button></div>
+      <p class="hint" data-l10n="your_password_goes_to_apple_and_nowhere_else_it">Your password goes to Apple and nowhere else. It isn't saved.</p>
+      <div class="row"><button type="submit" class="button primary" data-l10n="sign_in">Sign in</button></div>
     </form>
 
     <form class="form key-import" data-role="key-import" hidden autocomplete="off">
-      <h2 class="small">Signing with this Apple ID on another device already?</h2>
-      <p class="hint">A free Apple ID holds two certificates. Use the one your other device signs with, rather than making another here.</p>
+      <h2 class="small" data-l10n="signing_with_this_apple_id_on_another_device_alr">Signing with this Apple ID on another device already?</h2>
+      <p class="hint" data-l10n="a_free_apple_id_holds_two_certificates_use_the_o">A free Apple ID holds two certificates. Use the one your other device signs with, rather than making another here.</p>
       <div class="row">
-        <button type="button" class="button quiet" data-role="nearby-receive">Receive from a Nearby Device</button>
-        <button type="button" class="link" data-role="nearby-stop" hidden>Stop waiting</button>
+        <button type="button" class="button quiet" data-role="nearby-receive" data-l10n="receive_from_a_nearby_device">Receive from a Nearby Device</button>
+        <button type="button" class="link" data-role="nearby-stop" hidden data-l10n="stop_waiting">Stop waiting</button>
       </div>
       <p class="hint" data-role="nearby-hint" hidden></p>
       <p class="status" data-role="nearby-status" hidden></p>
-      <p class="hint">Not on this network? In Apparition there, choose Share Signing in Settings, then Make a Key File; send the file here and type the five words it shows.</p>
+      <p class="hint" data-l10n="not_on_this_network_in_apparition_there_choose_s">Not on this network? In Apparition there, choose Share Signing in Settings, then Make a Key File; send the file here and type the five words it shows.</p>
       <div class="file-row">
-        <button type="button" class="button quiet" data-role="pick-key">Choose key file…</button>
-        <span class="file-name" data-role="key-name">No key file chosen</span>
+        <button type="button" class="button quiet" data-role="pick-key" data-l10n="choose_key_file">Choose key file…</button>
+        <span class="file-name" data-role="key-name" data-l10n="no_key_file_chosen">No key file chosen</span>
       </div>
-      <label class="field" data-role="key-words-field" hidden><span data-role="key-words-label">The five words</span><input name="words" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
-      <div class="row" data-role="key-submit-row" hidden><button type="submit" class="button quiet">Use this key</button></div>
+      <label class="field" data-role="key-words-field" hidden><span data-role="key-words-label" data-l10n="the_five_words">The five words</span><input name="words" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+      <div class="row" data-role="key-submit-row" hidden><button type="submit" class="button quiet" data-l10n="use_this_key">Use this key</button></div>
       <p class="status" data-role="key-status" hidden></p>
     </form>
 
     <form class="form" data-role="certificate" hidden autocomplete="off">
       <div class="file-row">
-        <button type="button" class="button quiet" data-role="pick-p12">Choose .p12…</button>
-        <span class="file-name" data-role="p12-name">No certificate chosen</span>
+        <button type="button" class="button quiet" data-role="pick-p12" data-l10n="choose_p12">Choose .p12…</button>
+        <span class="file-name" data-role="p12-name" data-l10n="no_certificate_chosen">No certificate chosen</span>
       </div>
-      <label class="field">Password for the .p12<input name="password" type="password" autocomplete="off" spellcheck="false"></label>
+      <label class="field" data-l10n="password_for_the_p12_input">Password for the .p12<input name="password" type="password" autocomplete="off" spellcheck="false" data-l10n-slot="input"></label>
       <div class="file-row">
-        <button type="button" class="button quiet" data-role="pick-profiles">Add profiles…</button>
-        <span class="file-name" data-role="profile-names">No profiles yet</span>
+        <button type="button" class="button quiet" data-role="pick-profiles" data-l10n="add_profiles">Add profiles…</button>
+        <span class="file-name" data-role="profile-names" data-l10n="no_profiles_yet">No profiles yet</span>
       </div>
-      <p class="hint">Development, ad hoc or enterprise profiles that list the device. A wildcard profile keeps each app's own bundle ID.</p>
-      <div class="row"><button type="submit" class="button primary">Use this certificate</button></div>
+      <p class="hint" data-l10n="development_ad_hoc_or_enterprise_profiles_that_l">Development, ad hoc or enterprise profiles that list the device. A wildcard profile keeps each app's own bundle ID.</p>
+      <div class="row"><button type="submit" class="button primary" data-l10n="use_this_certificate">Use this certificate</button></div>
     </form>
 
     <div class="signed" data-role="signed" hidden>
       <p class="signed-title" data-role="signed-title"></p>
       <ul class="signed-list" data-role="signed-list"></ul>
-      <button type="button" class="link" data-role="change">Use something else</button>
-      <div class="row"><button type="button" class="button quiet small" data-role="manage-app-ids" hidden>Manage App IDs</button></div>
+      <button type="button" class="link" data-role="change" data-l10n="use_something_else">Use something else</button>
+      <div class="row"><button type="button" class="button quiet small" data-role="manage-app-ids" hidden data-l10n="manage_app_ids">Manage App IDs</button></div>
       <div class="slots account-manager" data-role="app-id-manager" hidden></div>
       <div class="nearby-send" data-role="nearby-send" hidden>
-        <p class="hint">Your other devices and computers can sign with this computer's certificate too, rather than each making its own. In Apparition there, choose Settings > Get Signing from Another Device, then send it from here.</p>
-        <div class="row"><button type="button" class="button quiet" data-role="nearby-find">Send to a Nearby Device</button></div>
+        <p class="hint" data-l10n="your_other_devices_and_computers_can_sign_with_t">Your other devices and computers can sign with this computer's certificate too, rather than each making its own. In Apparition there, choose Settings > Get Signing from Another Device, then send it from here.</p>
+        <div class="row"><button type="button" class="button quiet" data-role="nearby-find" data-l10n="send_to_a_nearby_device">Send to a Nearby Device</button></div>
         <ul class="choices" data-role="nearby-list" hidden></ul>
         <div class="row" data-role="nearby-address-row" hidden>
-          <label class="field">Not listed? The address it shows<input name="nearbyAddress" data-role="nearby-address" autocomplete="off" spellcheck="false" placeholder="192.168.1.20:52144"></label>
-          <button type="button" class="button quiet" data-role="nearby-send-address">Send</button>
+          <label class="field" data-l10n="not_listed_the_address_it_shows_nearby_address">Not listed? The address it shows<input name="nearbyAddress" data-role="nearby-address" autocomplete="off" spellcheck="false" placeholder="192.168.1.20:52144" data-l10n-slot="nearby_address"></label>
+          <button type="button" class="button quiet" data-role="nearby-send-address" data-l10n="send">Send</button>
         </div>
         <p class="status" data-role="nearby-send-status" hidden></p>
       </div>
     </div>
 
     <div class="unsupported" data-role="unsupported" role="alert" hidden>
-      <p class="warning"><strong>Unsupported setup.</strong> The Android anisette is using Apple library files given to the command line with <code>--accept-unverified</code>, which don't match the version Apparition was built and tested with. Sign-in may fail or behave unpredictably, and nothing checks that these files are Apple's, though they run inside Apparition.</p>
-      <div class="row"><button type="button" class="button quiet" data-role="reset-libraries">Go back to Apple's own libraries</button></div>
+      <p class="warning" data-l10n="strong_the_android_anisette_is_using_apple_libra"><strong data-l10n="unsupported_setup" data-l10n-slot="strong">Unsupported setup.</strong> The Android anisette is using Apple library files given to the command line with <code data-l10n-slot="code">--accept-unverified</code>, which don't match the version Apparition was built and tested with. Sign-in may fail or behave unpredictably, and nothing checks that these files are Apple's, though they run inside Apparition.</p>
+      <div class="row"><button type="button" class="button quiet" data-role="reset-libraries" data-l10n="go_back_to_apple_s_own_libraries">Go back to Apple's own libraries</button></div>
       <p class="status" data-role="reset-status" hidden></p>
     </div>
 
     <p class="status" data-role="status" hidden></p>
 
     <div class="recovery" data-role="recovery" hidden>
-      <div class="row"><button type="button" class="button quiet" data-role="retry">Try again</button></div>
+      <div class="row"><button type="button" class="button quiet" data-role="retry" data-l10n="try_again">Try again</button></div>
       <details class="advanced" data-role="own-libraries" hidden>
-        <summary>Advanced: use Apple Music's libraries from a file</summary>
-        <p class="hint">If this computer can't download them from Apple, get the Apple Music APK for Android from Apple some other way and choose it here. Or choose <code>libstoreservicescore.so</code> and <code>libCoreADI.so</code> from inside it (its <code>lib/arm64-v8a</code> or <code>lib/x86_64</code> folder, whichever matches this computer). Then Try again.</p>
-        <p class="hint warning">Apparition runs these libraries inside its own process. It takes only files whose SHA-256 matches the version it was built and tested with, but it can't tell where a file came from, so use files you downloaded from Apple yourself.</p>
+        <summary data-l10n="advanced_use_apple_music_s_libraries_from_a_file">Advanced: use Apple Music's libraries from a file</summary>
+        <p class="hint" data-l10n="if_this_computer_can_t_download_them_from_apple">If this computer can't download them from Apple, get the Apple Music APK for Android from Apple some other way and choose it here. Or choose <code data-l10n-slot="code">libstoreservicescore.so</code> and <code data-l10n-slot="code_2">libCoreADI.so</code> from inside it (its <code data-l10n-slot="code_3">lib/arm64-v8a</code> or <code data-l10n-slot="code_4">lib/x86_64</code> folder, whichever matches this computer). Then Try again.</p>
+        <p class="hint warning" data-l10n="apparition_runs_these_libraries_inside_its_own_p">Apparition runs these libraries inside its own process. It takes only files whose SHA-256 matches the version it was built and tested with, but it can't tell where a file came from, so use files you downloaded from Apple yourself.</p>
         <div class="file-row">
-          <button type="button" class="button quiet" data-role="pick-libraries">Choose APK or libraries…</button>
-          <span class="file-name" data-role="libraries-name">No file chosen</span>
+          <button type="button" class="button quiet" data-role="pick-libraries" data-l10n="choose_apk_or_libraries">Choose APK or libraries…</button>
+          <span class="file-name" data-role="libraries-name" data-l10n="no_file_chosen">No file chosen</span>
         </div>
         <p class="status" data-role="libraries-status" hidden></p>
       </details>
     </div>
 
     <div class="actions">
-      <button type="button" class="button quiet" data-role="back">Back</button>
-      <button type="button" class="button primary" data-role="continue" disabled>Continue</button>
+      <button type="button" class="button quiet" data-role="back" data-l10n="back">Back</button>
+      <button type="button" class="button primary" data-role="continue" disabled data-l10n="continue">Continue</button>
     </div>
   </section>
 </template>
 
 <template id="t-install">
   <section class="step">
-    <h1>Install Apparition</h1>
-    <p class="lede" data-role="lede">The latest official release, checked against Apparition's release signature before it's used.</p>
-    <p class="warning" data-role="legacy-note" hidden><strong>iOS 17.3 and earlier is untested.</strong> Apparition installs to this device over the cable (or Wi-Fi sync), the way Finder does, and it hasn't been tried on a real one yet. Apparition itself and JIT need iOS 17.4, so choose an app file; refresh an app by installing it again from here. <button type="button" class="link" data-role="legacy-report">Tell us how it went</button>, whether it works or not.</p>
-    <p class="warning" data-role="untested-note" hidden><strong data-role="untested-title">This version is untested.</strong> Apparition runs on iOS and tvOS 17.4 and visionOS 2 or later, but it has only been tried on 26 and later, so on this device it's best effort. If something doesn't work, <button type="button" class="link" data-role="untested-report">tell us what happened</button> (or use Report a Problem in Apparition's Settings).</p>
+    <h1 data-l10n="install_apparition">Install Apparition</h1>
+    <p class="lede" data-role="lede" data-l10n="the_latest_official_release_checked_against_appa">The latest official release, checked against Apparition's release signature before it's used.</p>
+    <p class="warning" data-role="legacy-note" hidden data-l10n="strong_apparition_installs_to_this_device_over_t"><strong data-l10n="ios_17_3_and_earlier_is_untested" data-l10n-slot="strong">iOS 17.3 and earlier is untested.</strong> Apparition installs to this device over the cable (or Wi-Fi sync), the way Finder does, and it hasn't been tried on a real one yet. Apparition itself and JIT need iOS 17.4, so choose an app file; refresh an app by installing it again from here. <button type="button" class="link" data-role="legacy-report" data-l10n="tell_us_how_it_went" data-l10n-slot="legacy_report">Tell us how it went</button>, whether it works or not.</p>
+    <p class="warning" data-role="untested-note" hidden data-l10n="untested_title_apparition_runs_on_ios_and_tvos_1"><strong data-role="untested-title" data-l10n="this_version_is_untested" data-l10n-slot="untested_title">This version is untested.</strong> Apparition runs on iOS and tvOS 17.4 and visionOS 2 or later, but it has only been tried on 26 and later, so on this device it's best effort. If something doesn't work, <button type="button" class="link" data-role="untested-report" data-l10n="tell_us_what_happened" data-l10n-slot="untested_report">tell us what happened</button> (or use Report a Problem in Apparition's Settings).</p>
 
     <details class="advanced" data-role="advanced">
-      <summary>Advanced</summary>
-      <div class="modes compact" role="radiogroup" aria-label="What to install">
+      <summary data-l10n="advanced">Advanced</summary>
+      <div class="modes compact" role="radiogroup" aria-label="What to install" data-l10n-aria-label="what_to_install">
         <label class="mode">
           <input type="radio" name="what" value="latest" checked>
-          <span class="mode-title">Latest Apparition</span>
-          <span class="mode-text">From apparition.illixion.com, signature checked.</span>
+          <span class="mode-title" data-l10n="latest_apparition">Latest Apparition</span>
+          <span class="mode-text" data-l10n="from_apparition_illixion_com_signature_checked">From apparition.illixion.com, signature checked.</span>
         </label>
         <label class="mode">
           <input type="radio" name="what" value="local">
-          <span class="mode-title">An app file</span>
-          <span class="mode-text" data-role="local-name">An .ipa, or a .deb such as Kodi's, on this computer.</span>
+          <span class="mode-title" data-l10n="an_app_file">An app file</span>
+          <span class="mode-text" data-role="local-name" data-l10n="an_ipa_or_a_deb_such_as_kodi_s_on_this_computer">An .ipa, or a .deb such as Kodi's, on this computer.</span>
         </label>
       </div>
-      <label class="check"><input type="checkbox" data-role="handoff" checked> Share the signing with Apparition, so it can refresh itself and your apps</label>
-      <p>Before signing, review app extensions, App ID usage, and whether to keep existing app data.</p>
+      <label class="check" data-l10n="handoff_share_the_signing_with_apparition_so_it"><input type="checkbox" data-role="handoff" checked data-l10n-slot="handoff"> Share the signing with Apparition, so it can refresh itself and your apps</label>
+      <p data-l10n="before_signing_review_app_extensions_app_id_usag">Before signing, review app extensions, App ID usage, and whether to keep existing app data.</p>
     </details>
 
     <ol class="stages" data-role="stages" hidden>
-      <li data-stage="release"><span class="stage-mark"></span><span class="stage-text">Check the release</span><span class="stage-detail"></span></li>
-      <li data-stage="download"><span class="stage-mark"></span><span class="stage-text">Download</span><span class="stage-detail"></span>
+      <li data-stage="release"><span class="stage-mark"></span><span class="stage-text" data-l10n="check_the_release">Check the release</span><span class="stage-detail"></span></li>
+      <li data-stage="download"><span class="stage-mark"></span><span class="stage-text" data-l10n="download">Download</span><span class="stage-detail"></span>
         <span class="meter" hidden><span class="meter-fill"></span></span></li>
-      <li data-stage="connecting"><span class="stage-mark"></span><span class="stage-text">Connect to the device</span><span class="stage-detail"></span></li>
-      <li data-stage="signing"><span class="stage-mark"></span><span class="stage-text">Sign</span><span class="stage-detail"></span></li>
-      <li data-stage="installing"><span class="stage-mark"></span><span class="stage-text">Install</span><span class="stage-detail"></span></li>
-      <li data-stage="watch"><span class="stage-mark"></span><span class="stage-text">Install on the Apple Watch</span><span class="stage-detail"></span></li>
-      <li data-stage="handoff"><span class="stage-mark"></span><span class="stage-text">Share the signing with Apparition</span><span class="stage-detail"></span></li>
+      <li data-stage="connecting"><span class="stage-mark"></span><span class="stage-text" data-l10n="connect_to_the_device">Connect to the device</span><span class="stage-detail"></span></li>
+      <li data-stage="signing"><span class="stage-mark"></span><span class="stage-text" data-l10n="sign">Sign</span><span class="stage-detail"></span></li>
+      <li data-stage="installing"><span class="stage-mark"></span><span class="stage-text" data-l10n="install">Install</span><span class="stage-detail"></span></li>
+      <li data-stage="watch"><span class="stage-mark"></span><span class="stage-text" data-l10n="install_on_the_apple_watch">Install on the Apple Watch</span><span class="stage-detail"></span></li>
+      <li data-stage="handoff"><span class="stage-mark"></span><span class="stage-text" data-l10n="share_the_signing_with_apparition">Share the signing with Apparition</span><span class="stage-detail"></span></li>
     </ol>
 
     <p class="status" data-role="status" hidden></p>
     <div class="slots" data-role="slots" hidden></div>
-    <div class="row"><button type="button" class="button quiet small" data-role="manage-app-ids" hidden>Manage App IDs</button></div>
+    <div class="row"><button type="button" class="button quiet small" data-role="manage-app-ids" hidden data-l10n="manage_app_ids">Manage App IDs</button></div>
 
     <div class="actions">
-      <button type="button" class="button quiet" data-role="back">Back</button>
-      <button type="button" class="button primary" data-role="start">Install</button>
+      <button type="button" class="button quiet" data-role="back" data-l10n="back">Back</button>
+      <button type="button" class="button primary" data-role="start" data-l10n="install">Install</button>
     </div>
   </section>
 </template>
@@ -508,28 +508,28 @@
   <div class="slots-inner">
     <div class="group-head">
       <h2 class="small" data-role="title"></h2>
-      <button type="button" class="link" data-role="close">Close</button>
+      <button type="button" class="link" data-role="close" data-l10n="close">Close</button>
     </div>
     <div class="slots-inner" data-role="share" hidden>
-      <p class="hint">Revoking a certificate stops the apps it signed. If one of these is Apparition's on another device, get its key instead, and this computer signs with that one.</p>
+      <p class="hint" data-l10n="revoking_a_certificate_stops_the_apps_it_signed">Revoking a certificate stops the apps it signed. If one of these is Apparition's on another device, get its key instead, and this computer signs with that one.</p>
       <div class="row">
-        <button type="button" class="button primary" data-role="nearby-receive">Receive from a Nearby Device</button>
-        <button type="button" class="link" data-role="nearby-stop" hidden>Stop waiting</button>
+        <button type="button" class="button primary" data-role="nearby-receive" data-l10n="receive_from_a_nearby_device">Receive from a Nearby Device</button>
+        <button type="button" class="link" data-role="nearby-stop" hidden data-l10n="stop_waiting">Stop waiting</button>
       </div>
       <p class="hint" data-role="nearby-hint" hidden></p>
       <p class="status" data-role="nearby-status" hidden></p>
     </div>
     <p class="hint" data-role="explain"></p>
-    <label class="field" data-role="filter-field" hidden>Find an App ID<input type="search" data-role="filter" placeholder="Name or bundle identifier" autocomplete="off" spellcheck="false"></label>
+    <label class="field" data-role="filter-field" hidden data-l10n="find_an_app_id_filter">Find an App ID<input type="search" data-role="filter" placeholder="Name or bundle identifier" autocomplete="off" spellcheck="false" data-l10n-placeholder="name_or_bundle_identifier" data-l10n-slot="filter"></label>
     <ul class="choices" data-role="list"></ul>
-    <p class="hint" data-role="no-matches" hidden>No App IDs match your search.</p>
-    <div class="row"><button type="button" class="button quiet small" data-role="refresh">Refresh</button></div>
+    <p class="hint" data-role="no-matches" hidden data-l10n="no_app_ids_match_your_search">No App IDs match your search.</p>
+    <div class="row"><button type="button" class="button quiet small" data-role="refresh" data-l10n="refresh">Reload</button></div>
     <div class="confirm" data-role="confirm" hidden>
       <p class="warning" data-role="warning"></p>
-      <label class="field"><span>Type <strong data-role="word"></strong> to confirm</span><input data-role="typed" autocomplete="off" spellcheck="false"></label>
+      <label class="field"><span data-l10n="type_word_to_confirm">Type <strong data-role="word" data-l10n-slot="word"></strong> to confirm</span><input data-role="typed" autocomplete="off" spellcheck="false"></label>
       <div class="row">
         <button type="button" class="button danger" data-role="do" disabled></button>
-        <button type="button" class="button quiet" data-role="keep">Keep them all</button>
+        <button type="button" class="button quiet" data-role="keep" data-l10n="keep_them_all">Keep them all</button>
       </div>
     </div>
   </div>
@@ -537,32 +537,32 @@
 
 <template id="t-shared">
   <div class="slots-inner">
-    <h2 class="small">Use your other Apparition's certificate</h2>
-    <p class="hint">Apparition on another device or computer already has a certificate for this Apple ID. Get its key, and this computer signs with the same one: a free Apple ID holds only two, and making one past that means revoking one, which stops the apps it signed.</p>
+    <h2 class="small" data-l10n="use_your_other_apparition_s_certificate">Use your other Apparition's certificate</h2>
+    <p class="hint" data-l10n="apparition_on_another_device_or_computer_already">Apparition on another device or computer already has a certificate for this Apple ID. Get its key, and this computer signs with the same one: a free Apple ID holds only two, and making one past that means revoking one, which stops the apps it signed.</p>
     <div class="row">
-      <button type="button" class="button primary" data-role="nearby-receive">Receive from a Nearby Device</button>
-      <button type="button" class="link" data-role="nearby-stop" hidden>Stop waiting</button>
+      <button type="button" class="button primary" data-role="nearby-receive" data-l10n="receive_from_a_nearby_device">Receive from a Nearby Device</button>
+      <button type="button" class="link" data-role="nearby-stop" hidden data-l10n="stop_waiting">Stop waiting</button>
     </div>
     <p class="hint" data-role="nearby-hint" hidden></p>
     <p class="status" data-role="nearby-status" hidden></p>
-    <p class="hint">Not on this network? In Apparition there, choose Share Signing in Settings, then Make a Key File; go Back and open the file under the Apple ID sign-in.</p>
-    <div class="row"><button type="button" class="button quiet" data-role="new">Make a New Certificate Here</button></div>
-    <p class="hint">Only if no device has Apparition's key any more (Apparition was deleted there, say). It takes the account's other slot, and the other device keeps its own.</p>
+    <p class="hint" data-l10n="not_on_this_network_in_apparition_there_choose_s_2">Not on this network? In Apparition there, choose Share Signing in Settings, then Make a Key File; go Back and open the file under the Apple ID sign-in.</p>
+    <div class="row"><button type="button" class="button quiet" data-role="new" data-l10n="make_a_new_certificate_here">Make a New Certificate Here</button></div>
+    <p class="hint" data-l10n="only_if_no_device_has_apparition_s_key_any_more">Only if no device has Apparition's key any more (Apparition was deleted there, say). It takes the account's other slot, and the other device keeps its own.</p>
   </div>
 </template>
 
 <template id="t-done">
   <section class="step welcome done">
     <div class="welcome-copy">
-      <h1 data-role="title">It's on your device.</h1>
+      <h1 data-role="title" data-l10n="it_s_on_your_device">It's on your device.</h1>
       <p class="lede" data-role="lede"></p>
-      <h2 class="small">Next, on the device</h2>
+      <h2 class="small" data-l10n="next_on_the_device">Next, on the device</h2>
       <ol class="howto" data-role="next"></ol>
       <p class="hint" data-role="extra" hidden></p>
       <div class="group">
-        <h2 class="small">Keep this computer's Apparition up to date</h2>
-        <label class="check"><input type="checkbox" role="switch" data-role="auto-updates"><span>Automatically check for desktop updates</span></label>
-        <p class="hint">Updates help Apparition keep working when Apple changes its services. Choose to check apparition.illixion.com on launch and every six hours for releases hosted on GitHub. Off by default; updates are only downloaded and installed when you click Update &amp; restart. You can change this in Settings.</p>
+        <h2 class="small" data-l10n="keep_this_computer_s_apparition_up_to_date">Keep this computer's Apparition up to date</h2>
+        <label class="check"><input type="checkbox" role="switch" data-role="auto-updates"><span data-l10n="automatically_check_for_desktop_updates">Automatically check for desktop updates</span></label>
+        <p class="hint" data-l10n="updates_help_apparition_keep_working_when_apple">Updates help Apparition keep working when Apple changes its services. Choose to check apparition.illixion.com on launch and every six hours for releases hosted on GitHub. Off by default; updates are only downloaded and installed when you click Update &amp; restart. You can change this in Settings.</p>
         <p class="status error" data-role="update-preferences-status" hidden></p>
       </div>
     </div>
@@ -576,7 +576,7 @@
       </svg>
     </figure>
     <div class="actions">
-      <button type="button" class="button quiet" data-role="again">Install something else</button>
+      <button type="button" class="button quiet" data-role="again" data-l10n="install_something_else">Install something else</button>
     </div>
   </section>
 </template>
@@ -585,12 +585,12 @@
 
 <dialog id="update-consent" class="prompt" aria-labelledby="update-consent-title" aria-describedby="update-consent-text">
   <form method="dialog">
-    <h2 id="update-consent-title">Check for an update before starting?</h2>
-    <p class="hint" id="update-consent-text">Automatic update checks are off. Timely updates help Apparition keep working when Apple changes its services. Check apparition.illixion.com once for a signed desktop release hosted on GitHub? This does not enable automatic checks or download an update.</p>
+    <h2 id="update-consent-title" data-l10n="check_for_an_update_before_starting">Check for an update before starting?</h2>
+    <p class="hint" id="update-consent-text" data-l10n="automatic_update_checks_are_off_timely_updates_h">Automatic update checks are off. Timely updates help Apparition keep working when Apple changes its services. Check apparition.illixion.com once for a signed desktop release hosted on GitHub? This does not enable automatic checks or download an update.</p>
     <p class="status" data-role="check-status" aria-live="polite" hidden></p>
     <div class="row end">
-      <button type="button" class="button quiet" data-role="skip-check" autofocus>Continue without checking</button>
-      <button type="button" class="button primary" data-role="check-once">Check once</button>
+      <button type="button" class="button quiet" data-role="skip-check" autofocus data-l10n="continue_without_checking">Continue without checking</button>
+      <button type="button" class="button primary" data-role="check-once" data-l10n="check_once">Check once</button>
     </div>
   </form>
 </dialog>
@@ -604,22 +604,22 @@
     <input id="prompt-code" class="code" inputmode="numeric" autocomplete="one-time-code" spellcheck="false" maxlength="8" aria-labelledby="prompt-title">
     <div id="prompt-sms" class="sms" hidden></div>
     <div class="row end">
-      <button type="button" class="button quiet" id="prompt-cancel">Cancel</button>
-      <button type="submit" class="button primary" id="prompt-submit">Continue</button>
+      <button type="button" class="button quiet" id="prompt-cancel" data-l10n="cancel">Cancel</button>
+      <button type="submit" class="button primary" id="prompt-submit" data-l10n="continue">Continue</button>
     </div>
   </form>
 </dialog>
 
 <dialog id="companion-pairing-prompt" class="prompt" aria-labelledby="companion-pairing-title">
   <form method="dialog" autocomplete="off">
-    <h2 id="companion-pairing-title">Pair this device?</h2>
+    <h2 id="companion-pairing-title" data-l10n="pair_this_device">Pair this device?</h2>
     <p class="hint" id="companion-pairing-text"></p>
     <p class="shown-code" id="companion-pairing-code"></p>
-    <p class="hint">Allow only when Apparition on the device shows the same code.</p>
+    <p class="hint" data-l10n="allow_only_when_apparition_on_the_device_shows_t">Allow only when Apparition on the device shows the same code.</p>
     <p class="error" id="companion-pairing-error" hidden></p>
     <div class="row end">
-      <button type="button" class="button quiet" id="companion-pairing-decline">Decline</button>
-      <button type="button" class="button primary" id="companion-pairing-allow">Allow</button>
+      <button type="button" class="button quiet" id="companion-pairing-decline" data-l10n="decline">Decline</button>
+      <button type="button" class="button primary" id="companion-pairing-allow" data-l10n="allow">Allow</button>
     </div>
   </form>
 </dialog>

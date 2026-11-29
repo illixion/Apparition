@@ -4,7 +4,8 @@
   "catalogs": [
     { "path": "Probe/Localizable.xcstrings", "targets": ["Apparition"] },
     { "path": "Probe/AppShortcuts.xcstrings", "targets": ["Apparition"] },
-    { "path": "Probe/InfoPlist.xcstrings", "targets": ["Apparition"], "sync": false }
+    { "path": "Probe/InfoPlist.xcstrings", "targets": ["Apparition"], "sync": false },
+    { "path": "desktop/ui/strings.json", "kind": "json" }
   ],
   "sync": {
     "project": "Apparition.xcodeproj",

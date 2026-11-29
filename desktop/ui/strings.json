@@ -1,0 +1,5294 @@
+{
+  "views": {
+    "en": "Views",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Ansichten"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "表示"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Разделы"
+      }
+    }
+  },
+  "install": {
+    "en": "Install",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Installieren"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "インストール"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Установить"
+      }
+    }
+  },
+  "settings_companion_dot": {
+    "en": "Settings {companion_dot}",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Einstellungen {companion_dot}"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "設定 {companion_dot}"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Настройки {companion_dot}"
+      }
+    }
+  },
+  "companion_stopped": {
+    "en": "Companion stopped",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Begleitdienst gestoppt"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "コンパニオン停止中"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Помощник остановлен"
+      }
+    }
+  },
+  "what_apparition_is_for": {
+    "en": "What Apparition is for",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Verwendungszweck von Apparition"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Apparitionの用途"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Назначение Apparition"
+      }
+    }
+  },
+  "install_apps": {
+    "en": "Install apps",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Apps installieren"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Appをインストール"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Установить приложения"
+      }
+    }
+  },
+  "update_restart": {
+    "en": "Update & restart",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Aktualisieren und neu starten"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "アップデートして再起動"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Обновить и перезапустить"
+      }
+    }
+  },
+  "steps": {
+    "en": "Steps",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Schritte"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "手順"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Шаги"
+      }
+    }
+  },
+  "welcome": {
+    "en": "Welcome",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Willkommen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ようこそ"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Начало"
+      }
+    }
+  },
+  "find_the_device": {
+    "en": "Find the device",
+    "comment": "Title of the device-discovery setup step.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Gerät suchen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "デバイスを探す"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Найти устройство"
+      }
+    }
+  },
+  "pair": {
+    "en": "Pair",
+    "comment": "Button or setup step for linking a device to this computer.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Koppeln"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ペアリング"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Создать пару"
+      }
+    }
+  },
+  "signing": {
+    "en": "Signing",
+    "comment": "Setup step for configuring app code signing.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Signierung"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "署名"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Подписание"
+      }
+    }
+  },
+  "done": {
+    "en": "Done",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Fertig"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "完了"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Готово"
+      }
+    }
+  },
+  "what_do_you_want_to_do": {
+    "en": "What do you want to do?",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Was möchten Sie tun?"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "何をしますか？"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Что вы хотите сделать?"
+      }
+    }
+  },
+  "both_start_from_the_same_place_pairing_a_device": {
+    "en": "Both start from the same place: pairing a device and signing in to Apple. You can switch whenever you like with the buttons in the corner.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Beides beginnt mit dem Koppeln eines Geräts und der Anmeldung bei Apple. Mit den Tasten in der Ecke können Sie jederzeit wechseln."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "どちらもデバイスのペアリングとAppleへのサインインから始めます。画面の隅のボタンでいつでも切り替えられます。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "В обоих случаях сначала нужно создать пару с устройством и войти в Apple. Переключаться между режимами можно кнопками в углу."
+      }
+    }
+  },
+  "put_apps_on_your_vision_pro_iphone_ipad_or_apple": {
+    "en": "Put apps on your Vision Pro, iPhone, iPad or Apple TV from an .ipa, and keep them refreshed before they expire. Works with a free or paid Apple ID, on Windows, Linux or Mac.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Installieren Sie Apps aus einer .ipa-Datei auf Vision Pro, iPhone, iPad oder Apple TV und signieren Sie sie vor Ablauf erneut. Das funktioniert mit einer kostenlosen oder kostenpflichtigen Apple ID unter Windows, Linux oder auf einem Mac."
+      },
+      "ja": {
+        "state": "translated",
+        "value": ".ipaファイルからVision Pro、iPhone、iPad、Apple TVにAppをインストールし、有効期限が切れる前に再署名できます。Windows、Linux、Macで、無料または有料のApple IDを使用できます。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Устанавливайте приложения из файлов .ipa на Vision Pro, iPhone, iPad или Apple TV и переподписывайте их до истечения срока действия. Подходит бесплатный или платный Apple ID, компьютер может работать под Windows, Linux или macOS."
+      }
+    }
+  },
+  "settings": {
+    "en": "Settings",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Einstellungen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "設定"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Настройки"
+      }
+    }
+  },
+  "apparition_on_your_devices_relies_on_this_comput": {
+    "en": "Apparition on your devices relies on this computer to reach the device it runs on (the relay), and a Mac for signing in to Apple (anisette). On a Mac that gives its own anisette, both are this companion, which keeps running from the {where} when this window is closed.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Apparition nutzt diesen Computer als Relay zum eigenen Gerät und einen Mac für die Anmeldung bei Apple (Anisette). Stellt dieser Mac eigenes Anisette bereit, übernimmt dieser Begleitdienst beide Aufgaben. Nach dem Schließen des Fensters läuft er hier weiter: {where}."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "デバイス上のApparitionは、このコンピュータを中継に使用し、AppleへのサインインにはMacのAnisetteを使用します。このMacが独自のAnisetteを提供する場合は、コンパニオンが両方を担当します。ウインドウを閉じても{where}で動作を続けます。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Apparition использует этот компьютер для ретрансляции подключений к своему устройству и Mac для входа в Apple (Anisette). Если этот Mac предоставляет собственные данные Anisette, помощник выполняет обе задачи. После закрытия окна он продолжит работу. Значок: {where}."
+      }
+    }
+  },
+  "menu_bar": {
+    "en": "menu bar",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Menüleiste"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "メニューバー"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "строка меню"
+      }
+    }
+  },
+  "relay": {
+    "en": "Relay",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Relay"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "中継"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Ретрансляция"
+      }
+    }
+  },
+  "relay_apparition_s_connections_back_to_its_devic": {
+    "en": "Relay Apparition's connections back to its device",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Apparition-Verbindungen an das eigene Gerät weiterleiten"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Apparitionの接続を元のデバイスに中継"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Ретранслировать подключения Apparition к его устройству"
+      }
+    }
+  },
+  "apparition_can_t_reach_its_own_device_s_pairing": {
+    "en": "Apparition can't reach its own device's pairing service directly, so it connects through this computer (port {relay_port}), on the same Wi‑Fi or over Tailscale. In Apparition, Find companion shows {computer}. What passes through is encrypted end to end: this computer holds no keys and no Apple ID.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Apparition erreicht den Kopplungsdienst des eigenen Geräts über diesen Computer (Port {relay_port}) im selben WLAN oder über Tailscale. Dieser Computer erscheint in Apparition unter „Begleitgerät suchen“ als {computer}. Die Verbindung ist Ende-zu-Ende-verschlüsselt. Dieser Computer speichert weder Schlüssel noch eine Apple ID."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Apparitionは、同じWi-FiまたはTailscale経由でこのコンピュータ（ポート{relay_port}）を使い、自身が動作するデバイスのペアリングサービスに接続します。Apparitionの「コンパニオンを探す」には{computer}と表示されます。通信はエンドツーエンドで暗号化され、このコンピュータにキーやApple IDは保存されません。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Apparition подключается к службе сопряжения своего устройства через этот компьютер (порт {relay_port}) по той же сети Wi-Fi или через Tailscale. В списке «Найти помощника» в Apparition появится {computer}. Соединение защищено сквозным шифрованием. Компьютер не хранит ключи или Apple ID."
+      }
+    }
+  },
+  "this_computer": {
+    "en": "this computer",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "dieser Computer"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "このコンピュータ"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "этот компьютер"
+      }
+    }
+  },
+  "let_devices_on_this_network_find_this_computer": {
+    "en": "Let devices on this network find this computer",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Diesen Computer für Geräte im Netzwerk sichtbar machen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "同じネットワークのデバイスがこのコンピュータを見つけられるようにする"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Разрешить устройствам в сети находить этот компьютер"
+      }
+    }
+  },
+  "announces_computer_2_over_bonjour_mdns_so_find_c": {
+    "en": "Announces {computer_2} over Bonjour (mDNS), so Find companion lists it. Anyone on the network can see that it runs Apparition; turn this off on networks you don't trust.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "{computer_2} wird per Bonjour (mDNS) angekündigt und erscheint unter „Begleitgerät suchen“. Alle im Netzwerk können sehen, dass dort Apparition läuft. Deaktivieren Sie die Funktion in nicht vertrauenswürdigen Netzwerken."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Bonjour（mDNS）で{computer_2}を通知し、「コンパニオンを探す」に表示します。同じネットワーク上の誰でもApparitionが動作していることを確認できます。信頼できないネットワークではオフにしてください。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Имя в Bonjour (mDNS): {computer_2}. Компьютер появится в списке «Найти помощника». Все в этой сети смогут увидеть, что на нем работает Apparition. Выключите эту функцию в ненадежных сетях."
+      }
+    }
+  },
+  "not_announced_find_companion_won_t_list_this_com": {
+    "en": "Not announced: Find companion won't list this computer. In Apparition on the device, enter {relay_address} as the companion instead. Devices already using this computer keep connecting as before.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Die Ankündigung ist deaktiviert. „Begleitgerät suchen“ zeigt diesen Computer nicht an. Geben Sie Apparition auf dem Gerät stattdessen diese Adresse an: {relay_address}. Bereits verbundene Geräte funktionieren wie bisher."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "通知がオフのため、「コンパニオンを探す」にこのコンピュータは表示されません。デバイス上のApparitionで、コンパニオンのアドレスとして{relay_address}を入力してください。すでに使用しているデバイスは引き続き接続できます。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Компьютер не объявляется в сети и не появится в списке «Найти помощника». Введите в Apparition на устройстве адрес помощника: {relay_address}. Уже настроенные устройства продолжат подключаться."
+      }
+    }
+  },
+  "this_computer_s_address": {
+    "en": "this computer's address",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Adresse dieses Computers"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "このコンピュータのアドレス"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "адрес этого компьютера"
+      }
+    }
+  },
+  "windows_defender_firewall_is_blocking_apparition": {
+    "en": "Windows Defender Firewall is blocking Apparition, so your devices can't reach this PC: Find companion won't list it and connections never show up here. Windows blocks an app when its question about it goes unanswered (at login, say), and doesn't ask again. {allow_firewall}",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Die Windows Defender Firewall blockiert Apparition. Dieser PC erscheint deshalb nicht unter „Begleitgerät suchen“, und hier werden keine Verbindungen angezeigt. Windows sperrt eine App, wenn seine Abfrage unbeantwortet bleibt, etwa bei der Anmeldung. Es fragt nicht erneut. {allow_firewall}"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Windows DefenderファイアウォールがApparitionをブロックしています。このPCは「コンパニオンを探す」に表示されず、接続もここに表示されません。サインイン時などにWindowsの確認に応答しないと、Appはブロックされ、確認は再表示されません。{allow_firewall}"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Брандмауэр Защитника Windows блокирует Apparition. Этот ПК не появится в списке «Найти помощника», а здесь не будут видны подключения. Windows блокирует приложение, если запрос остался без ответа, например при входе в систему. Повторно система не спрашивает. {allow_firewall}"
+      }
+    }
+  },
+  "allow_apparition_through_the_firewall": {
+    "en": "Allow Apparition through the firewall",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Apparition in der Firewall zulassen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ファイアウォールでApparitionを許可"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Разрешить Apparition в брандмауэре"
+      }
+    }
+  },
+  "started": {
+    "en": "Started",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Beginn"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "開始時刻"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Начало"
+      }
+    }
+  },
+  "from": {
+    "en": "From",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Quelle"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "接続元"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Источник"
+      }
+    }
+  },
+  "port": {
+    "en": "Port",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Port"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ポート"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Порт"
+      }
+    }
+  },
+  "to_device": {
+    "en": "To device",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Zum Gerät"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "デバイスへ"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "На устройство"
+      }
+    }
+  },
+  "from_device": {
+    "en": "From device",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Vom Gerät"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "デバイスから"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "С устройства"
+      }
+    }
+  },
+  "state": {
+    "en": "State",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Status"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "状態"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Состояние"
+      }
+    }
+  },
+  "no_connections_yet": {
+    "en": "No connections yet.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Noch keine Verbindungen."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "接続はまだありません。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Подключений пока нет."
+      }
+    }
+  },
+  "anisette_for_your_devices": {
+    "en": "Anisette for your devices",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Anisette für Ihre Geräte"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "デバイス用のAnisette"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Anisette для ваших устройств"
+      }
+    }
+  },
+  "to_sign_in_to_apple_apparition_on_a_device_and_o": {
+    "en": "To sign in to Apple, Apparition on a device and on your other computers needs anisette. A Mac on macOS 26 or earlier (Intel Macs included) offers its own here, and it is the best choice: sign-ins get the normal prompt on your devices. A macOS VM on an Apple-silicon Mac on macOS 27 works too, but Apple texts its sign-ins a code instead. On a Mac with little memory (8 GB) or a Windows or Linux PC, Apparition's own Android anisette needs no VM and no Mac. Any computer can instead pass a third-party anisette server's through, so a device can sign in with no Mac at all if Apple accepts what that server serves. Your devices and computers pair with this companion for either.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Für die Anmeldung bei Apple braucht Apparition auf Ihren Geräten und anderen Computern Anisette. Ein Mac mit macOS 26 oder älter, auch mit Intel-Prozessor, stellt eigenes Anisette bereit. Damit erhalten Sie bei der Anmeldung die übliche Abfrage auf Ihren Geräten. Eine macOS-VM auf einem Mac mit Apple-Chip und macOS 27 funktioniert ebenfalls, doch Apple sendet den Code per SMS. Auf einem Mac mit 8 GB Arbeitsspeicher oder einem Windows- oder Linux-PC kann Apparition Anisette mit Android-Bibliotheken bereitstellen. Alternativ kann jeder Computer einen Drittanbieterserver verwenden, sofern Apple dessen Daten akzeptiert. Koppeln Sie Ihre Geräte und Computer in beiden Fällen mit diesem Begleitdienst."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "デバイスやほかのコンピュータでApparitionがAppleにサインインするには、Anisetteが必要です。macOS 26以前のMac（Intel Macを含む）が提供するAnisetteなら、デバイスに通常のサインイン通知が届きます。macOS 27のAppleシリコン搭載MacでmacOS仮想マシンを使う場合、確認コードはSMSで届きます。メモリ8 GBのMac、Windows、Linuxでは、ApparitionのAndroid版Anisetteが仮想マシンなしで動作します。Appleがデータを受け付けるサードパーティのAnisetteサーバを中継することもできます。使用するデバイスやコンピュータを、このコンパニオンとペアリングしてください。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Apparition на устройствах и других компьютерах использует Anisette для входа в Apple. Mac с macOS 26 или более ранней версией, в том числе с процессором Intel, предоставляет собственные данные Anisette. При входе вы получите обычный запрос на своих устройствах. На Mac с чипом Apple и macOS 27 можно использовать виртуальную машину macOS, но код придет по SMS. На Mac с 8 ГБ памяти, Windows или Linux Apparition может использовать Android-библиотеки без виртуальной машины. Любой компьютер также может перенаправлять запросы на сторонний сервер Anisette, если Apple принимает его данные. Для каждого варианта создайте пару с этим помощником."
+      }
+    }
+  },
+  "don_t_offer_it": {
+    "en": "Don't offer it",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Nicht bereitstellen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "提供しない"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Не предоставлять"
+      }
+    }
+  },
+  "this_companion_relays_only": {
+    "en": "This companion relays only.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Dieser Begleitdienst übernimmt nur das Relay."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "このコンパニオンは中継のみを行います。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Помощник только ретранслирует подключения."
+      }
+    }
+  },
+  "this_mac_s_own": {
+    "en": "This Mac's own",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Von diesem Mac"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "このMacのAnisette"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Данные этого Mac"
+      }
+    }
+  },
+  "made_by_macos_and_sent_to_paired_devices_and_com": {
+    "en": "Made by macOS and sent to paired devices and computers over the encrypted channel. Its HTTP provider listens only on this Mac. It never sees an Apple ID or password.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "macOS erstellt Anisette und sendet es über den verschlüsselten Kanal an gekoppelte Geräte und Computer. Der HTTP-Dienst ist nur auf diesem Mac erreichbar und erhält weder Apple ID noch Passwort."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "macOSが作成し、暗号化された通信路でペアリング済みのデバイスやコンピュータに送信します。HTTPサービスはこのMac内でのみ待ち受け、Apple IDやパスワードを受け取りません。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "macOS создает данные и отправляет их сопряженным устройствам и компьютерам по зашифрованному каналу. Служба HTTP доступна только на этом Mac. Она не получает Apple ID или пароль."
+      }
+    }
+  },
+  "this_mac_s_anisette_vm": {
+    "en": "This Mac's anisette VM",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Anisette-VM dieses Mac"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "このMacのAnisette仮想マシン"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Виртуальная машина Anisette на этом Mac"
+      }
+    }
+  },
+  "made_by_macos_in_the_vm_set_up_below_and_sent_th": {
+    "en": "Made by macOS in the VM set up below and sent the same way, over the encrypted channel to paired devices and computers only. The VM wakes in about a second when one signs in, and is saved to disk again when idle.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "macOS erstellt Anisette in der unten eingerichteten VM und sendet es verschlüsselt nur an gekoppelte Geräte und Computer. Die VM wacht bei der Anmeldung in etwa einer Sekunde auf und wird bei Nichtgebrauch wieder auf dem Datenträger gespeichert."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "下で設定する仮想マシンのmacOSが作成し、暗号化された通信路でペアリング済みのデバイスとコンピュータにのみ送信します。サインイン時は約1秒で復帰し、未使用時は状態をディスクに保存します。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Данные создает macOS в виртуальной машине, настроенной ниже. Они отправляются по зашифрованному каналу только сопряженным устройствам и компьютерам. При входе машина просыпается примерно за секунду, а в простое сохраняет состояние на диск."
+      }
+    }
+  },
+  "apparition_s_own_android_libraries": {
+    "en": "Apparition's own (Android libraries)",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "In Apparition (Android-Bibliotheken)"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Apparition内蔵（Android版ライブラリ）"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Встроенный вариант Apparition (библиотеки Android)"
+      }
+    }
+  },
+  "made_in_this_app_with_the_libraries_of_apple_s_a": {
+    "en": "Made in this app with the libraries of Apple's Apple Music app for Android, fetched from Apple on first use, and sent to paired devices and computers over the encrypted channel. It needs no VM, so it suits a Mac with 8 GB of memory, or a Mac on macOS 27. Apple turned this kind of anisette away before and may again; a Mac's own is the sure choice.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Apparition verwendet die Android-Bibliotheken von Apple Music, lädt sie beim ersten Einsatz von Apple und sendet Anisette verschlüsselt an gekoppelte Geräte und Computer. Eine VM ist nicht nötig. Das eignet sich für Macs mit 8 GB Arbeitsspeicher oder macOS 27. Apple hat solche Anisette-Daten schon einmal abgelehnt und könnte es erneut tun. Die Daten eines Mac sind die zuverlässigere Wahl."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "初回使用時にAppleからApple MusicのAndroid版ライブラリを取得し、ペアリング済みのデバイスやコンピュータにAnisetteを暗号化して送信します。仮想マシンが不要なので、メモリ8 GBのMacやmacOS 27でも使えます。Appleは以前この方式のAnisetteを拒否したことがあるため、Mac自体が提供する方式のほうが確実です。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "При первом использовании Apparition загружает с серверов Apple библиотеки Apple Music для Android. Данные Anisette передаются сопряженным устройствам по зашифрованному каналу. Виртуальная машина не нужна, поэтому вариант подходит для Mac с 8 ГБ памяти или с macOS 27. Apple уже отклоняла такие данные и может снова это сделать. Собственные данные Mac надежнее."
+      }
+    }
+  },
+  "a_third_party_anisette_server": {
+    "en": "A third-party anisette server",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Anisette-Server eines Drittanbieters"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "サードパーティのAnisetteサーバ"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Сторонний сервер Anisette"
+      }
+    }
+  },
+  "an_anisette_v3_server_at_an_address_you_give_you": {
+    "en": "An anisette (v3) server at an address you give, yours or someone else's, on any computer. This companion passes paired devices' and computers' anisette requests to it over the encrypted channel, so they never need to reach the server themselves. Only anisette goes there, never an Apple ID or password.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Geben Sie die Adresse eines eigenen oder fremden Anisette-Servers (v3) an. Dieser Begleitdienst leitet Anisette-Anfragen gekoppelter Geräte und Computer verschlüsselt weiter. Die Geräte müssen den Server nicht selbst erreichen. Der Server erhält nur Anisette-Daten, keine Apple ID und kein Passwort."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ご自身または第三者のAnisetteサーバ（v3）のアドレスを指定します。コンパニオンがペアリング済みのデバイスやコンピュータからのAnisetteリクエストを暗号化された通信路で中継するため、各デバイスがサーバに直接接続する必要はありません。サーバにはAnisetteだけが送られ、Apple IDやパスワードは送られません。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Укажите адрес своего или стороннего сервера Anisette (v3). Помощник перенаправляет запросы сопряженных устройств по зашифрованному каналу, поэтому им не требуется прямой доступ к серверу. На сервер передаются только данные Anisette, без Apple ID и пароля."
+      }
+    }
+  },
+  "anisette_server_address_server_address": {
+    "en": "Anisette server address{server_address}",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Adresse des Anisette-Servers{server_address}"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Anisetteサーバのアドレス{server_address}"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Адрес сервера Anisette{server_address}"
+      }
+    }
+  },
+  "https_ani_example_com": {
+    "en": "https://ani.example.com",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "https://ani.example.com"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "https://ani.example.com"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "https://ani.example.com"
+      }
+    }
+  },
+  "apple_gives_developer_access_only_to_what_a_mac": {
+    "en": "Apple gives developer access only to what a Mac makes, or to what is made to look like it, and changes what it accepts without notice. A server that works today may not tomorrow; Check asks it what it serves. The server sees the anisette identity of each device that signs in through it, and this computer's IP address.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Apple gewährt Entwicklerzugriff nur mit Daten, die ein Mac erstellt hat oder die so aussehen. Apple kann die Anforderungen jederzeit ändern. Mit „Prüfen“ sehen Sie, welche Daten der Server bereitstellt. Der Server sieht die Anisette-Kennung jedes Geräts bei der Anmeldung und die IP-Adresse dieses Computers."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Appleが開発者アクセスを許可するのは、Macが生成したデータ、またはMacが生成したように見えるデータに限られ、受け付ける条件は予告なく変わります。「確認」でサーバの応答を確認できます。サーバには、サインインする各デバイスのAnisette識別情報と、このコンピュータのIPアドレスが表示されます。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Apple предоставляет доступ разработчика только по данным, которые созданы на Mac или выглядят как созданные на Mac. Условия могут измениться без предупреждения. Нажмите «Проверить», чтобы узнать, что сервер возвращает. Сервер видит идентификатор Anisette каждого входящего устройства и IP-адрес этого компьютера."
+      }
+    }
+  },
+  "offer_this_server": {
+    "en": "Offer this server",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Diesen Server bereitstellen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "このサーバを提供"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Предоставить этот сервер"
+      }
+    }
+  },
+  "check_it": {
+    "en": "Check it",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Prüfen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "確認"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Проверить"
+      }
+    }
+  },
+  "this_computer_doesn_t_give_its_own_anisette_anis": {
+    "en": "This computer doesn't give its own anisette: {anisette_not_mac_why}. Pair your devices with your Mac's Apparition for signing in, or offer Apparition's own or a third-party anisette server above; this companion relays for them either way.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Dieser Computer stellt kein eigenes macOS-Anisette bereit. Grund: {anisette_not_mac_why}. Koppeln Sie Ihre Geräte für die Anmeldung mit Apparition auf Ihrem Mac oder wählen Sie oben die eingebaute Option bzw. einen Drittanbieterserver. Dieser Begleitdienst übernimmt in beiden Fällen das Relay."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "このコンピュータは独自のmacOS Anisetteを提供できません。理由：{anisette_not_mac_why}。サインインするには、デバイスをMacのApparitionとペアリングするか、上でApparition内蔵またはサードパーティのAnisetteサーバを選択してください。どちらの場合もコンパニオンは中継を行います。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "На этом компьютере нет собственных данных Anisette от macOS. Причина: {anisette_not_mac_why}. Для входа создайте пару с Apparition на вашем Mac или выберите встроенный либо сторонний сервер выше. Помощник будет ретранслировать подключения в любом случае."
+      }
+    }
+  },
+  "only_a_mac_does": {
+    "en": "only a Mac does",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "nur auf einem Mac verfügbar"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Macでのみ使用可能"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "доступно только на Mac"
+      }
+    }
+  },
+  "who_can_use_it": {
+    "en": "Who can use it",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Wer kann es verwenden?"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "利用できる対象"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Доступ"
+      }
+    }
+  },
+  "paired_devices_only": {
+    "en": "Paired devices only",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Nur gekoppelte Geräte"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ペアリング済みのデバイスのみ"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Только сопряженные устройства"
+      }
+    }
+  },
+  "the_first_time_apparition_on_a_device_asks_to_pa": {
+    "en": "The first time, Apparition on a device asks to pair: both screens show a six-digit code, and you allow it here. Paired Apparition requests use the encrypted channel.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Beim ersten Mal bittet Apparition auf dem Gerät um Kopplung. Beide Bildschirme zeigen denselben sechsstelligen Code, den Sie hier bestätigen. Gekoppelte Geräte nutzen den verschlüsselten Kanal."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "初回はデバイス上のApparitionからペアリングを要求されます。両方の画面に6桁のコードが表示されるので、ここで許可してください。ペアリング後のリクエストは暗号化された通信路を使います。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "При первом подключении Apparition на устройстве запросит сопряжение. На обоих экранах появится шестизначный код. Подтвердите запрос здесь. Запросы сопряженных устройств идут по зашифрованному каналу."
+      }
+    }
+  },
+  "pairing_device_pairing_peer_asks_to_use_this_mac": {
+    "en": "{pairing_device} ({pairing_peer}) asks to use this Mac's anisette and relay encrypted Apple connections.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "{pairing_device} ({pairing_peer}) möchte Anisette dieses Mac verwenden und verschlüsselte Apple-Verbindungen weiterleiten."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "{pairing_device}（{pairing_peer}）が、このMacのAnisetteの使用と、暗号化されたAppleへの接続の中継を求めています。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Запрос от {pairing_device} ({pairing_peer}): доступ к Anisette этого Mac и ретрансляция зашифрованных подключений к Apple."
+      }
+    }
+  },
+  "a_device": {
+    "en": "A device",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Ein Gerät"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "デバイス"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Устройство"
+      }
+    }
+  },
+  "allow_it_only_if_the_device_or_computer_shows_th": {
+    "en": "Allow it only if the device or computer shows the same code. This grants anisette and Apple connection relay access; Apple credentials stay on the device.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Erlauben Sie den Zugriff nur, wenn das andere Gerät denselben Code zeigt. Damit erlauben Sie den Zugriff auf Anisette und das Relay zu Apple. Die Apple-Anmeldedaten bleiben auf dem Gerät."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "デバイスまたはコンピュータに同じコードが表示されている場合にのみ許可してください。Anisetteの使用とAppleへの接続の中継が許可されます。Appleの認証情報はデバイスに残ります。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Разрешайте доступ, только если на другом устройстве или компьютере виден тот же код. Это дает доступ к Anisette и ретрансляции подключений к Apple. Учетные данные Apple остаются на устройстве."
+      }
+    }
+  },
+  "allow": {
+    "en": "Allow",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Erlauben"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "許可"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Разрешить"
+      }
+    }
+  },
+  "decline": {
+    "en": "Decline",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Ablehnen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "拒否"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Отклонить"
+      }
+    }
+  },
+  "paired_device_or_computer": {
+    "en": "Paired device or computer",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Gekoppeltes Gerät oder Computer"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ペアリング済みのデバイスまたはコンピュータ"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Сопряженное устройство или компьютер"
+      }
+    }
+  },
+  "since": {
+    "en": "Since",
+    "comment": "Paired devices list, date when the device was paired.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Gekoppelt seit"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ペアリング日時"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Дата сопряжения"
+      }
+    }
+  },
+  "anisette_vm_on_this_mac": {
+    "en": "Anisette VM on this Mac",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Anisette-VM auf diesem Mac"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "このMacのAnisette仮想マシン"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Виртуальная машина Anisette на этом Mac"
+      }
+    }
+  },
+  "macos_27_keeps_this_mac_s_anisette_to_itself_a_s": {
+    "en": "macOS 27 keeps this Mac's anisette to itself. A small macOS 26 virtual machine that exists only for that gives it instead, without lowering this Mac's security. The catch: Apple never prompts your devices for a sign-in made through a VM, so the 2FA code arrives by SMS to your trusted phone number only. A Mac on macOS 26 or earlier, Intel included, doesn't have that limit. Setting it up takes about 45 minutes with nothing to do, or about 11 if this Mac has the restore image already: a 20 GB download from Apple, checked against Apple's own checksum, then the install and two short visits to the VM's recoveryOS that Apparition types for itself. No administrator password is needed. It then needs about 30 GB of disk, and 1.5 GB of memory only while it runs: idle, it is saved to disk and stopped, and it wakes in about a second when a device signs in.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "macOS 27 gibt das eigene Anisette nicht weiter. Eine kleine virtuelle Maschine mit macOS 26 kann es bereitstellen, ohne die Sicherheit dieses Mac zu senken. Bei Anmeldungen über die VM sendet Apple den Bestätigungscode nur per SMS an Ihre vertrauenswürdige Telefonnummer. Macs mit macOS 26 oder älter, auch mit Intel, haben diese Einschränkung nicht. Die automatische Einrichtung dauert etwa 45 Minuten, mit vorhandenem Wiederherstellungsimage etwa 11. Apparition lädt 20 GB von Apple, prüft die Prüfsumme, installiert das System und startet die VM zweimal kurz in recoveryOS. Ein Administratorpasswort ist nicht nötig. Danach braucht die VM etwa 30 GB Speicherplatz und im Betrieb 1,5 GB Arbeitsspeicher. Bei Nichtgebrauch speichert sie ihren Zustand und hält an. Bei einer Anmeldung wacht sie in etwa einer Sekunde auf."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "macOS 27ではMac自身のAnisetteを共有できません。macOS 26の小さな仮想マシンを使えば、このMacのセキュリティを下げずに提供できます。仮想マシン経由でサインインする場合、Appleは2ファクタ認証コードを信頼できる電話番号にSMSでのみ送信します。macOS 26以前のMac（Intel Macを含む）にはこの制限がありません。設定には約45分、復元イメージがあれば約11分かかります。ApparitionがAppleから20 GBをダウンロードしてチェックサムを確認し、インストールと2回のrecoveryOSでの操作を自動で行います。管理者パスワードは不要です。設定後はディスクに約30 GB、動作中はメモリ1.5 GBを使用します。未使用時は状態を保存して停止し、サインイン時は約1秒で復帰します。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "macOS 27 не передает собственные данные Anisette. Их может предоставить небольшая виртуальная машина с macOS 26 без снижения безопасности Mac. При входе через нее Apple отправляет код двухфакторной аутентификации только по SMS на доверенный номер телефона. На Mac с macOS 26 или более ранней версией, в том числе Intel, этого ограничения нет. Автоматическая настройка занимает около 45 минут, а при наличии образа восстановления — около 11. Apparition загружает 20 ГБ с серверов Apple, проверяет контрольную сумму, устанавливает систему и дважды выполняет короткие операции в recoveryOS. Пароль администратора не требуется. Затем машине нужно около 30 ГБ на диске и 1,5 ГБ памяти во время работы. В простое она сохраняет состояние и останавливается, при входе возобновляет работу примерно за секунду."
+      }
+    }
+  },
+  "while_it_installs_the_vm_uses_4_gb_of_memory_for": {
+    "en": "While it installs, the VM uses 4 GB of memory for a few minutes. Close heavy apps first if this Mac has 8 GB.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Bei der Einrichtung benötigt die VM einige Minuten lang 4 GB Arbeitsspeicher. Schließen Sie große Apps, falls dieser Mac nur 8 GB hat."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "設定中、仮想マシンは数分間4 GBのメモリを使います。このMacのメモリが8 GBの場合は、負荷の高いAppを先に終了してください。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "При установке виртуальная машина несколько минут использует 4 ГБ памяти. Если на Mac 8 ГБ, сначала закройте приложения, которые потребляют много памяти."
+      }
+    }
+  },
+  "set_up_the_anisette_vm": {
+    "en": "Set up the anisette VM",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Anisette-VM einrichten"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Anisette仮想マシンを設定"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Настроить виртуальную машину Anisette"
+      }
+    }
+  },
+  "use_a_restore_image_i_have": {
+    "en": "Use a restore image I have…",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Vorhandenes Wiederherstellungsimage verwenden…"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "既存の復元イメージを使用…"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Использовать образ восстановления…"
+      }
+    }
+  },
+  "stop": {
+    "en": "Stop",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Stoppen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "停止"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Остановить"
+      }
+    }
+  },
+  "check_with_apple": {
+    "en": "Check with Apple",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Bei Apple prüfen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Appleに確認"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Проверить через Apple"
+      }
+    }
+  },
+  "show_the_vm": {
+    "en": "Show the VM",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "VM anzeigen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "仮想マシンを表示"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Открыть виртуальную машину"
+      }
+    }
+  },
+  "type_its_password": {
+    "en": "Type its password",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "VM-Passwort eingeben"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "仮想マシンのパスワードを入力"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Ввести пароль машины"
+      }
+    }
+  },
+  "remove": {
+    "en": "Remove…",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Entfernen…"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "削除…"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Удалить…"
+      }
+    }
+  },
+  "your_own_macos_vm_utm_by_hand": {
+    "en": "Your own macOS VM (UTM, by hand)",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Eigene macOS-VM (UTM, manuell)"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "独自のmacOS仮想マシン（UTM、手動）"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Своя виртуальная машина macOS (UTM, вручную)"
+      }
+    }
+  },
+  "for_a_vm_that_gives_your_anisette_on_macos_27_a": {
+    "en": "For a VM that gives your anisette on macOS 27 ({a}). Boot the VM into recoveryOS, open Utilities > Terminal, and type the line below with the address the VM can reach this Mac at. It installs this very build, with no internet needed.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Für Anisette in einer VM unter macOS 27 siehe {a}. Starten Sie die VM in recoveryOS, öffnen Sie „Dienstprogramme“ > „Terminal“ und geben Sie die Zeile unten mit der aus der VM erreichbaren Adresse dieses Mac ein. Sie installiert genau diese Version ohne Internetverbindung."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "macOS 27でAnisette用の仮想マシンを使う方法は{a}をご覧ください。仮想マシンをrecoveryOSで起動し、「ユーティリティ」＞「ターミナル」を開きます。仮想マシンからこのMacに接続できるアドレスを使って、下のコマンドを入力してください。インターネット接続なしでこのビルドがインストールされます。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Инструкции по настройке Anisette в виртуальной машине на macOS 27: {a}. Запустите машину в recoveryOS, откройте «Утилиты» > «Терминал» и введите команду ниже с адресом этого Mac, доступным из машины. Установится та же сборка, без интернета."
+      }
+    }
+  },
+  "the_walkthrough": {
+    "en": "the walkthrough",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "die Anleitung"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "手順"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "руководство"
+      }
+    }
+  },
+  "show_the_line_to_type": {
+    "en": "Show the line to type",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Befehl anzeigen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "入力するコマンドを表示"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Показать команду"
+      }
+    }
+  },
+  "which_address_the_one_on_the_vm_s_network_utm_s": {
+    "en": "Which address? The one on the VM's network: UTM's shared network, this Mac's LAN address if the VM is bridged. (Docker and others add addresses too.)",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Verwenden Sie die Adresse im Netzwerk der VM. Bei UTM ist das das gemeinsame Netzwerk, im Bridge-Modus die LAN-Adresse dieses Mac. Docker und andere Programme können weitere Adressen hinzufügen."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "仮想マシンのネットワーク内のアドレスを使用します。UTMでは共有ネットワークのアドレス、ブリッジ接続の場合はこのMacのLANアドレスです。Dockerなどが追加のアドレスを割り当てる場合もあります。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Используйте адрес в сети виртуальной машины. Для UTM это адрес в общей сети, а в режиме моста — адрес Mac в локальной сети. Docker и другие программы могут добавить свои адреса."
+      }
+    }
+  },
+  "at_login": {
+    "en": "At login",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Bei der Anmeldung"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ログイン時"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "При входе в систему"
+      }
+    }
+  },
+  "open_apparition_when_you_log_in_straight_to_the": {
+    "en": "Open Apparition when you log in, straight to the {where}",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Apparition bei der Anmeldung im Hintergrund öffnen. Symbol: {where}"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ログイン時にApparitionをバックグラウンドで開く（{where}）"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Открывать Apparition в фоне при входе. Значок: {where}"
+      }
+    }
+  },
+  "updates": {
+    "en": "Updates",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Updates"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "アップデート"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Обновления"
+      }
+    }
+  },
+  "automatically_check_for_desktop_updates": {
+    "en": "Automatically check for desktop updates",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Automatisch nach Desktop-Updates suchen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "デスクトップ版のアップデートを自動的に確認"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Автоматически проверять обновления настольной версии"
+      }
+    }
+  },
+  "off_unless_you_choose_it_when_enabled_apparition": {
+    "en": "Off unless you choose it. When enabled, Apparition contacts apparition.illixion.com on launch and every six hours for releases hosted on GitHub. Installing a verified update always needs your click.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Standardmäßig deaktiviert. Wenn Sie die Suche einschalten, fragt Apparition beim Start und alle sechs Stunden apparition.illixion.com nach Versionen auf GitHub. Sie entscheiden, ob ein verifiziertes Update installiert wird."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "初期状態ではオフです。有効にすると、Apparitionは起動時と6時間ごとにapparition.illixion.comに接続し、GitHub上のリリースを確認します。検証済みのアップデートをインストールするには、操作が必要です。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "По умолчанию выключено. Если включить, при запуске и каждые шесть часов Apparition будет обращаться к apparition.illixion.com за выпусками на GitHub. Установка проверенного обновления требует подтверждения."
+      }
+    }
+  },
+  "troubleshooting": {
+    "en": "Troubleshooting",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Fehlerbehebung"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "トラブルシューティング"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Устранение неполадок"
+      }
+    }
+  },
+  "something_not_working_report_it_on_github_the_fo": {
+    "en": "Something not working? Report it on GitHub: the form opens with this app's version and your computer's OS already filled in, and tells you what else to include. It sends nothing itself.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Funktioniert etwas nicht? Melden Sie das Problem auf GitHub. Das Formular enthält bereits die App- und Betriebssystemversion und erklärt, welche Angaben noch nötig sind. Es wird nichts automatisch gesendet."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "問題が発生した場合はGitHubで報告できます。フォームにはAppのバージョンとOSの情報が入力され、追加で必要な情報が案内されます。自動送信は行われません。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Если что-то не работает, сообщите об этом на GitHub. Версия приложения и ОС компьютера будут указаны в форме, а подсказка перечислит, что еще добавить. Форма не отправляется автоматически."
+      }
+    }
+  },
+  "report_a_problem": {
+    "en": "Report a problem…",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Problem melden…"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "問題を報告…"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Сообщить о проблеме…"
+      }
+    }
+  },
+  "quitting": {
+    "en": "Quitting",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Beenden"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "終了"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Завершение работы"
+      }
+    }
+  },
+  "closing_this_window_keeps_the_companion_running": {
+    "en": "Closing this window keeps the companion running; open Apparition again to get back here. Quitting stops the relay and the anisette server.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Nach dem Schließen dieses Fensters läuft der Begleitdienst weiter. Öffnen Sie Apparition erneut, um zurückzukehren. Beim Beenden werden Relay und Anisette-Server gestoppt."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ウインドウを閉じても、コンパニオンは動作を続けます。戻るにはApparitionをもう一度開いてください。終了すると中継とAnisetteサーバが停止します。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "После закрытия окна помощник продолжит работать. Чтобы вернуться сюда, снова откройте Apparition. При выходе ретрансляция и сервер Anisette останавливаются."
+      }
+    }
+  },
+  "quit_apparition": {
+    "en": "Quit Apparition",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Apparition beenden"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Apparitionを終了"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Выйти из Apparition"
+      }
+    }
+  },
+  "put_apparition_on_your_apple_device": {
+    "en": "Put Apparition on your Apple device.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Apparition auf Ihrem Apple-Gerät installieren"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "AppleデバイスにApparitionをインストール"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Установить Apparition на устройство Apple"
+      }
+    }
+  },
+  "apparition_installs_apps_on_your_vision_pro_ipho": {
+    "en": "Apparition installs apps on your Vision Pro, iPhone, iPad or Apple TV and signs them right there, with your own Apple ID. This computer is needed once, to put Apparition itself on the device; after that it can keep running as Apparition's companion.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Apparition installiert Apps auf Vision Pro, iPhone, iPad oder Apple TV und signiert sie direkt dort mit Ihrer Apple ID. Sie brauchen diesen Computer einmal, um Apparition auf dem Gerät zu installieren. Danach kann er als Begleitgerät für Apparition weiterlaufen."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ApparitionはVision Pro、iPhone、iPad、Apple TVにAppをインストールし、ご自身のApple IDでデバイス上から署名します。このコンピュータが必要なのは、Apparitionを最初にデバイスにインストールするときです。その後はコンパニオンとして動作させることもできます。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Apparition устанавливает приложения на Vision Pro, iPhone, iPad или Apple TV и подписывает их прямо на устройстве с вашим Apple ID. Этот компьютер нужен для первоначальной установки Apparition. После этого он может продолжить работу в качестве помощника."
+      }
+    }
+  },
+  "what_you_need": {
+    "en": "What you need",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Voraussetzungen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "必要なもの"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Что понадобится"
+      }
+    }
+  },
+  "the_device_and_this_computer_on_the_same_wi_fi": {
+    "en": "The device and this computer on the same Wi‑Fi.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Gerät und Computer im selben WLAN."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "同じWi-Fiに接続したデバイスとコンピュータ。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Устройство и компьютер в одной сети Wi-Fi."
+      }
+    }
+  },
+  "strong_remote_devices_open_on_vision_pro_or_remo": {
+    "en": "{strong} Remote Devices open on Vision Pro, or Remote App and Devices on Apple TV; an iPhone or iPad on a cable to this computer, unlocked.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "{strong} Öffnen Sie auf Vision Pro „Entfernte Geräte“ bzw. auf Apple TV „Remote-App und Geräte“. Schließen Sie ein iPhone oder iPad per Kabel an diesen Computer an und entsperren Sie es."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "{strong} Vision Proでは「リモートデバイス」、Apple TVでは「リモートAppとデバイス」を開きます。iPhoneやiPadは、このコンピュータにケーブルで接続してロックを解除します。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "{strong} На Vision Pro откройте раздел «Удаленные устройства», на Apple TV — «Приложение „Пульт“ и устройства». Подключите iPhone или iPad к компьютеру кабелем и разблокируйте его."
+      }
+    }
+  },
+  "to_pair_the_first_time": {
+    "en": "To pair the first time:",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Für die erste Kopplung:"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "初めてペアリングする場合："
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Для первого сопряжения:"
+      }
+    }
+  },
+  "strong_free_or_paid_strong_2_p12_and_provisionin": {
+    "en": "{strong} free or paid, {strong_2} (.p12 and provisioning profiles).",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "{strong} (kostenlos oder kostenpflichtig), {strong_2} (.p12 und Bereitstellungsprofile)."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "{strong}（無料または有料）、{strong_2}（.p12およびプロビジョニングプロファイル）が必要です。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "{strong} (бесплатный или платный), {strong_2} (файл .p12 и профили обеспечения)."
+      }
+    }
+  },
+  "an_apple_id": {
+    "en": "An Apple ID,",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Eine Apple ID"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Apple ID"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Apple ID"
+      }
+    }
+  },
+  "or_your_own_developer_certificate": {
+    "en": "or your own developer certificate",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "oder Ihr eigenes Entwicklerzertifikat"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "またはご自身の開発用証明書"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "либо собственный сертификат разработчика"
+      }
+    }
+  },
+  "get_started": {
+    "en": "Get started",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Erste Schritte"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "はじめに"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Начать"
+      }
+    }
+  },
+  "find_your_device": {
+    "en": "Find your device",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Ihr Gerät suchen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "デバイスを探す"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Найти свое устройство"
+      }
+    }
+  },
+  "for_vision_pro_put_it_on_and_open_strong_for_app": {
+    "en": "For Vision Pro, put it on and open {strong}; for Apple TV, open {strong_2}. It shows up here as ready to pair. A device this computer has paired with before needs nothing open.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Setzen Sie die Vision Pro auf und öffnen Sie {strong}. Öffnen Sie auf Apple TV {strong_2}. Das Gerät erscheint dann als koppelfähig. Bei bereits gekoppelten Geräten müssen Sie nichts öffnen."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Vision Proを装着して{strong}を開きます。Apple TVでは{strong_2}を開きます。ペアリング可能なデバイスがここに表示されます。すでにペアリング済みの場合は、設定を開く必要はありません。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Наденьте Vision Pro и откройте {strong}. На Apple TV откройте {strong_2}. Устройство появится в списке с отметкой о готовности. На уже сопряженном устройстве ничего открывать не нужно."
+      }
+    }
+  },
+  "settings_general_remote_devices": {
+    "en": "Settings > General > Remote Devices",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "„Einstellungen“ > „Allgemein“ > „Entfernte Geräte“"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "「設定」＞「一般」＞「リモートデバイス」"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "«Настройки» > «Основные» > «Удаленные устройства»"
+      }
+    }
+  },
+  "settings_remotes_and_devices_remote_app_and_devi": {
+    "en": "Settings > Remotes and Devices > Remote App and Devices",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "„Einstellungen“ > „Fernbedienungen und Geräte“ > „Remote-App und Geräte“"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "「設定」＞「リモコンとデバイス」＞「リモートAppとデバイス」"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "«Настройки» > «Пульты и устройства» > «Приложение „Пульт“ и устройства»"
+      }
+    }
+  },
+  "on_this_network": {
+    "en": "On this network",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "In diesem Netzwerk"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "同じネットワーク"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "В этой сети"
+      }
+    }
+  },
+  "span_looking": {
+    "en": "{span}Looking…",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "{span}Suche läuft …"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "{span}検索中…"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "{span}Поиск…"
+      }
+    }
+  },
+  "look_again": {
+    "en": "Look again",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Erneut suchen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "もう一度探す"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Повторить поиск"
+      }
+    }
+  },
+  "devices_on_this_network": {
+    "en": "Devices on this network",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Geräte in diesem Netzwerk"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "このネットワークのデバイス"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Устройства в этой сети"
+      }
+    }
+  },
+  "nothing_found_yet_check_that_the_device_is_awake": {
+    "en": "Nothing found yet. Check that the device is awake, on the same Wi-Fi as this computer, and showing its pairing screen: Remote Devices on Vision Pro, Remote App and Devices on Apple TV.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Noch kein Gerät gefunden. Prüfen Sie, ob das Gerät eingeschaltet und im selben WLAN ist. Der Kopplungsbildschirm muss geöffnet sein: „Entfernte Geräte“ auf Vision Pro oder „Remote-App und Geräte“ auf Apple TV."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "デバイスが見つかりませんでした。デバイスがスリープしておらず、このコンピュータと同じWi-Fiに接続していることを確認してください。Vision Proでは「リモートデバイス」、Apple TVでは「リモートAppとデバイス」を開いてください。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Устройства пока не найдены. Проверьте, что устройство активно и подключено к той же сети Wi-Fi. Откройте экран сопряжения: «Удаленные устройства» на Vision Pro или «Приложение „Пульт“ и устройства» на Apple TV."
+      }
+    }
+  },
+  "iphone_or_ipad": {
+    "en": "iPhone or iPad",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "iPhone oder iPad"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "iPhoneまたはiPad"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "iPhone или iPad"
+      }
+    }
+  },
+  "iphone_and_ipad_have_no_pairing_code_the_first_t": {
+    "en": "iPhone and iPad have no pairing code. The first time, plug it into this computer and unlock it: it asks when you start pairing whether to trust this computer, so tap Trust and enter its passcode. Once it trusts this computer, it can show up here over Wi-Fi too (“Trusted, on the network”), and pairing again works without the cable.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Für iPhone und iPad gibt es keinen Kopplungscode. Verbinden Sie das Gerät beim ersten Mal per Kabel mit diesem Computer und entsperren Sie es. Wenn die Rückfrage erscheint, tippen Sie auf „Vertrauen“ und geben Sie den Gerätecode ein. Danach kann das Gerät auch über WLAN als „Vertraut im Netzwerk“ erscheinen. Erneutes Koppeln ist dann ohne Kabel möglich."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "iPhoneとiPadではペアリングコードを使いません。初回はケーブルでこのコンピュータに接続し、ロックを解除します。ペアリング開始時に確認が表示されたら、「信頼」をタップしてパスコードを入力します。その後はWi-Fi経由で「信頼済み、ネットワーク上」と表示されるようになり、ケーブルなしで再ペアリングできます。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "На iPhone и iPad код сопряжения не используется. При первом подключении соедините устройство с компьютером кабелем и разблокируйте его. Когда при сопряжении появится запрос, нажмите «Доверять» и введите код-пароль. После этого устройство может появиться по Wi-Fi с отметкой «Доверенное, в сети». Повторное сопряжение возможно без кабеля."
+      }
+    }
+  },
+  "devices_on_a_cable": {
+    "en": "Devices on a cable",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Geräte am Kabel"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ケーブルで接続したデバイス"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Устройства по кабелю"
+      }
+    }
+  },
+  "enter_its_address_instead": {
+    "en": "Enter its address instead",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Stattdessen Geräteadresse eingeben"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "代わりにアドレスを入力"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Ввести адрес устройства"
+      }
+    }
+  },
+  "on_the_device_its_wi_fi_network_in_settings_show": {
+    "en": "On the device, its Wi-Fi network in Settings shows its IP address. The pairing port changes each time its pairing screen opens; another computer's {code} shows it.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Die IP-Adresse steht in den WLAN-Einstellungen des Geräts. Der Kopplungsport ändert sich bei jedem Öffnen des Kopplungsbildschirms. Den Port können Sie auf einem anderen Computer mit {code} anzeigen."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "IPアドレスはデバイスの「設定」のWi-Fiネットワークに表示されます。ペアリングポートはペアリング画面を開くたびに変わります。別のコンピュータで{code}を使うと確認できます。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "IP-адрес указан в настройках сети Wi-Fi на устройстве. Порт меняется при каждом открытии экрана сопряжения. Узнать порт на другом компьютере можно с помощью {code}."
+      }
+    }
+  },
+  "ip_address_input": {
+    "en": "IP address{input}",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "IP-Adresse{input}"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "IPアドレス{input}"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "IP-адрес{input}"
+      }
+    }
+  },
+  "pairing_port_input": {
+    "en": "Pairing port{input}",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Kopplungsport{input}"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ペアリングポート{input}"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Порт сопряжения{input}"
+      }
+    }
+  },
+  "pair_with_it": {
+    "en": "Pair with it",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Mit diesem Gerät koppeln"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "このデバイスとペアリング"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Создать пару с устройством"
+      }
+    }
+  },
+  "back": {
+    "en": "Back",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Zurück"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "戻る"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Назад"
+      }
+    }
+  },
+  "continue": {
+    "en": "Continue",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Weiter"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "続ける"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Продолжить"
+      }
+    }
+  },
+  "forget": {
+    "en": "Forget",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Entfernen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "解除"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Забыть"
+      }
+    }
+  },
+  "pair_with_name": {
+    "en": "Pair with {name}",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Gerät koppeln: {name}"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "{name}とペアリング"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Создать пару: {name}"
+      }
+    }
+  },
+  "the_device": {
+    "en": "the device",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "das Gerät"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "デバイス"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "устройство"
+      }
+    }
+  },
+  "pairing_lets_this_computer_install_apps_on_the_d": {
+    "en": "Pairing lets this computer install apps on the device. It happens once: the pairing is kept for next time.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Nach dem Koppeln kann dieser Computer Apps auf dem Gerät installieren. Die Kopplung wird für die nächste Verwendung gespeichert."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ペアリングすると、このコンピュータからデバイスにAppをインストールできます。ペアリング情報は次回のために保存されます。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "После сопряжения компьютер сможет устанавливать приложения на устройство. Данные пары сохраняются для следующих подключений."
+      }
+    }
+  },
+  "keep_the_pairing_screen_open_strong_on_vision_pr": {
+    "en": "Keep the pairing screen open: {strong} on Vision Pro, {strong_2} on Apple TV.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Lassen Sie den Kopplungsbildschirm geöffnet: {strong} auf Vision Pro, {strong_2} auf Apple TV."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ペアリング画面を開いたままにします。Vision Proでは{strong}、Apple TVでは{strong_2}です。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Оставьте экран сопряжения открытым: {strong} на Vision Pro, {strong_2} на Apple TV."
+      }
+    }
+  },
+  "select_strong_below_the_device_shows_a_code": {
+    "en": "Select {strong} below. The device shows a code.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Wählen Sie unten {strong}. Das Gerät zeigt einen Code an."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "下の{strong}を選択すると、デバイスにコードが表示されます。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Выберите {strong} ниже. На устройстве появится код."
+      }
+    }
+  },
+  "start_pairing": {
+    "en": "Start pairing",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Kopplung starten"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ペアリングを開始"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Начать сопряжение"
+      }
+    }
+  },
+  "type_that_code_here_an_apple_tv_then_shows_a_sec": {
+    "en": "Type that code here. An Apple TV then shows a second code, for Apparition on it: type that one too.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Geben Sie den Code hier ein. Ein Apple TV zeigt dann einen zweiten Code für Apparition an. Geben Sie auch diesen ein."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ここにコードを入力してください。Apple TVには続けてApparition用の2つ目のコードが表示されるので、そのコードも入力します。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Введите код здесь. Затем Apple TV покажет второй код для Apparition. Введите и его."
+      }
+    }
+  },
+  "how_should_apps_be_signed": {
+    "en": "How should apps be signed?",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Wie sollen Apps signiert werden?"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Appの署名方法を選択"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Как подписывать приложения?"
+      }
+    }
+  },
+  "the_device_only_runs_apps_signed_for_it_choose_w": {
+    "en": "The device only runs apps signed for it. Choose what signs Apparition; Apparition can then keep using it to sign the apps you install.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Das Gerät öffnet nur Apps, die für dieses Gerät signiert sind. Wählen Sie, wie Apparition signiert werden soll. Anschließend kann Apparition diese Methode für die Apps verwenden, die Sie installieren."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "デバイスでは、そのデバイス向けに署名したAppだけが動作します。Apparitionの署名方法を選択してください。以降はApparitionがその方法でインストールするAppにも署名できます。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "На устройстве запускаются приложения, подписанные для него. Выберите, как подписать Apparition. В дальнейшем Apparition сможет таким же способом подписывать устанавливаемые приложения."
+      }
+    }
+  },
+  "apple_id": {
+    "en": "Apple ID",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Apple ID"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Apple ID"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Apple ID"
+      }
+    }
+  },
+  "free_or_paid_with_a_free_apple_id_apps_last_7_da": {
+    "en": "Free or paid. With a free Apple ID, apps last 7 days and Apparition refreshes them.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Kostenlos oder kostenpflichtig. Bei einer kostenlosen Apple ID sind Apps 7 Tage lang gültig und werden von Apparition erneut signiert."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "無料または有料。無料のApple IDではAppの有効期間は7日間で、Apparitionが再署名します。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Бесплатный или платный. С бесплатным Apple ID приложения действуют 7 дней, а Apparition продлевает их срок действия."
+      }
+    }
+  },
+  "your_own_certificate": {
+    "en": "Your own certificate",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Eigenes Zertifikat"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "自身の証明書"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Свой сертификат"
+      }
+    }
+  },
+  "a_p12_and_provisioning_profiles_from_a_paid_deve": {
+    "en": "A .p12 and provisioning profiles from a paid developer account. Apps last as long as the profile, usually a year.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Eine .p12-Datei und Bereitstellungsprofile aus einem kostenpflichtigen Entwickleraccount. Apps bleiben so lange gültig wie das Profil, normalerweise ein Jahr."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "有料の開発者アカウントの.p12ファイルとプロビジョニングプロファイルを使用します。Appの有効期間はプロファイルと同じで、通常は1年間です。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Файл .p12 и профили обеспечения платной учетной записи разработчика. Приложения действуют до окончания срока профиля, обычно один год."
+      }
+    }
+  },
+  "apple_id_input": {
+    "en": "Apple ID{input}",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Apple ID{input}"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Apple ID{input}"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Apple ID{input}"
+      }
+    }
+  },
+  "you_example_com": {
+    "en": "you@example.com",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "name@example.com"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "you@example.com"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "you@example.com"
+      }
+    }
+  },
+  "password_input": {
+    "en": "Password{input}",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Passwort{input}"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "パスワード{input}"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Пароль{input}"
+      }
+    }
+  },
+  "anisette_data_select": {
+    "en": "Anisette data {select}",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Anisette-Daten {select}"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Anisetteデータ {select}"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Данные Anisette {select}"
+      }
+    }
+  },
+  "from_my_paired_mac": {
+    "en": "From my paired Mac",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Vom gekoppelten Mac"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ペアリング済みのMac"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "С сопряженного Mac"
+      }
+    }
+  },
+  "from_a_third_party_anisette_server": {
+    "en": "From a third-party anisette server",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Von einem Drittanbieter-Anisette-Server"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "サードパーティのAnisetteサーバ"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Со стороннего сервера Anisette"
+      }
+    }
+  },
+  "signing_in_to_apple_needs_anisette_data_from_a_m": {
+    "en": "Signing in to Apple needs \"anisette\" data from a Mac. macOS makes this Mac's, so there is nothing to run or install. Only Apple sees it.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Für die Anmeldung bei Apple werden Anisette-Daten eines Mac benötigt. macOS erzeugt sie auf diesem Mac, ohne zusätzliche Programme. Nur Apple erhält diese Daten."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "AppleへのサインインにはMacのAnisetteデータが必要です。このMacのmacOSが作成するため、追加のAppは不要です。データはAppleにのみ送信されます。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Для входа в Apple нужны данные Anisette с Mac. На этом Mac их создает macOS без установки дополнительных программ. Данные получает только Apple."
+      }
+    }
+  },
+  "signing_in_to_apple_needs_anisette_data_from_a_m_2": {
+    "en": "Signing in to Apple needs \"anisette\" data from a Mac. The anisette VM set up in Settings makes it, waking for the sign-in if it is saved. Only Apple sees it. Apple sends the 2FA code by SMS for this, not to your devices.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Für die Anmeldung bei Apple werden Anisette-Daten eines Mac benötigt. Die in den Einstellungen konfigurierte Anisette-VM erzeugt sie und wacht bei Bedarf auf. Nur Apple erhält diese Daten. Den Bestätigungscode sendet Apple per SMS."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "AppleへのサインインにはMacのAnisetteデータが必要です。「設定」で構成したAnisette仮想マシンが必要に応じて復帰し、データを作成します。データはAppleにのみ送信され、2ファクタ認証コードはSMSで届きます。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Для входа в Apple нужны данные Anisette с Mac. Их создает виртуальная машина Anisette из настроек. При необходимости она возобновляет работу для входа. Данные получает только Apple. Код подтверждения приходит по SMS."
+      }
+    }
+  },
+  "signing_in_to_apple_needs_anisette_data_appariti": {
+    "en": "Signing in to Apple needs \"anisette\" data. Apparition makes it with the libraries of Apple's own Apple Music app for Android, which it fetches from Apple on first use and runs in this program. Only Apple sees it. Apple has turned this kind of anisette away before, so if it stops working, pair with a Mac instead.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Für die Anmeldung bei Apple werden Anisette-Daten benötigt. Apparition lädt beim ersten Einsatz die Android-Bibliotheken von Apple Music und führt sie lokal aus. Nur Apple erhält die Daten. Apple hat diese Methode schon einmal abgelehnt. Falls sie nicht mehr funktioniert, koppeln Sie den Computer mit einem Mac."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "AppleへのサインインにはAnisetteデータが必要です。初回使用時にApparitionがApple MusicのAndroid版ライブラリをAppleから取得し、このApp内で実行します。データはAppleにのみ送信されます。この方式が受け付けられなくなった場合は、Macとペアリングしてください。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Для входа в Apple нужны данные Anisette. При первом использовании Apparition загружает с серверов Apple библиотеки Apple Music для Android и запускает их внутри приложения. Данные получает только Apple. Apple уже отклоняла такие данные. Если вход перестанет работать, создайте пару с Mac."
+      }
+    }
+  },
+  "signing_in_to_apple_needs_anisette_data_from_a_m_3": {
+    "en": "Signing in to Apple needs \"anisette\" data from a Mac you own: your Mac on macOS 26 or earlier (best, Intel included), or a macOS VM on an Apple-silicon Mac (SMS codes only). Run Apparition there with its companion offering the Mac's anisette, then pair this computer with it. Requests travel over the companion's encrypted channel, never your Apple ID or password. {help} No Mac? {use_server}",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Für die Anmeldung bei Apple brauchen Sie Anisette von Ihrem eigenen Mac. Nutzen Sie am besten macOS 26 oder älter, auch auf Intel, oder eine macOS-VM auf einem Mac mit Apple-Chip. Bei der VM kommen Codes nur per SMS. Stellen Sie auf dem Mac über Apparition Anisette bereit und koppeln Sie diesen Computer damit. Der Begleitdienst überträgt die Anfragen verschlüsselt. Ihre Apple ID und Ihr Passwort werden dabei nicht weitergegeben. {help} Kein Mac? {use_server}"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Appleへのサインインには、ご自身のMacのAnisetteデータが必要です。macOS 26以前のMac（Intel Macを含む）を推奨します。Appleシリコン搭載MacのmacOS仮想マシンも使用できますが、コードはSMSでのみ届きます。MacのApparitionコンパニオンでAnisetteを提供し、このコンピュータとペアリングしてください。リクエストは暗号化され、Apple IDやパスワードはコンパニオンに送信されません。{help} Macをお持ちでない場合は、{use_server}"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Для входа в Apple нужны данные Anisette с вашего Mac. Лучше использовать macOS 26 или более раннюю версию, в том числе на Intel. Можно использовать и виртуальную машину macOS на Mac с чипом Apple, но код придет только по SMS. Запустите на Mac помощник Apparition с доступом к Anisette и создайте пару с этим компьютером. Запросы идут по зашифрованному каналу. Apple ID и пароль помощнику не передаются. {help} Нет Mac? {use_server}"
+      }
+    }
+  },
+  "more_in_the_faq": {
+    "en": "More in the FAQ",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Mehr in den FAQ"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "よくある質問を参照"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Подробнее в справке"
+      }
+    }
+  },
+  "use_a_third_party_anisette_server_instead": {
+    "en": "Use a third-party anisette server instead",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Stattdessen einen Drittanbieter-Anisette-Server verwenden"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "代わりにサードパーティのAnisetteサーバを使用"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Использовать сторонний сервер Anisette"
+      }
+    }
+  },
+  "mac_s_address_input": {
+    "en": "Mac's address{input}",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Adresse des Mac{input}"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Macのアドレス{input}"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Адрес Mac{input}"
+      }
+    }
+  },
+  "name_local_192_168_1_20_or_a_tailscale_address": {
+    "en": "name.local, 192.168.1.20 or a Tailscale address",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "name.local, 192.168.1.20 oder eine Tailscale-Adresse"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "name.local、192.168.1.20、またはTailscaleアドレス"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "name.local, 192.168.1.20 или адрес Tailscale"
+      }
+    }
+  },
+  "pair_with_another_mac": {
+    "en": "Pair with another Mac",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Mit anderem Mac koppeln"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "別のMacとペアリング"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Создать пару с другим Mac"
+      }
+    }
+  },
+  "forget_this_mac": {
+    "en": "Forget this Mac",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Diesen Mac entfernen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "このMacのペアリングを解除"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Забыть этот Mac"
+      }
+    }
+  },
+  "anisette_server_input": {
+    "en": "Anisette server{input}",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Anisette-Server{input}"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Anisetteサーバ{input}"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Сервер Anisette{input}"
+      }
+    }
+  },
+  "the_address_of_an_anisette_v3_server_one_you_run": {
+    "en": "The address of an anisette (v3) server, one you run or someone else's: another way to start without a Mac. Apparition doesn't provide one, but you can run your own in Docker (Docker Desktop or WSL): the README has the command, and its address is http://localhost:6970. It sees this computer's anisette identity and IP address, never your Apple ID or password. Apple gives developer access only to what a Mac makes, or to what is made to look like it, and changes what it accepts without notice, so whether a server works is settled by signing in; Check asks it what it serves first.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Geben Sie die Adresse eines eigenen oder fremden Anisette-Servers (v3) ein. So können Sie ohne Mac beginnen. Apparition stellt keinen Server bereit, Sie können aber einen in Docker (Docker Desktop oder WSL) betreiben. Der Befehl steht in der README, die Adresse lautet http://localhost:6970. Der Server sieht die Anisette-Kennung und IP-Adresse dieses Computers. Ihre Apple ID und Ihr Passwort werden nicht gesendet. Apple akzeptiert für den Entwicklerzugriff nur Mac-Daten oder Daten, die wie solche aussehen. Das kann sich jederzeit ändern. Ob es funktioniert, zeigt die Anmeldung. Mit „Server prüfen“ können Sie vorab prüfen, welche Daten der Server liefert."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ご自身または第三者のAnisetteサーバ（v3）のアドレスを入力すると、Macなしで開始できます。Apparitionはサーバを提供しませんが、Docker（Docker DesktopまたはWSL）で自分のサーバを実行できます。コマンドはREADMEに記載され、アドレスはhttp://localhost:6970です。サーバはこのコンピュータのAnisette識別情報とIPアドレスを受け取ります。Apple IDとパスワードは送信されません。Appleが開発者アクセスに受け付けるのはMacが作成したように見えるデータで、条件は予告なく変わります。利用できるかどうかは実際のサインインで確認できます。「サーバを確認」で、事前に応答を確認できます。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Укажите адрес своего или стороннего сервера Anisette (v3), чтобы начать без Mac. Apparition не предоставляет сервер, но можно запустить свой в Docker (Docker Desktop или WSL). Команда есть в README, адрес — http://localhost:6970. Сервер видит идентификатор Anisette и IP-адрес этого компьютера. Apple ID и пароль не передаются. Apple разрешает доступ разработчика только по данным, которые выглядят как созданные на Mac, и может изменить условия без предупреждения. Работу сервера подтверждает успешный вход. Нажмите «Проверить сервер», чтобы предварительно узнать, что он возвращает."
+      }
+    }
+  },
+  "check_server": {
+    "en": "Check server",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Server prüfen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "サーバを確認"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Проверить сервер"
+      }
+    }
+  },
+  "your_password_goes_to_apple_and_nowhere_else_it": {
+    "en": "Your password goes to Apple and nowhere else. It isn't saved.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Ihr Passwort wird ausschließlich an Apple gesendet und nicht gespeichert."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "パスワードはAppleにだけ送信され、保存されません。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Пароль передается только Apple и не сохраняется."
+      }
+    }
+  },
+  "sign_in": {
+    "en": "Sign in",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Anmelden"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "サインイン"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Войти"
+      }
+    }
+  },
+  "signing_with_this_apple_id_on_another_device_alr": {
+    "en": "Signing with this Apple ID on another device already?",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Signieren Sie schon auf einem anderen Gerät mit dieser Apple ID?"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "別のデバイスでこのApple IDを使って署名していますか？"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Уже подписываете приложения с этим Apple ID на другом устройстве?"
+      }
+    }
+  },
+  "a_free_apple_id_holds_two_certificates_use_the_o": {
+    "en": "A free Apple ID holds two certificates. Use the one your other device signs with, rather than making another here.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Für eine kostenlose Apple ID gibt es zwei Zertifikatsplätze. Verwenden Sie das Zertifikat des anderen Geräts, damit hier kein weiteres erstellt werden muss."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "無料のApple IDでは証明書を2つまで保持できます。このコンピュータで新しく作成せず、ほかのデバイスで使っている証明書を使用してください。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Для бесплатного Apple ID доступны два сертификата. Используйте сертификат другого устройства, чтобы не создавать здесь новый."
+      }
+    }
+  },
+  "receive_from_a_nearby_device": {
+    "en": "Receive from a Nearby Device",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Von einem Gerät in der Nähe empfangen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "近くのデバイスから受信"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Получить с устройства поблизости"
+      }
+    }
+  },
+  "stop_waiting": {
+    "en": "Stop waiting",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Nicht weiter warten"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "待機を停止"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Прекратить ожидание"
+      }
+    }
+  },
+  "not_on_this_network_in_apparition_there_choose_s": {
+    "en": "Not on this network? In Apparition there, choose Share Signing in Settings, then Make a Key File; send the file here and type the five words it shows.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "In einem anderen Netzwerk? Wählen Sie dort in Apparition „Signierung teilen“ in den Einstellungen und dann „Schlüsseldatei erstellen“. Senden Sie die Datei hierher und geben Sie die fünf angezeigten Wörter ein."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "同じネットワークにいない場合は、もう一方のApparitionの「設定」で「署名を共有」、「キーファイルを作成」の順に選択します。キーファイルをこのコンピュータに送り、表示された5つの単語を入力してください。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Устройства в разных сетях? В настройках Apparition на другом устройстве выберите «Поделиться подписанием», затем «Создать файл ключа». Отправьте файл сюда и введите пять слов с экрана."
+      }
+    }
+  },
+  "choose_key_file": {
+    "en": "Choose key file…",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Schlüsseldatei auswählen…"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "キーファイルを選択…"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Выбрать файл ключа…"
+      }
+    }
+  },
+  "no_key_file_chosen": {
+    "en": "No key file chosen",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Keine Schlüsseldatei ausgewählt"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "キーファイルが選択されていません"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Файл ключа не выбран"
+      }
+    }
+  },
+  "the_five_words": {
+    "en": "The five words",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Die fünf Wörter"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "5つの単語"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Пять слов"
+      }
+    }
+  },
+  "use_this_key": {
+    "en": "Use this key",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Diesen Schlüssel verwenden"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "このキーを使用"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Использовать этот ключ"
+      }
+    }
+  },
+  "choose_p12": {
+    "en": "Choose .p12…",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": ".p12-Datei auswählen…"
+      },
+      "ja": {
+        "state": "translated",
+        "value": ".p12を選択…"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Выбрать .p12…"
+      }
+    }
+  },
+  "no_certificate_chosen": {
+    "en": "No certificate chosen",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Kein Zertifikat ausgewählt"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "証明書が選択されていません"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Сертификат не выбран"
+      }
+    }
+  },
+  "password_for_the_p12_input": {
+    "en": "Password for the .p12{input}",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Passwort für die .p12-Datei{input}"
+      },
+      "ja": {
+        "state": "translated",
+        "value": ".p12のパスワード{input}"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Пароль файла .p12{input}"
+      }
+    }
+  },
+  "add_profiles": {
+    "en": "Add profiles…",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Profile hinzufügen…"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "プロファイルを追加…"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Добавить профили…"
+      }
+    }
+  },
+  "no_profiles_yet": {
+    "en": "No profiles yet",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Noch keine Profile"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "プロファイルはまだありません"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Профилей пока нет"
+      }
+    }
+  },
+  "development_ad_hoc_or_enterprise_profiles_that_l": {
+    "en": "Development, ad hoc or enterprise profiles that list the device. A wildcard profile keeps each app's own bundle ID.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Entwicklungs-, Ad-hoc- oder Enterprise-Profile, in denen das Gerät eingetragen ist. Ein Platzhalterprofil erhält die Bundle ID jeder App."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "デバイスが登録された開発用、Ad Hoc、またはエンタープライズ用のプロファイルを使用します。ワイルドカードプロファイルでは各AppのBundle IDが保持されます。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Профили разработки, Ad Hoc или Enterprise, в которых указано устройство. В профиле с подстановочным знаком каждое приложение сохраняет свой Bundle ID."
+      }
+    }
+  },
+  "use_this_certificate": {
+    "en": "Use this certificate",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Dieses Zertifikat verwenden"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "この証明書を使用"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Использовать этот сертификат"
+      }
+    }
+  },
+  "use_something_else": {
+    "en": "Use something else",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Andere Methode wählen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "別の方法を使用"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Выбрать другой способ"
+      }
+    }
+  },
+  "manage_app_ids": {
+    "en": "Manage App IDs",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "App IDs verwalten"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "App IDを管理"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Управлять App ID"
+      }
+    }
+  },
+  "your_other_devices_and_computers_can_sign_with_t": {
+    "en": "Your other devices and computers can sign with this computer's certificate too, rather than each making its own. In Apparition there, choose Settings > Get Signing from Another Device, then send it from here.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Andere Geräte und Computer können mit dem Zertifikat dieses Computers signieren. Sie brauchen keine eigenen Zertifikate. Wählen Sie dort in Apparition „Einstellungen“ > „Signierung von anderem Gerät erhalten“ und senden Sie das Zertifikat von hier."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ほかのデバイスやコンピュータでも、このコンピュータの証明書を使って署名できます。受信側のApparitionで「設定」＞「別のデバイスから署名を取得」を選択してから、ここで送信してください。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Другие устройства и компьютеры тоже могут подписывать приложения сертификатом этого компьютера. Создавать отдельные сертификаты не требуется. В Apparition на другом устройстве откройте «Настройки» > «Получить данные для подписания с другого устройства», затем отправьте их отсюда."
+      }
+    }
+  },
+  "send_to_a_nearby_device": {
+    "en": "Send to a Nearby Device",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "An Gerät in der Nähe senden"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "近くのデバイスに送信"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Отправить на устройство поблизости"
+      }
+    }
+  },
+  "not_listed_the_address_it_shows_nearby_address": {
+    "en": "Not listed? The address it shows{nearby_address}",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Nicht in der Liste? Angezeigte Adresse eingeben{nearby_address}"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "一覧にない場合は、表示されているアドレスを入力{nearby_address}"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Нет в списке? Введите адрес с экрана устройства{nearby_address}"
+      }
+    }
+  },
+  "send": {
+    "en": "Send",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Senden"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "送信"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Отправить"
+      }
+    }
+  },
+  "strong_the_android_anisette_is_using_apple_libra": {
+    "en": "{strong} The Android anisette is using Apple library files given to the command line with {code}, which don't match the version Apparition was built and tested with. Sign-in may fail or behave unpredictably, and nothing checks that these files are Apple's, though they run inside Apparition.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "{strong} Android-Anisette verwendet Apple-Bibliotheken, die über {code} angegeben wurden. Sie entsprechen nicht der Version, mit der Apparition erstellt und getestet wurde. Die Anmeldung kann fehlschlagen oder sich unerwartet verhalten. Die Dateien werden in Apparition ausgeführt, ohne dass ihre Herkunft von Apple geprüft wird."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "{strong} Android版Anisetteは{code}で指定されたAppleライブラリを使っています。Apparitionのビルドとテストに使用したバージョンと一致しないため、サインインに失敗したり、予期しない動作が起きたりする場合があります。これらのファイルはApparition内で実行されますが、Appleから提供されたものかは確認されません。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "{strong} Вариант Anisette для Android использует библиотеки Apple, переданные через {code}. Их версия отличается от той, с которой собран и проверен Apparition. Вход может завершиться ошибкой или работать непредсказуемо. Файлы выполняются внутри Apparition без проверки их происхождения."
+      }
+    }
+  },
+  "unsupported_setup": {
+    "en": "Unsupported setup.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Nicht unterstützte Konfiguration."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "サポート対象外の設定です。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Конфигурация не поддерживается."
+      }
+    }
+  },
+  "go_back_to_apple_s_own_libraries": {
+    "en": "Go back to Apple's own libraries",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Wieder Bibliotheken von Apple verwenden"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Appleのライブラリに戻す"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Вернуться к библиотекам Apple"
+      }
+    }
+  },
+  "try_again": {
+    "en": "Try again",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Erneut versuchen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "やり直す"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Повторить"
+      }
+    }
+  },
+  "advanced_use_apple_music_s_libraries_from_a_file": {
+    "en": "Advanced: use Apple Music's libraries from a file",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Erweitert: Apple Music-Bibliotheken aus einer Datei verwenden"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "詳細：ファイルからApple Musicライブラリを使用"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Дополнительно: использовать библиотеки Apple Music из файла"
+      }
+    }
+  },
+  "if_this_computer_can_t_download_them_from_apple": {
+    "en": "If this computer can't download them from Apple, get the Apple Music APK for Android from Apple some other way and choose it here. Or choose {code} and {code_2} from inside it (its {code_3} or {code_4} folder, whichever matches this computer). Then Try again.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Wenn dieser Computer die Dateien nicht direkt von Apple laden kann, beziehen Sie die Apple Music-APK für Android auf anderem Weg von Apple und wählen Sie sie hier aus. Alternativ wählen Sie {code} und {code_2} aus dem passenden Ordner der APK ({code_3} oder {code_4}). Wählen Sie danach „Erneut versuchen“."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "このコンピュータでAppleから取得できない場合は、別の方法でAppleからAndroid版Apple MusicのAPKを入手し、ここで選択してください。または、APK内の対応するフォルダ（{code_3}または{code_4}）から{code}と{code_2}を選択します。その後、「やり直す」を選択してください。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Если этот компьютер не может загрузить файлы с серверов Apple, получите APK Apple Music для Android у Apple другим способом и выберите его здесь. Можно также извлечь {code} и {code_2} из подходящей папки APK ({code_3} или {code_4}). Затем нажмите «Повторить»."
+      }
+    }
+  },
+  "apparition_runs_these_libraries_inside_its_own_p": {
+    "en": "Apparition runs these libraries inside its own process. It takes only files whose SHA-256 matches the version it was built and tested with, but it can't tell where a file came from, so use files you downloaded from Apple yourself.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Apparition führt diese Bibliotheken im eigenen Prozess aus. Es akzeptiert nur Dateien, deren SHA-256 mit der getesteten Version übereinstimmt. Die Herkunft der Datei kann es nicht erkennen. Verwenden Sie daher Dateien, die Sie selbst von Apple geladen haben."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Apparitionはこれらのライブラリを自身のプロセス内で実行します。ビルドとテストに使用したバージョンとSHA-256が一致するファイルだけを受け付けますが、入手先は確認できません。ご自身でAppleから入手したファイルを使用してください。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Apparition запускает библиотеки в своем процессе. Оно принимает только файлы с контрольной суммой SHA-256 проверенной версии, но не определяет их происхождение. Используйте файлы, которые вы сами загрузили у Apple."
+      }
+    }
+  },
+  "choose_apk_or_libraries": {
+    "en": "Choose APK or libraries…",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "APK oder Bibliotheken auswählen…"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "APKまたはライブラリを選択…"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Выбрать APK или библиотеки…"
+      }
+    }
+  },
+  "no_file_chosen": {
+    "en": "No file chosen",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Keine Datei ausgewählt"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ファイルが選択されていません"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Файл не выбран"
+      }
+    }
+  },
+  "install_apparition": {
+    "en": "Install Apparition",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Apparition installieren"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Apparitionをインストール"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Установить Apparition"
+      }
+    }
+  },
+  "the_latest_official_release_checked_against_appa": {
+    "en": "The latest official release, checked against Apparition's release signature before it's used.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Die neueste offizielle Version. Vor der Verwendung prüft Apparition die Release-Signatur."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "最新の公式リリースです。使用前にApparitionのリリース署名を確認します。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Последний официальный выпуск. Перед использованием Apparition проверяет подпись выпуска."
+      }
+    }
+  },
+  "strong_apparition_installs_to_this_device_over_t": {
+    "en": "{strong} Apparition installs to this device over the cable (or Wi-Fi sync), the way Finder does, and it hasn't been tried on a real one yet. Apparition itself and JIT need iOS 17.4, so choose an app file; refresh an app by installing it again from here. {legacy_report}, whether it works or not.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "{strong} Apparition installiert per Kabel oder WLAN-Synchronisierung, wie Finder. Das wurde auf einem solchen Gerät noch nicht getestet. Apparition selbst und JIT brauchen iOS 17.4. Wählen Sie daher eine App-Datei. Zur erneuten Signierung installieren Sie die App von hier nochmals. {legacy_report}, unabhängig vom Ergebnis."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "{strong} ApparitionはFinderと同様にケーブルまたはWi-Fi同期でインストールします。この世代の実機では未検証です。Apparition自体とJITにはiOS 17.4が必要なので、Appファイルを選択してください。再署名するには、ここからAppを再インストールします。結果にかかわらず、{legacy_report}。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "{strong} Apparition устанавливает приложения по кабелю или через синхронизацию по Wi-Fi, как Finder. На таком устройстве это еще не проверялось. Для самого Apparition и JIT нужна iOS 17.4, поэтому выберите файл приложения. Чтобы продлить срок его действия, установите приложение отсюда повторно. {legacy_report}, независимо от результата."
+      }
+    }
+  },
+  "ios_17_3_and_earlier_is_untested": {
+    "en": "iOS 17.3 and earlier is untested.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "iOS 17.3 und älter sind ungetestet."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "iOS 17.3以前では未検証です。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "iOS 17.3 и более ранние версии не проверялись."
+      }
+    }
+  },
+  "tell_us_how_it_went": {
+    "en": "Tell us how it went",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Melden Sie uns das Ergebnis"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "結果をお知らせください"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Сообщите о результате"
+      }
+    }
+  },
+  "untested_title_apparition_runs_on_ios_and_tvos_1": {
+    "en": "{untested_title} Apparition runs on iOS and tvOS 17.4 and visionOS 2 or later, but it has only been tried on 26 and later, so on this device it's best effort. If something doesn't work, {untested_report} (or use Report a Problem in Apparition's Settings).",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "{untested_title} Apparition läuft ab iOS und tvOS 17.4 sowie visionOS 2. Getestet wurde erst ab Version 26. Auf diesem Gerät kann es deshalb zu Problemen kommen. Falls etwas nicht funktioniert, {untested_report}. Sie können auch „Problem melden“ in den Einstellungen von Apparition wählen."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "{untested_title} ApparitionはiOSとtvOS 17.4以降、およびvisionOS 2以降で動作します。検証済みなのはバージョン26以降で、このデバイスの動作は保証されません。問題がある場合は{untested_report}。Apparitionの「設定」にある「問題を報告」も使用できます。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "{untested_title} Apparition работает на iOS и tvOS 17.4 и новее, а также на visionOS 2 и новее. Проверка проводилась начиная с версии 26. Если что-то не работает, {untested_report}. Можно также выбрать «Сообщить о проблеме» в настройках Apparition."
+      }
+    }
+  },
+  "this_version_is_untested": {
+    "en": "This version is untested.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Diese Version ist ungetestet."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "このバージョンでは未検証です。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Эта версия не проверялась."
+      }
+    }
+  },
+  "tell_us_what_happened": {
+    "en": "tell us what happened",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "beschreiben Sie uns, was passiert ist"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "発生した問題をお知らせください"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "расскажите, что произошло"
+      }
+    }
+  },
+  "advanced": {
+    "en": "Advanced",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Erweitert"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "詳細"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Дополнительно"
+      }
+    }
+  },
+  "what_to_install": {
+    "en": "What to install",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Was soll installiert werden?"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "インストールするもの"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Что установить"
+      }
+    }
+  },
+  "latest_apparition": {
+    "en": "Latest Apparition",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Neueste Version von Apparition"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "最新のApparition"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Последняя версия Apparition"
+      }
+    }
+  },
+  "from_apparition_illixion_com_signature_checked": {
+    "en": "From apparition.illixion.com, signature checked.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Von apparition.illixion.com, mit geprüfter Signatur."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "apparition.illixion.comから取得し、署名を確認します。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "С apparition.illixion.com, с проверкой подписи."
+      }
+    }
+  },
+  "an_app_file": {
+    "en": "An app file",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "App-Datei"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Appファイル"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Файл приложения"
+      }
+    }
+  },
+  "an_ipa_or_a_deb_such_as_kodi_s_on_this_computer": {
+    "en": "An .ipa, or a .deb such as Kodi's, on this computer.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Eine .ipa- oder .deb-Datei wie Kodi auf diesem Computer."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "このコンピュータ上の.ipaファイル、またはKodiなどの.debファイル。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Файл .ipa или .deb, например Kodi, на этом компьютере."
+      }
+    }
+  },
+  "handoff_share_the_signing_with_apparition_so_it": {
+    "en": "{handoff} Share the signing with Apparition, so it can refresh itself and your apps",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "{handoff} Signierung mit Apparition teilen, damit es sich selbst und Ihre Apps erneut signieren kann"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "{handoff} Apparitionが自身とほかのAppを再署名できるように、署名を共有"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "{handoff} Передать Apparition данные для подписания, чтобы оно могло продлевать срок действия себя и ваших приложений"
+      }
+    }
+  },
+  "before_signing_review_app_extensions_app_id_usag": {
+    "en": "Before signing, review app extensions, App ID usage, and whether to keep existing app data.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Prüfen Sie vor der Signierung die App-Erweiterungen, die verwendeten App IDs und den Umgang mit vorhandenen App-Daten."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "署名する前に、App拡張機能、使用するApp ID、既存のAppデータを保持するかどうかを確認してください。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Перед подписанием проверьте расширения, использование App ID и выбор сохранения существующих данных приложения."
+      }
+    }
+  },
+  "check_the_release": {
+    "en": "Check the release",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Version prüfen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "リリースを確認"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Проверить выпуск"
+      }
+    }
+  },
+  "download": {
+    "en": "Download",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Laden"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ダウンロード"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Загрузить"
+      }
+    }
+  },
+  "connect_to_the_device": {
+    "en": "Connect to the device",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Mit dem Gerät verbinden"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "デバイスに接続"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Подключиться к устройству"
+      }
+    }
+  },
+  "sign": {
+    "en": "Sign",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Signieren"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "署名"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Подписать"
+      }
+    }
+  },
+  "install_on_the_apple_watch": {
+    "en": "Install on the Apple Watch",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Auf der Apple Watch installieren"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Apple Watchにインストール"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Установить на Apple Watch"
+      }
+    }
+  },
+  "share_the_signing_with_apparition": {
+    "en": "Share the signing with Apparition",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Signierung mit Apparition teilen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Apparitionと署名を共有"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Передать Apparition данные для подписания"
+      }
+    }
+  },
+  "close": {
+    "en": "Close",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Schließen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "閉じる"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Закрыть"
+      }
+    }
+  },
+  "revoking_a_certificate_stops_the_apps_it_signed": {
+    "en": "Revoking a certificate stops the apps it signed. If one of these is Apparition's on another device, get its key instead, and this computer signs with that one.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Wenn Sie ein Zertifikat widerrufen, starten die damit signierten Apps nicht mehr. Gehört eines davon zu Apparition auf einem anderen Gerät, können Sie dessen Schlüssel abrufen und dieses Zertifikat hier zum Signieren verwenden."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "証明書を取り消すと、その証明書で署名したAppは起動できなくなります。ほかのデバイスのApparitionで使用中の証明書があれば、そのキーを取得し、このコンピュータでも同じ証明書を使用できます。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "После отзыва сертификата подписанные им приложения перестанут запускаться. Если один из сертификатов используется в Apparition на другом устройстве, получите его ключ и подписывайте приложения на этом компьютере тем же сертификатом."
+      }
+    }
+  },
+  "find_an_app_id_filter": {
+    "en": "Find an App ID{filter}",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "App ID suchen{filter}"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "App IDを検索{filter}"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Найти App ID{filter}"
+      }
+    }
+  },
+  "name_or_bundle_identifier": {
+    "en": "Name or bundle identifier",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Name oder Bundle ID"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "名前またはBundle ID"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Имя или Bundle ID"
+      }
+    }
+  },
+  "no_app_ids_match_your_search": {
+    "en": "No App IDs match your search.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Keine passenden App IDs gefunden."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "一致するApp IDはありません。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Подходящие App ID не найдены."
+      }
+    }
+  },
+  "refresh": {
+    "en": "Reload",
+    "comment": "Reload the list of App IDs from the account.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Liste neu laden"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "一覧を再読み込み"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Перезагрузить список"
+      }
+    }
+  },
+  "type_word_to_confirm": {
+    "en": "Type {word} to confirm",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Geben Sie zur Bestätigung „{word}“ ein"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "確認するには「{word}」と入力"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Введите «{word}» для подтверждения"
+      }
+    }
+  },
+  "keep_them_all": {
+    "en": "Keep them all",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Alle behalten"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "すべて保持"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Сохранить все"
+      }
+    }
+  },
+  "use_your_other_apparition_s_certificate": {
+    "en": "Use your other Apparition's certificate",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Zertifikat der anderen Apparition-Installation verwenden"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "別のApparitionの証明書を使用"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Использовать сертификат другого экземпляра Apparition"
+      }
+    }
+  },
+  "apparition_on_another_device_or_computer_already": {
+    "en": "Apparition on another device or computer already has a certificate for this Apple ID. Get its key, and this computer signs with the same one: a free Apple ID holds only two, and making one past that means revoking one, which stops the apps it signed.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Apparition auf einem anderen Gerät oder Computer hat bereits ein Zertifikat für diese Apple ID. Holen Sie dessen Schlüssel, damit dieser Computer dasselbe Zertifikat verwenden kann. Eine kostenlose Apple ID erlaubt zwei Zertifikate. Für ein weiteres müssten Sie eines widerrufen. Die damit signierten Apps funktionieren dann nicht mehr."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "別のデバイスやコンピュータのApparitionには、このApple ID用の証明書がすでにあります。そのキーを取得すると、このコンピュータでも同じ証明書を使えます。無料のApple IDは証明書を2つまで保持できます。上限を超えて作成するには既存の証明書を取り消す必要があり、その証明書で署名したAppが動作しなくなります。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "У Apparition на другом устройстве уже есть сертификат для этого Apple ID. Получите его ключ, чтобы использовать тот же сертификат на этом компьютере. Бесплатный Apple ID допускает два сертификата. Чтобы создать еще один, придется отозвать существующий, и подписанные им приложения перестанут запускаться."
+      }
+    }
+  },
+  "not_on_this_network_in_apparition_there_choose_s_2": {
+    "en": "Not on this network? In Apparition there, choose Share Signing in Settings, then Make a Key File; go Back and open the file under the Apple ID sign-in.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "In einem anderen Netzwerk? Wählen Sie dort in Apparition „Signierung teilen“ in den Einstellungen und dann „Schlüsseldatei erstellen“. Gehen Sie zurück und öffnen Sie die Datei unterhalb der Anmeldung mit Apple ID."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "同じネットワークにいない場合は、もう一方のApparitionの「設定」で「署名を共有」、「キーファイルを作成」の順に選択します。前の画面に戻り、Apple IDサインイン欄の下でファイルを開いてください。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Устройства в разных сетях? В настройках Apparition на другом устройстве выберите «Поделиться подписанием», затем «Создать файл ключа». Вернитесь и откройте файл под формой входа по Apple ID."
+      }
+    }
+  },
+  "make_a_new_certificate_here": {
+    "en": "Make a New Certificate Here",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Hier ein neues Zertifikat erstellen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ここで新しい証明書を作成"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Создать новый сертификат здесь"
+      }
+    }
+  },
+  "only_if_no_device_has_apparition_s_key_any_more": {
+    "en": "Only if no device has Apparition's key any more (Apparition was deleted there, say). It takes the account's other slot, and the other device keeps its own.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Nur verwenden, wenn auf keinem Gerät mehr ein Schlüssel von Apparition vorhanden ist, etwa weil Apparition gelöscht wurde. Das belegt den zweiten Zertifikatsplatz. Das andere Gerät behält sein eigenes Zertifikat."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "どのデバイスにもApparitionのキーが残っていない場合にだけ使用します。たとえば、そのデバイスからApparitionを削除した場合です。アカウントのもう一方の枠を使用し、ほかのデバイスの証明書は残ります。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Используйте этот способ, только если ключа Apparition больше нет ни на одном устройстве, например если приложение удалили. Новый сертификат займет второе место, а другое устройство сохранит свой сертификат."
+      }
+    }
+  },
+  "it_s_on_your_device": {
+    "en": "It's on your device.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Auf Ihrem Gerät installiert"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "デバイスへのインストールが完了しました"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Установлено на устройстве"
+      }
+    }
+  },
+  "next_on_the_device": {
+    "en": "Next, on the device",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Weiter auf dem Gerät"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "デバイスで続ける"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Продолжите на устройстве"
+      }
+    }
+  },
+  "keep_this_computer_s_apparition_up_to_date": {
+    "en": "Keep this computer's Apparition up to date",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Apparition auf diesem Computer aktuell halten"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "このコンピュータのApparitionを最新に保つ"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Обновления Apparition на этом компьютере"
+      }
+    }
+  },
+  "updates_help_apparition_keep_working_when_apple": {
+    "en": "Updates help Apparition keep working when Apple changes its services. Choose to check apparition.illixion.com on launch and every six hours for releases hosted on GitHub. Off by default; updates are only downloaded and installed when you click Update & restart. You can change this in Settings.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Updates halten Apparition funktionsfähig, wenn Apple seine Dienste ändert. Wenn Sie die Suche aktivieren, fragt Apparition beim Start und alle sechs Stunden apparition.illixion.com nach Versionen auf GitHub. Standardmäßig ist die Suche deaktiviert. Updates werden erst geladen und installiert, wenn Sie „Aktualisieren und neu starten“ wählen. Die Option ist in den Einstellungen verfügbar."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Appleのサービスが変更されたときも、アップデートでApparitionを引き続き使用できます。有効にすると、起動時と6時間ごとにapparition.illixion.comへ接続してGitHub上のリリースを確認します。初期状態ではオフです。「アップデートして再起動」を選択した場合にのみ、ダウンロードとインストールを行います。「設定」で変更できます。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Обновления помогают Apparition работать после изменений в сервисах Apple. Если включить проверку, Apparition будет обращаться к apparition.illixion.com за выпусками на GitHub при запуске и каждые шесть часов. По умолчанию проверка выключена. Загрузка и установка начнутся, только если нажать «Обновить и перезапустить». Этот параметр можно изменить в настройках."
+      }
+    }
+  },
+  "install_something_else": {
+    "en": "Install something else",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Etwas anderes installieren"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ほかのAppをインストール"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Установить другое приложение"
+      }
+    }
+  },
+  "check_for_an_update_before_starting": {
+    "en": "Check for an update before starting?",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Vor dem Start nach einem Update suchen?"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "開始前にアップデートを確認しますか？"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Проверить обновления перед началом?"
+      }
+    }
+  },
+  "automatic_update_checks_are_off_timely_updates_h": {
+    "en": "Automatic update checks are off. Timely updates help Apparition keep working when Apple changes its services. Check apparition.illixion.com once for a signed desktop release hosted on GitHub? This does not enable automatic checks or download an update.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Die automatische Update-Suche ist deaktiviert. Updates halten Apparition funktionsfähig, wenn Apple seine Dienste ändert. Soll apparition.illixion.com einmal nach einem signierten Desktop-Release auf GitHub gefragt werden? Dabei werden weder die automatische Suche eingeschaltet noch Updates geladen."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "自動アップデート確認はオフです。Appleのサービスが変更されたときも、アップデートでApparitionを引き続き使用できます。apparition.illixion.comに一度だけ接続し、GitHub上の署名済みデスクトップ版を確認しますか？ 自動確認の有効化やアップデートのダウンロードは行われません。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Автоматическая проверка выключена. Обновления помогают Apparition работать после изменений в сервисах Apple. Проверить на apparition.illixion.com, есть ли подписанный выпуск для компьютера на GitHub? Автоматическая проверка останется выключенной, обновление загружено не будет."
+      }
+    }
+  },
+  "continue_without_checking": {
+    "en": "Continue without checking",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Ohne Prüfung fortfahren"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "確認せずに続ける"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Продолжить без проверки"
+      }
+    }
+  },
+  "check_once": {
+    "en": "Check once",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Einmal prüfen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "今回だけ確認"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Проверить один раз"
+      }
+    }
+  },
+  "cancel": {
+    "en": "Cancel",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Abbrechen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "キャンセル"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Отменить"
+      }
+    }
+  },
+  "pair_this_device": {
+    "en": "Pair this device?",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Dieses Gerät koppeln?"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "このデバイスとペアリングしますか？"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Создать пару с этим устройством?"
+      }
+    }
+  },
+  "allow_only_when_apparition_on_the_device_shows_t": {
+    "en": "Allow only when Apparition on the device shows the same code.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Erlauben Sie die Kopplung nur, wenn Apparition auf dem Gerät denselben Code anzeigt."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "デバイス上のApparitionに同じコードが表示されている場合にのみ許可してください。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Разрешайте сопряжение, только если Apparition на устройстве показывает тот же код."
+      }
+    }
+  },
+  "already_paired": {
+    "en": "Already paired",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Bereits gekoppelt"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ペアリング済み"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Уже сопряжено"
+      }
+    }
+  },
+  "your_certificate": {
+    "en": "Your certificate",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Eigenes Zertifikat"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "自身の証明書"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Свой сертификат"
+      }
+    }
+  },
+  "install_apps_on_your_device": {
+    "en": "Install apps on your Apple device.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Apps auf Ihrem Apple-Gerät installieren"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "AppleデバイスにAppをインストール"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Установить приложения на устройство Apple"
+      }
+    }
+  },
+  "paired_by_cable_or_wifi": {
+    "en": "Paired with this computer, over the cable or Wi-Fi sync",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Mit diesem Computer gekoppelt, per Kabel oder WLAN-Synchronisierung"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ケーブルまたはWi-Fi同期でこのコンピュータとペアリング済み"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Пара с этим компьютером создана по кабелю или через синхронизацию по Wi-Fi"
+      }
+    }
+  },
+  "older_ios_untested": {
+    "en": "Before iOS 17.4 · untested",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Vor iOS 17.4 · ungetestet"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "iOS 17.4より前 · 未検証"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "До iOS 17.4 · не проверялось"
+      }
+    }
+  },
+  "pair_again": {
+    "en": "Pair again",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Erneut koppeln"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "もう一度ペアリング"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Повторить сопряжение"
+      }
+    }
+  },
+  "paired_at": {
+    "en": "Paired with this computer, at {address}",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Mit diesem Computer gekoppelt, Adresse: {address}"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "このコンピュータとペアリング済み：{address}"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Сопряжено с этим компьютером. Адрес: {address}"
+      }
+    }
+  },
+  "not_seen": {
+    "en": "Not seen yet",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Noch nicht gefunden"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "まだ検出されていません"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Пока не обнаружено"
+      }
+    }
+  },
+  "on_a_cable": {
+    "en": "On a cable",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Per Kabel verbunden"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ケーブル接続"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Подключено по кабелю"
+      }
+    }
+  },
+  "trusted_network": {
+    "en": "Trusted, on the network",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Vertraut im Netzwerk"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "信頼済み、ネットワーク上"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Доверенное, в сети"
+      }
+    }
+  },
+  "ready_to_pair": {
+    "en": "Ready to pair",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Bereit zum Koppeln"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ペアリング可能"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Готово к сопряжению"
+      }
+    }
+  },
+  "local_network_access": {
+    "en": "If macOS asked whether Apparition may find devices on your local network, allow it. You can change that in System Settings > Privacy & Security > Local Network.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Falls macOS fragt, ob Apparition Geräte in Ihrem lokalen Netzwerk suchen darf, erlauben Sie den Zugriff. Sie können dies unter „Systemeinstellungen“ > „Datenschutz & Sicherheit“ > „Lokales Netzwerk“ ändern."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "macOSがApparitionにローカルネットワーク上のデバイスの検出を許可するか確認したら、許可してください。「システム設定」＞「プライバシーとセキュリティ」＞「ローカルネットワーク」で変更できます。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Если macOS запросит разрешение для Apparition на поиск устройств в локальной сети, разрешите доступ. Это можно изменить в разделе «Системные настройки» > «Конфиденциальность и безопасность» > «Локальная сеть»."
+      }
+    }
+  },
+  "discovery_failed": {
+    "en": "Couldn't look on this network: {error}",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Suche in diesem Netzwerk fehlgeschlagen: {error}"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "このネットワークで検索できませんでした：{error}"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Не удалось выполнить поиск в этой сети: {error}"
+      }
+    }
+  },
+  "all_usb_already_paired": {
+    "en": "Every connected iPhone or iPad is already paired: it's listed above.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Alle angeschlossenen iPhone- und iPad-Geräte sind schon gekoppelt und oben aufgeführt."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "接続中のiPhoneおよびiPadはすべてペアリング済みで、上に表示されています。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Все подключенные iPhone и iPad уже сопряжены и показаны выше."
+      }
+    }
+  },
+  "no_usb_device": {
+    "en": "None connected. Plug one in and unlock it, then look again.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Kein Gerät angeschlossen. Schließen Sie eines per Kabel an, entsperren Sie es und suchen Sie erneut."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "接続中のデバイスはありません。ケーブルで接続してロックを解除し、もう一度探してください。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Устройства не подключены. Подключите устройство кабелем, разблокируйте его и повторите поиск."
+      }
+    }
+  },
+  "enter_numeric_pairing_port": {
+    "en": "Enter the pairing port, a number",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Geben Sie die Nummer des Kopplungsports ein."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ペアリングポートを数字で入力してください。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Введите номер порта сопряжения."
+      }
+    }
+  },
+  "forget_device_confirm": {
+    "en": "Forget it?",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Gerät entfernen?"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "このデバイスのペアリングを解除しますか？"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Забыть устройство?"
+      }
+    }
+  },
+  "device_forgotten": {
+    "en": "Forgot {name}. On a Vision Pro or Apple TV, also remove this computer from its pairing screen in Settings.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Gerät entfernt: {name}. Entfernen Sie bei Vision Pro oder Apple TV auch diesen Computer in den Kopplungseinstellungen des Geräts."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "{name}のペアリングを解除しました。Vision ProまたはApple TVの場合は、デバイスの「設定」のペアリング画面からもこのコンピュータを削除してください。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Устройство удалено: {name}. На Vision Pro или Apple TV также удалите этот компьютер на экране сопряжения в настройках устройства."
+      }
+    }
+  },
+  "paired_with": {
+    "en": "Paired with {name}.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Gekoppelt mit {name}."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "{name}とペアリングしました。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Сопряжение завершено: {name}."
+      }
+    }
+  },
+  "pairing_reaches_device": {
+    "en": "Pairing lets this computer install apps on it. It happens once over the cable; after that it's reached over Wi-Fi.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Nach dem Koppeln kann dieser Computer Apps auf dem Gerät installieren. Die erste Kopplung erfolgt per Kabel, danach verbindet sich das Gerät über WLAN."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ペアリングすると、このコンピュータからデバイスにAppをインストールできます。初回のペアリングはケーブル経由で行い、その後はWi-Fi経由で接続できます。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "После сопряжения компьютер сможет устанавливать приложения на устройство. Первое сопряжение выполняется по кабелю, последующие подключения — по Wi-Fi."
+      }
+    }
+  },
+  "keep_device_unlocked": {
+    "en": "Keep it plugged into this computer, and unlocked.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Lassen Sie das Gerät angeschlossen und entsperrt."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "このコンピュータに接続し、ロックを解除したままにしてください。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Оставьте устройство подключенным и разблокированным."
+      }
+    }
+  },
+  "pair_without_code": {
+    "en": "Keep it on the same Wi-Fi as this computer, then select Start pairing. No code is needed.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Lassen Sie das Gerät im selben WLAN wie diesen Computer und wählen Sie „Kopplung starten“. Ein Code ist nicht nötig."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "デバイスをこのコンピュータと同じWi-Fiに接続し、「ペアリングを開始」を選択します。コードは不要です。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Оставьте устройство в той же сети Wi-Fi и нажмите «Начать сопряжение». Код не нужен."
+      }
+    }
+  },
+  "trust_computer_prompt": {
+    "en": "If it asks whether to trust this computer, tap Trust and enter its passcode.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Wenn die Abfrage erscheint, tippen Sie auf „Vertrauen“ und geben Sie den Gerätecode ein."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "このコンピュータを信頼するか確認されたら、「信頼」をタップしてパスコードを入力してください。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Когда появится запрос, нажмите «Доверять» и введите код-пароль устройства."
+      }
+    }
+  },
+  "pairing_by_cable": {
+    "en": "Pairing over the cable, then looking for it on Wi-Fi…",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Kopplung per Kabel, dann Suche im WLAN …"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ケーブルでペアリングし、その後Wi-Fiで検索します…"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Сопряжение по кабелю, затем поиск по Wi-Fi…"
+      }
+    }
+  },
+  "waiting_for_pair_code": {
+    "en": "Waiting for the device to show its code…",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Warten auf den Gerätecode …"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "デバイスにコードが表示されるのを待機中…"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Ожидание кода на устройстве…"
+      }
+    }
+  },
+  "signed_in_as": {
+    "en": "Signed in as {email}",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Angemeldet als {email}"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "{email}でサインイン済み"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Выполнен вход: {email}"
+      }
+    }
+  },
+  "signing_team": {
+    "en": "Team {team}",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Team: {team}"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "チーム：{team}"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Команда: {team}"
+      }
+    }
+  },
+  "certificate_expiry": {
+    "en": "Expires {date}",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Gültig bis {date}"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "有効期限：{date}"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Действует до {date}"
+      }
+    }
+  },
+  "profiles_exclude_device": {
+    "en": "None of these profiles can sign for this device. Add one that lists it.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Keines dieser Profile erlaubt die Signierung für dieses Gerät. Fügen Sie ein Profil hinzu, das das Gerät enthält."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "このデバイス用に署名できるプロファイルがありません。デバイスが登録されたプロファイルを追加してください。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Ни один из профилей не позволяет подписывать приложения для этого устройства. Добавьте профиль, в котором оно указано."
+      }
+    }
+  },
+  "paired_with_at": {
+    "en": "Paired with {name} ({address}).",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Gekoppelt mit {name} ({address})."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "{name}（{address}）とペアリングしました。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Сопряжение завершено: {name} ({address})."
+      }
+    }
+  },
+  "signing_into_apple": {
+    "en": "Signing in to Apple…",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Anmeldung bei Apple …"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Appleにサインイン中…"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Вход в Apple…"
+      }
+    }
+  },
+  "send_to": {
+    "en": "Send to {name}",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Senden an {name}"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "{name}に送信"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Отправить: {name}"
+      }
+    }
+  },
+  "install_named_app": {
+    "en": "Install {name}",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "{name} installieren"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "{name}をインストール"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Установить {name}"
+      }
+    }
+  },
+  "sign_for_device": {
+    "en": "Signs this app for {device} and installs it.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Diese App wird für {device} signiert und installiert."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "このAppを{device}用に署名してインストールします。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Приложение будет подписано для устройства {device} и установлено."
+      }
+    }
+  },
+  "latest_release_for_device": {
+    "en": "The latest official release, checked against Apparition's release signature before it's used, signed for {device}.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Die neueste offizielle Version. Apparition prüft die Release-Signatur, bevor es die App für {device} signiert."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "最新の公式リリースです。Apparitionのリリース署名を確認し、{device}用に署名してからインストールします。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Последний официальный выпуск. Apparition проверяет подпись выпуска, а затем подписывает приложение для устройства {device}."
+      }
+    }
+  },
+  "release_signer": {
+    "en": "Version {version}, signed by {signer}",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Version {version}, signiert von {signer}"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "バージョン{version}、署名者：{signer}"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Версия {version}, подпись: {signer}"
+      }
+    }
+  },
+  "tap_trust": {
+    "en": "Tap Trust on {device}",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Tippen Sie auf {device} auf „Vertrauen“"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "{device}で「信頼」をタップ"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Нажмите «Доверять» на {device}"
+      }
+    }
+  },
+  "your_own_file": {
+    "en": "Your own file",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Eigene Datei"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "自身のファイル"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Свой файл"
+      }
+    }
+  },
+  "already_downloaded": {
+    "en": "Already downloaded",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Bereits geladen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ダウンロード済み"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Уже загружено"
+      }
+    }
+  },
+  "free_certificate_slot": {
+    "en": "Free a certificate slot",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Zertifikatsplatz freigeben"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "証明書の枠を空ける"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Освободить место для сертификата"
+      }
+    }
+  },
+  "app_ids": {
+    "en": "App IDs",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "App IDs"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "App ID"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "App ID"
+      }
+    }
+  },
+  "revoke_certificate": {
+    "en": "Revoke certificate",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Zertifikat widerrufen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "証明書を取り消す"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Отозвать сертификат"
+      }
+    }
+  },
+  "delete_app_id": {
+    "en": "Delete App ID",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "App ID löschen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "App IDを削除"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Удалить App ID"
+      }
+    }
+  },
+  "checking_account": {
+    "en": "Looking at the account…",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Account wird geprüft …"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "アカウントを確認中…"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Проверка учетной записи…"
+      }
+    }
+  },
+  "install_using_app_id": {
+    "en": "Install using App ID",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Mit dieser App ID installieren"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "App IDを使ってインストール"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Установить с App ID"
+      }
+    }
+  },
+  "no_app_extensions": {
+    "en": "This app has no embedded extensions.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Diese App enthält keine Erweiterungen."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "このAppに埋め込み拡張機能はありません。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "В приложении нет встроенных расширений."
+      }
+    }
+  },
+  "existing_app_data": {
+    "en": "Existing app data",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Vorhandene App-Daten"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "既存のAppデータ"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Существующие данные приложения"
+      }
+    }
+  },
+  "choose_app_data_handling": {
+    "en": "Choose how to handle app data",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Umgang mit App-Daten wählen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Appデータの扱いを選択"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Выбрать, что делать с данными"
+      }
+    }
+  },
+  "keep_existing_app_data": {
+    "en": "Keep existing app data",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Vorhandene App-Daten behalten"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "既存のAppデータを保持"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Сохранить текущие данные приложения"
+      }
+    }
+  },
+  "discard_destination_data": {
+    "en": "Discard destination app data",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Daten der Ziel-App verwerfen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "インストール先のAppデータを破棄"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Удалить данные приложения на устройстве"
+      }
+    }
+  },
+  "app_id_and_data_warning": {
+    "en": "An App ID identifies an installed app. Reusing an occupied ID replaces that app. Keeping its data can give the new app access to its container. Discarding uninstalls it before installation; a failed install leaves it uninstalled. Keychain and shared app group data may remain. Data copied from another ID includes Documents and Library only.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Eine App ID bezeichnet eine installierte App. Wenn Sie eine belegte App ID verwenden, ersetzen Sie diese App. Wenn Sie Daten behalten, kann die neue App auf den Datencontainer zugreifen. Beim Verwerfen werden die App und ihre Daten vor der Installation entfernt. Schlägt die Installation fehl, bleibt die App deinstalliert. Daten im Schlüsselbund und in gemeinsamen App-Gruppen können erhalten bleiben. Von einer anderen App ID werden nur „Documents“ und „Library“ kopiert."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "App IDはインストール済みのAppを識別します。使用中のIDを再利用すると、そのAppが置き換わります。データを保持すると、新しいAppがデータコンテナにアクセスできる場合があります。破棄を選ぶと、インストール前に既存のAppが削除されます。インストールに失敗すると、Appは削除されたままになります。キーチェーンや共有Appグループのデータは残る場合があります。別のIDからコピーする対象はDocumentsとLibraryのみです。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "App ID определяет установленное приложение. Повторное использование занятого ID заменит это приложение. Если сохранить данные, новое приложение может получить доступ к его контейнеру. При удалении данных старое приложение будет удалено перед установкой. Если установка не удастся, оно останется удаленным. Данные в Связке ключей и общих группах приложений могут сохраниться. Из другого ID копируются только папки Documents и Library."
+      }
+    }
+  },
+  "keep_destination_container": {
+    "en": "Keep retains the destination app’s current data container.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "„Behalten“ erhält den aktuellen Datencontainer der Ziel-App."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "「保持」を選ぶと、インストール先のAppのデータコンテナが保持されます。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "При сохранении остается текущий контейнер данных приложения на устройстве."
+      }
+    }
+  },
+  "replaces_on_device": {
+    "en": "Replaces {app} on this device.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Ersetzt „{app}“ auf diesem Gerät."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "このデバイス上の{app}を置き換えます。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Заменит приложение «{app}» на этом устройстве."
+      }
+    }
+  },
+  "registration_may_be_in_use": {
+    "en": "An account registration may also be in use on another device or by another installer.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Die Registrierung im Account kann auch auf einem anderen Gerät oder in einem anderen Installationsprogramm verwendet werden."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "アカウントへの登録は、別のデバイスや別のインストーラでも使われている場合があります。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Эта регистрация учетной записи может использоваться на другом устройстве или в другой программе установки."
+      }
+    }
+  },
+  "codes_match": {
+    "en": "It matches",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Codes stimmen überein"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "一致しています"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Коды совпадают"
+      }
+    }
+  },
+  "codes_differ": {
+    "en": "It's different",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Codes stimmen nicht überein"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "一致していません"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Коды различаются"
+      }
+    }
+  },
+  "review_install": {
+    "en": "Review {app}",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Installation prüfen: {app}"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "インストールを確認：{app}"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Проверить установку: {app}"
+      }
+    }
+  },
+  "review_install_hint": {
+    "en": "Choose extensions and a stable App ID before signing. Apple ID assignments and extension choices are remembered on this computer.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Wählen Sie vor der Signierung die Erweiterungen und eine feste App ID. Dieser Computer speichert die Zuweisungen zur Apple ID und die Auswahl der Erweiterungen."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "署名前に、拡張機能と今後も使用するApp IDを選択してください。Apple IDの割り当てと拡張機能の選択はこのコンピュータに保存されます。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Перед подписанием выберите расширения и постоянный App ID. Этот компьютер запомнит назначения для Apple ID и выбранные расширения."
+      }
+    }
+  },
+  "code_matches": {
+    "en": "Does {name} show this code?",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Zeigt {name} diesen Code?"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "{name}にこのコードが表示されていますか？"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "На {name} отображается этот код?"
+      }
+    }
+  },
+  "confirm_same_code": {
+    "en": "Check the six digits on both screens. A different code means something else on the network answered: nothing is handed over unless both of you confirm.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Vergleichen Sie die sechs Ziffern auf beiden Bildschirmen. Bei unterschiedlichen Codes hat ein anderes Gerät im Netzwerk geantwortet. Die Übertragung beginnt erst, wenn beide Seiten bestätigen."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "両方の画面で6桁の数字を確認してください。コードが異なる場合は、同じネットワーク上の別のデバイスが応答しています。両方で確認するまでデータは送信されません。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Сравните шесть цифр на обоих экранах. Другой код означает, что ответило другое устройство в сети. Передача начнется только после подтверждения с обеих сторон."
+      }
+    }
+  },
+  "device_wants_pairing": {
+    "en": "The device wants to pair again",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Das Gerät fordert eine neue Kopplung an"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "デバイスが再ペアリングを求めています"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Устройство запрашивает повторное сопряжение"
+      }
+    }
+  },
+  "enter_second_code": {
+    "en": "Type the second code",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Zweiten Code eingeben"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "2つ目のコードを入力"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Ввести второй код"
+      }
+    }
+  },
+  "second_code_apparition": {
+    "en": "The device now shows another code. An Apple TV asks twice: this one is for Apparition on it.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Das Gerät zeigt jetzt einen weiteren Code. Apple TV fragt zweimal. Dieser Code ist für Apparition vorgesehen."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "デバイスに別のコードが表示されます。Apple TVでは2回入力が必要です。このコードはApparition用です。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Устройство теперь показывает еще один код. Apple TV запрашивает код дважды. Этот код предназначен для Apparition."
+      }
+    }
+  },
+  "enter_device_code": {
+    "en": "Type the code from the device",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Gerätecode eingeben"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "デバイスのコードを入力"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Ввести код с устройства"
+      }
+    }
+  },
+  "device_showing_code": {
+    "en": "The device's pairing screen now shows a code.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Auf dem Kopplungsbildschirm des Geräts wird jetzt ein Code angezeigt."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "デバイスのペアリング画面にコードが表示されています。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "На экране сопряжения устройства появился код."
+      }
+    }
+  },
+  "two_factor_code": {
+    "en": "Two-factor code",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Code für Zwei-Faktor-Authentifizierung"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "2ファクタ認証コード"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Код двухфакторной аутентификации"
+      }
+    }
+  },
+  "code_sent_to_trusted": {
+    "en": "Apple sent a code to your trusted devices. Type it here.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Apple hat einen Code an Ihre vertrauenswürdigen Geräte gesendet. Geben Sie ihn hier ein."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Appleが信頼できるデバイスにコードを送信しました。ここに入力してください。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Apple отправила код на ваши доверенные устройства. Введите его здесь."
+      }
+    }
+  },
+  "text_code_to": {
+    "en": "Text a code to {number}",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Code per SMS senden an {number}"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "{number}にSMSでコードを送信"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Отправить код по SMS на {number}"
+      }
+    }
+  },
+  "send_new_code": {
+    "en": "Send a new code",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Neuen Code senden"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "新しいコードを送信"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Отправить новый код"
+      }
+    }
+  },
+  "companion_running": {
+    "en": "Companion running",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Begleitdienst läuft"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "コンパニオン動作中"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Помощник работает"
+      }
+    }
+  },
+  "encrypted_paired_only": {
+    "en": "Encrypted · paired devices only",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Verschlüsselt · nur gekoppelte Geräte"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "暗号化済み · ペアリング済みのデバイスのみ"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Зашифровано · только для сопряженных устройств"
+      }
+    }
+  },
+  "enable_relay_for_anisette": {
+    "en": "Turn the relay on to offer anisette.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Aktivieren Sie das Relay, um Anisette bereitzustellen."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Anisetteを提供するには中継をオンにしてください。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Чтобы предоставлять Anisette, включите ретрансляцию."
+      }
+    }
+  },
+  "update_available_version": {
+    "en": "Apparition {version} is available.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Apparition {version} ist verfügbar."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Apparition {version}を利用できます。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Доступна версия Apparition {version}."
+      }
+    }
+  },
+  "updating": {
+    "en": "Updating…",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Wird aktualisiert …"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "アップデート中…"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Обновление…"
+      }
+    }
+  },
+  "retry_update_check": {
+    "en": "Retry check",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Erneut prüfen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "もう一度確認"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Повторить проверку"
+      }
+    }
+  },
+  "downloads": {
+    "en": "Downloads",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Downloads"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ダウンロード"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Загрузки"
+      }
+    }
+  },
+  "update_operation_in_progress": {
+    "en": "Finish the current operation before updating. Updating restarts Apparition and pauses the companion.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Schließen Sie den aktuellen Vorgang vor dem Update ab. Beim Update wird Apparition neu gestartet und der Begleitdienst unterbrochen."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "進行中の操作を完了してからアップデートしてください。アップデートするとApparitionが再起動し、コンパニオンが一時停止します。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Завершите текущую операцию перед обновлением. При обновлении Apparition перезапустится и приостановит работу помощника."
+      }
+    }
+  },
+  "checking_desktop_update": {
+    "en": "Checking for a signed desktop update…",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Suche nach einem signierten Desktop-Update …"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "署名済みのデスクトップ版アップデートを確認中…"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Проверка подписанного обновления настольной версии…"
+      }
+    }
+  }
+}

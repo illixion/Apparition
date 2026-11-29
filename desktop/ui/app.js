@@ -2,10 +2,12 @@
 import { DeveloperView } from './developer.js';
 import { UpdateBanner, UpdatePreferences } from './updater.js';
 import { guardRepeatedActivation } from './clicks.js';
+import { loadLocalization, t } from './l10n.js';
 // Apparition's page: the install wizard and the Companion view. Every action is a Rust command
 // (see src/flow.rs and src/companion.rs); this page only shows steps and collects answers. Passwords are read from their field, sent with the
 // command and cleared from the field at once; nothing here stores them.
 
+await loadLocalization(document, navigator.languages);
 guardRepeatedActivation(window);
 
 const { invoke } = window.__TAURI__.core;
@@ -276,7 +278,7 @@ function renderTrail() {
     let mark = index < current ? "done" : index === current ? "current" : "todo";
     const note = /** @type {HTMLElement} */ (item.querySelector(".note"));
     if (item.dataset.step === "pair") {
-      note.textContent = state.pairSkipped && index < current ? "Already paired" : "";
+      note.textContent = state.pairSkipped && index < current ? t("already_paired") : "";
       if (state.pairSkipped && index < current) mark = "skipped";
     }
     if (item.dataset.step === "signing") {
@@ -290,7 +292,7 @@ function renderTrail() {
 
 function signingLabel() {
   if (!state.signing) return "";
-  return state.signing.mode === "appleId" ? state.signing.email : state.signing.identity?.name ?? "Your certificate";
+  return state.signing.mode === "appleId" ? state.signing.email : state.signing.identity?.name ?? t("your_certificate");
 }
 
 const actionsBar = /** @type {HTMLElement} */ (document.getElementById("actions"));
@@ -312,7 +314,7 @@ function welcome() {
   panel.append(view);
   // Developing needs a device set up too, so the first screen says what this one is for.
   if (state.useMode === "develop") $(panel, "welcome-title").textContent = "Set up a device for development.";
-  else if (state.useMode === "install") $(panel, "welcome-title").textContent = "Install apps on your Apple device.";
+  else if (state.useMode === "install") $(panel, "welcome-title").textContent = t("install_apps_on_your_device");
   let starting = false;
   panel.querySelector('[data-go="headset"]')?.addEventListener("click", async () => {
     // A second press while the update prompt is open must not advance twice.
@@ -359,7 +361,7 @@ function headset() {
     ];
     const usbRows = state.usb
       .filter((d) => !d.paired)
-      .map((d) => ({ kind: "usb", name: "iPhone or iPad", udid: d.udid, usb: d.usb, key: `usb:${d.udid}` }));
+      .map((d) => ({ kind: "usb", name: t("iphone_or_ipad"), udid: d.udid, usb: d.usb, key: `usb:${d.udid}` }));
     const usbList = $(panel, "usb-list");
     usbList.replaceChildren();
     for (const row of [...rows, ...usbRows]) {
@@ -375,19 +377,19 @@ function headset() {
         title.textContent = row.device.name;
         if (row.device.legacy) {
           // Before iOS 17.4: no tunnel service to see, only usbmuxd's cable or Wi-Fi sync.
-          meta.textContent = "Paired with this computer, over the cable or Wi-Fi sync";
-          badge.textContent = "Before iOS 17.4 · untested";
+          meta.textContent = t("paired_by_cable_or_wifi");
+          badge.textContent = t("older_ios_untested");
           badge.classList.remove("online");
         } else if (row.device.needsRepair) {
           // The device turned this computer's pairing down: an install pairs an iPhone or iPad
           // again by itself, and a headset or Apple TV asks for a code. Said here before it fails.
           meta.textContent = `${row.device.name} no longer trusts this computer's pairing. Choose it to pair again.`;
-          badge.textContent = "Pair again";
+          badge.textContent = t("pair_again");
           badge.classList.remove("online");
         } else {
-          meta.textContent = `Paired with this computer, at ${row.device.address}`;
+          meta.textContent = t("paired_at", {address: row.device.address});
           const seen = online(row.device);
-          badge.textContent = seen ? "On this network" : "Not seen yet";
+          badge.textContent = seen ? t("on_this_network") : t("not_seen");
           badge.classList.toggle("online", seen);
         }
         const forget = /** @type {HTMLButtonElement} */ (item.querySelector(".forget"));
@@ -395,13 +397,13 @@ function headset() {
         forget.addEventListener("click", () => confirmForget(li, row.device, refreshPaired));
       } else if (row.kind === "usb") {
         title.textContent = row.name;
-        meta.textContent = `${row.usb ? "On a cable" : "Trusted, on the network"}, ${row.udid}`;
-        badge.textContent = "Ready to pair";
+        meta.textContent = `${row.usb ? t("on_a_cable") : t("trusted_network")}, ${row.udid}`;
+        badge.textContent = t("ready_to_pair");
         badge.classList.add("ready");
       } else {
         title.textContent = row.name;
         meta.textContent = `${row.address}, pairing port ${row.port}`;
-        badge.textContent = "Ready to pair";
+        badge.textContent = t("ready_to_pair");
         badge.classList.add("ready");
       }
       input.addEventListener("change", () => choose(row));
@@ -413,7 +415,7 @@ function headset() {
     const nothing = state.found.length === 0 && searching.hidden;
     hint.hidden = !(nothing && state.info.platform === "macos-universal");
     hint.textContent =
-      "If macOS asked whether Apparition may find devices on your local network, allow it. You can change that in System Settings > Privacy & Security > Local Network.";
+      t("local_network_access");
     if (state.selected && !rows.some((r) => r.key === state.selected.key)) choose(null);
     else continueButton.disabled = !state.selected;
   };
@@ -433,7 +435,7 @@ function headset() {
       state.found = [];
       const hint = $(panel, "mdns-hint");
       hint.hidden = false;
-      hint.textContent = `Couldn't look on this network: ${messageOf(error)}`;
+      hint.textContent = t("discovery_failed", {error: messageOf(error)});
     }
     if (state.step !== "headset") return;
     searching.hidden = true;
@@ -449,8 +451,8 @@ function headset() {
       state.usb = await invoke("usb_devices");
       note.hidden = state.usb.some((d) => !d.paired);
       note.textContent = state.usb.length
-        ? "Every connected iPhone or iPad is already paired: it's listed above."
-        : "None connected. Plug one in and unlock it, then look again.";
+        ? t("all_usb_already_paired")
+        : t("no_usb_device");
     } catch (error) {
       state.usb = [];
       note.hidden = false;
@@ -468,7 +470,7 @@ function headset() {
     const address = form.address.value.trim();
     const port = Number(form.port.value.trim());
     if (!address || !Number.isInteger(port) || port < 1 || port > 65535) {
-      form.port.setCustomValidity("Enter the pairing port, a number");
+      form.port.setCustomValidity(t("enter_numeric_pairing_port"));
       form.port.reportValidity();
       return;
     }
@@ -500,7 +502,7 @@ function confirmForget(/** @type {HTMLElement} */ li, /** @type {any} */ device,
   const box = document.createElement("span");
   box.className = "confirm-inline";
   const text = document.createElement("span");
-  text.textContent = "Forget it?";
+  text.textContent = t("forget_device_confirm");
   const yes = document.createElement("button");
   yes.type = "button";
   yes.className = "button quiet small";
@@ -522,7 +524,7 @@ function confirmForget(/** @type {HTMLElement} */ li, /** @type {any} */ device,
     done();
     const hint = $(panel, "mdns-hint");
     hint.hidden = false;
-    hint.textContent = `Forgot ${device.name}. On a Vision Pro or Apple TV, also remove this computer from its pairing screen in Settings.`;
+    hint.textContent = t("device_forgotten", {name: device.name});
   });
 }
 
@@ -538,7 +540,7 @@ function pair() {
   back.addEventListener("click", () => go("headset"));
 
   if (state.device && !state.pairSkipped && (target?.kind === "usb" ? state.device.udid === target.udid : state.device.address === target?.address)) {
-    setStatus(status, `Paired with ${state.device.name}.`, "good");
+    setStatus(status, t("paired_with", {name: state.device.name}), "good");
     start.textContent = "Continue";
     start.onclick = () => go("signing");
     return;
@@ -547,13 +549,13 @@ function pair() {
   if (target?.kind === "usb") {
     $(panel, "name").textContent = "your iPhone or iPad";
     panel.querySelector(".lede").textContent =
-      "Pairing lets this computer install apps on it. It happens once over the cable; after that it's reached over Wi-Fi.";
+      t("pairing_reaches_device");
     const howto = /** @type {HTMLElement} */ (panel.querySelector(".howto"));
     howto.replaceChildren();
     for (const text of [
-      "Keep it plugged into this computer, and unlocked.",
-      "Keep it on the same Wi-Fi as this computer, then select Start pairing. No code is needed.",
-      "If it asks whether to trust this computer, tap Trust and enter its passcode.",
+      t("keep_device_unlocked"),
+      t("pair_without_code"),
+      t("trust_computer_prompt"),
     ]) {
       const li = document.createElement("li");
       li.textContent = text;
@@ -565,7 +567,7 @@ function pair() {
     setBusy(start, true);
     back.disabled = true;
     const usb = target?.kind === "usb";
-    setStatus(status, usb ? "Pairing over the cable, then looking for it on Wi-Fi…" : "Waiting for the device to show its code…");
+    setStatus(status, usb ? t("pairing_by_cable") : t("waiting_for_pair_code"));
     // Over the cable, the device may first ask whether to trust this computer.
     const stop = usb ? await listen("pair-status", (/** @type {any} */ e) => setStatus(status, `${e.payload} Pairing continues once it's trusted…`)) : null;
     try {
@@ -585,7 +587,7 @@ function pair() {
       start.onclick = () => go("signing");
     } catch (error) {
       setStatus(status, pairingError(error), error?.cancelled ? "" : "error");
-      start.textContent = "Try again";
+      start.textContent = t("try_again");
     } finally {
       stop?.();
       setBusy(start, false);
@@ -656,13 +658,13 @@ function signing() {
     };
     $(panel, "nearby-send").hidden = state.signing.mode !== "appleId";
     if (state.signing.mode === "appleId") {
-      title.textContent = `Signed in as ${state.signing.email}`;
+      title.textContent = t("signed_in_as", {email: state.signing.email});
       const team = state.signing.team?.name ? `${state.signing.team.name} (${state.signing.teamId})` : state.signing.teamId;
-      add(`Team ${team}`);
+      add(t("signing_team", {team: team}));
     } else {
       const identity = state.signing.identity;
       title.textContent = identity.name;
-      add(`Expires ${day(identity.expires)}`);
+      add(t("certificate_expiry", {date: day(identity.expires)}));
       let usable = 0;
       for (const profile of state.signing.profiles) {
         const forDevice = platformMatches(profile.platforms);
@@ -677,7 +679,7 @@ function signing() {
               : `lists ${state.device?.name ?? "this device"}`;
         add(`${profile.name}: ${why}`, !fits);
       }
-      if (!usable) add("None of these profiles can sign for this device. Add one that lists it.", true);
+      if (!usable) add(t("profiles_exclude_device"), true);
     }
   };
 
@@ -722,7 +724,7 @@ function signing() {
   const drawPairedMac = (/** @type {boolean} */ pairingAnother = false) => {
     const paired = state.pairedMac;
     macStatus.hidden = !paired;
-    if (paired) macStatus.textContent = `Paired with ${paired.macName} (${paired.address}).`;
+    if (paired) macStatus.textContent = t("paired_with_at", {name: paired.macName, address: paired.address});
     macPairRow.hidden = !!paired && !pairingAnother;
     macActions.hidden = !paired || pairingAnother;
     if (!appleForm.macAddress.value && paired) appleForm.macAddress.value = paired.address;
@@ -815,7 +817,7 @@ function signing() {
     recovery.hidden = true;
     ownLibraries.hidden = true;
     ownLibraries.open = false;
-    $(panel, "libraries-name").textContent = "No file chosen";
+    $(panel, "libraries-name").textContent = t("no_file_chosen");
     setStatus(librariesStatus, "");
   };
   leaveStep = clearRecovery;
@@ -825,7 +827,7 @@ function signing() {
     setBusy(submit, true);
     state.busy = true;
     draw();
-    setStatus(status, "Signing in to Apple…");
+    setStatus(status, t("signing_into_apple"));
     try {
       const result = await invoke("apple_id_sign_in", args);
       state.signing = { mode: "appleId", ...result };
@@ -920,9 +922,9 @@ function signing() {
   /** @type {string|null} */ let keyFrom = null;
   const keyStatus = $(keyForm, "key-status");
   const drawKey = () => {
-    $(keyForm, "key-name").textContent = keyPath ? basename(keyPath) : "No key file chosen";
+    $(keyForm, "key-name").textContent = keyPath ? basename(keyPath) : t("no_key_file_chosen");
     $(keyForm, "key-words-field").hidden = !keyPath || !keyFrom;
-    $(keyForm, "key-words-label").textContent = keyFrom ? `The five words ${keyFrom} showed` : "The five words";
+    $(keyForm, "key-words-label").textContent = keyFrom ? `The five words ${keyFrom} showed` : t("the_five_words");
     $(keyForm, "key-submit-row").hidden = !keyPath;
   };
   drawKey();
@@ -964,8 +966,8 @@ function signing() {
 
   // Your own certificate
   const showFiles = () => {
-    $(panel, "p12-name").textContent = state.p12 ? basename(state.p12) : "No certificate chosen";
-    $(panel, "profile-names").textContent = state.profiles.length ? state.profiles.map(basename).join(", ") : "No profiles yet";
+    $(panel, "p12-name").textContent = state.p12 ? basename(state.p12) : t("no_certificate_chosen");
+    $(panel, "profile-names").textContent = state.profiles.length ? state.profiles.map(basename).join(", ") : t("no_profiles_yet");
   };
   showFiles();
   $(panel, "pick-p12").addEventListener("click", async () => {
@@ -1032,7 +1034,7 @@ function signing() {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "button quiet";
-        button.textContent = `Send to ${receiver.name}`;
+        button.textContent = t("send_to", {name: receiver.name});
         button.disabled = !receiver.address;
         button.addEventListener("click", () => send(receiver.address, receiver.name));
         li.append(button);
@@ -1139,11 +1141,11 @@ function install() {
   const describe = () => {
     what.forEach((w) => (w.checked = w.value === state.what));
     const local = state.what === "local" && state.localPath;
-    panel.querySelector("h1").textContent = local ? `Install ${basename(state.localPath ?? "")}` : "Install Apparition";
+    panel.querySelector("h1").textContent = local ? t("install_named_app", {name: basename(state.localPath ?? "")}) : t("install_apparition");
     $(panel, "lede").textContent = local
-      ? `Signs this app for ${state.device?.name ?? "the device"} and installs it.`
-      : `The latest official release, checked against Apparition's release signature before it's used, signed for ${state.device?.name ?? "the device"}.`;
-    $(panel, "local-name").textContent = state.localPath ? basename(state.localPath) : "An .ipa, or a .deb such as Kodi's, on this computer.";
+      ? t("sign_for_device", {device: state.device?.name ?? "the device"})
+      : t("latest_release_for_device", {device: state.device?.name ?? "the device"});
+    $(panel, "local-name").textContent = state.localPath ? basename(state.localPath) : t("an_ipa_or_a_deb_such_as_kodi_s_on_this_computer");
     if (state.what === "local" || legacy) advanced.open = true;
     // Before iOS 17.4 only an app file can be installed (Apparition needs 17.4).
     start.disabled = legacy && state.what !== "local";
@@ -1198,7 +1200,7 @@ function install() {
     unlisten.push(
       await listen("release", (/** @type {any} */ e) => {
         state.release = e.payload;
-        mark("release", "done", `Version ${e.payload.version}, signed by ${e.payload.signer}`);
+        mark("release", "done", t("release_signer", {version: e.payload.version, signer: e.payload.signer}));
         reach("download", e.payload.size ? megabytes(e.payload.size) : "");
         meter.hidden = false;
       }),
@@ -1211,7 +1213,7 @@ function install() {
         const { stage, detail } = e.payload;
         const text =
           stage === "connecting" ? detail : stage === "signing" ? signingLabel() : stage === "installing" ? (detail.update ? "Updating" : "")
-          : stage === "watch" ? (detail.trust ? `Tap Trust on ${detail.name}` : detail.name) : "";
+          : stage === "watch" ? (detail.trust ? t("tap_trust", {device: detail.name}) : detail.name) : "";
         reach(stage, text);
       }),
       await listen("untested-os", (/** @type {any} */ e) => {
@@ -1232,15 +1234,15 @@ function install() {
           mark("download", "done", `${megabytes(state.release?.size ?? 0)}, hash checked`);
         } else {
           const local = await invoke("prepare_local", { path: key });
-          mark("release", "skipped", "Your own file");
+          mark("release", "skipped", t("your_own_file"));
           mark("download", "skipped", local.converted ? `${local.converted} from ${local.name}, ${megabytes(local.size)}` : `${local.name}, ${megabytes(local.size)}`);
         }
         state.prepared = key;
       } else if (key === "latest") {
-        mark("release", "done", state.release ? `Version ${state.release.version}, signed by ${state.release.signer}` : "");
-        mark("download", "done", "Already downloaded");
+        mark("release", "done", state.release ? t("release_signer", {version: state.release.version, signer: state.release.signer}) : "");
+        mark("download", "done", t("already_downloaded"));
       } else {
-        mark("release", "skipped", "Your own file");
+        mark("release", "skipped", t("your_own_file"));
         mark("download", "skipped", basename(key ?? ""));
       }
 
@@ -1263,7 +1265,7 @@ function install() {
       setStatus(status, installError(error), error?.cancelled ? "" : "error");
       if (error?.sharedCertificate && state.signing?.mode === "appleId") showShared(slots, run);
       else if (error?.slot && state.signing?.mode === "appleId") showSlots(slots, error.slot, run);
-      start.textContent = "Try again";
+      start.textContent = t("try_again");
       advanced.hidden = false;
     } finally {
       cleanup();
@@ -1323,7 +1325,7 @@ async function showSlots(box, slot, retry, sample, manager = false) {
   box.replaceChildren(template("t-slots"));
   box.hidden = false;
   box.classList.toggle("account-manager", manager);
-  $(box, "title").textContent = certificates ? "Free a certificate slot" : "App IDs";
+  $(box, "title").textContent = certificates ? t("free_certificate_slot") : t("app_ids");
   $(box, "close").addEventListener("click", () => { box.hidden = true; });
   $(box, "refresh").addEventListener("click", () => showSlots(box, slot, retry, sample, manager));
   $(box, "word").textContent = word;
@@ -1337,7 +1339,7 @@ async function showSlots(box, slot, retry, sample, manager = false) {
     });
   }
   const button = /** @type {HTMLButtonElement} */ ($(box, "do"));
-  button.textContent = certificates ? "Revoke certificate" : "Delete App ID";
+  button.textContent = certificates ? t("revoke_certificate") : t("delete_app_id");
   const typed = /** @type {HTMLInputElement} */ ($(box, "typed"));
   const confirm = $(box, "confirm");
   const list = $(box, "list");
@@ -1345,7 +1347,7 @@ async function showSlots(box, slot, retry, sample, manager = false) {
   const filter = /** @type {HTMLInputElement} */ ($(box, "filter"));
   $(box, "filter-field").hidden = certificates;
   box.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  explain.textContent = "Looking at the account…";
+  explain.textContent = t("checking_account");
   /** @type {any} */ let chosen = null;
 
   let items = [];
@@ -1595,7 +1597,7 @@ function installPlanPrompt(prompt) {
   box.style.maxHeight = "55vh";
   box.style.overflowY = "auto";
   const label = document.createElement("label");
-  label.textContent = "Install using App ID";
+  label.textContent = t("install_using_app_id");
   const select = document.createElement("select");
   select.style.width = "100%";
   const option = (id, text) => { const o = document.createElement("option"); o.value = id; o.textContent = text; select.append(o); return o; };
@@ -1627,26 +1629,26 @@ function installPlanPrompt(prompt) {
     row.append(input, document.createTextNode(`${extension.watch ? "Apple Watch app: " : ""}${extension.name} (${extension.id})${extension.watch ? " — installed on the paired Watch, uses an App ID; untick to keep the Watch free" : ""}${input.disabled ? (prompt.appleId ? " — ExtensionKit requires imported profiles" : " — no imported profile covers this extension") : ""}`));
     box.append(row);
   }
-  if (!inputs.length) box.append(document.createTextNode("This app has no embedded extensions."));
+  if (!inputs.length) box.append(document.createTextNode(t("no_app_extensions")));
   const quota = document.createElement("p");
   box.append(quota);
   const transfer = document.createElement("p");
   box.append(transfer);
   const data = document.createElement("select");
-  data.setAttribute("aria-label", "Existing app data");
+  data.setAttribute("aria-label", t("existing_app_data"));
   data.style.width = "100%";
-  for (const [value, text] of [["", "Choose how to handle app data"], ["keep", "Keep existing app data"], ["discard", "Discard destination app data"]]) {
+  for (const [value, text] of [["", t("choose_app_data_handling")], ["keep", t("keep_existing_app_data")], ["discard", t("discard_destination_data")]]) {
     const o = document.createElement("option"); o.value = value; o.textContent = text; data.append(o);
   }
   box.append(data);
   const warning = document.createElement("p");
-  warning.textContent = "An App ID identifies an installed app. Reusing an occupied ID replaces that app. Keeping its data can give the new app access to its container. Discarding uninstalls it before installation; a failed install leaves it uninstalled. Keychain and shared app group data may remain. Data copied from another ID includes Documents and Library only.";
+  warning.textContent = t("app_id_and_data_warning");
   box.append(warning);
   const update = () => {
-    transfer.textContent = prompt.dataSource && prompt.dataSource !== select.value ? `Keep will copy Documents and Library from ${prompt.dataSource}, then remove that copy only after every file arrives.` : "Keep retains the destination app’s current data container.";
+    transfer.textContent = prompt.dataSource && prompt.dataSource !== select.value ? `Keep will copy Documents and Library from ${prompt.dataSource}, then remove that copy only after every file arrives.` : t("keep_destination_container");
     const candidate = prompt.candidates.find(c => c.id === select.value);
     const occupied = candidate?.installed ?? (!prompt.appleId ? prompt.destination : null);
-    notice.textContent = occupied ? `Replaces ${occupied} on this device.` : "An account registration may also be in use on another device or by another installer.";
+    notice.textContent = occupied ? t("replaces_on_device", {app: occupied}) : t("registration_may_be_in_use");
     const requested = [select.value, ...inputs.filter(i => i.checked).map(i => select.value + i.value.slice(prompt.inventory.id.length))];
     const count = requested.filter(id => !prompt.candidates.some(c => c.id === id)).length;
     const overQuota = prompt.appleId && Number.isInteger(prompt.available) && count > prompt.available;
@@ -1679,34 +1681,34 @@ function openPrompt(prompt) {
   const comparing = prompt.kind === "nearbyCode";
   shown.hidden = !comparing;
   promptCode.hidden = comparing;
-  submit.textContent = comparing ? "It matches" : "Continue";
+  submit.textContent = comparing ? t("codes_match") : "Continue";
   submit.disabled = false;
-  cancel.textContent = comparing ? "It's different" : "Cancel";
+  cancel.textContent = comparing ? t("codes_differ") : "Cancel";
   if (prompt.kind === "installPlan") {
-    title.textContent = `Review ${prompt.inventory.name}`;
-    text.textContent = "Choose extensions and a stable App ID before signing. Apple ID assignments and extension choices are remembered on this computer.";
+    title.textContent = t("review_install", {app: prompt.inventory.name});
+    text.textContent = t("review_install_hint");
     promptCode.hidden = true;
     installPlanPrompt(prompt);
   } else if (comparing) {
-    title.textContent = `Does ${prompt.peer} show this code?`;
-    text.textContent = "Check the six digits on both screens. A different code means something else on the network answered: nothing is handed over unless both of you confirm.";
+    title.textContent = t("code_matches", {name: prompt.peer});
+    text.textContent = t("confirm_same_code");
     shown.textContent = `${prompt.code.slice(0, 3)} ${prompt.code.slice(3)}`;
   } else if (prompt.kind === "pin") {
     if (prompt.again) {
-      title.textContent = "The device wants to pair again";
+      title.textContent = t("device_wants_pairing");
       text.textContent =
         "Open its pairing screen (Settings > General > Remote Devices on Vision Pro, Settings > Remotes and Devices > Remote App and Devices on Apple TV) and type the code it shows.";
     } else if (prompt.second) {
-      title.textContent = "Type the second code";
-      text.textContent = "The device now shows another code. An Apple TV asks twice: this one is for Apparition on it.";
+      title.textContent = t("enter_second_code");
+      text.textContent = t("second_code_apparition");
     } else {
-      title.textContent = "Type the code from the device";
-      text.textContent = "The device's pairing screen now shows a code.";
+      title.textContent = t("enter_device_code");
+      text.textContent = t("device_showing_code");
     }
     promptCode.maxLength = 6;
   } else {
-    title.textContent = "Two-factor code";
-    text.textContent = "Apple sent a code to your trusted devices. Type it here.";
+    title.textContent = t("two_factor_code");
+    text.textContent = t("code_sent_to_trusted");
     promptCode.maxLength = 8;
     if (prompt.lastError) {
       promptError.hidden = false;
@@ -1717,14 +1719,14 @@ function openPrompt(prompt) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "link";
-      button.textContent = `Text a code to ${number.number}`;
+      button.textContent = t("text_code_to", {number: number.number});
       button.addEventListener("click", () => answer({ kind: "sms", id: number.id }));
       promptSms.append(button);
     }
     const resend = document.createElement("button");
     resend.type = "button";
     resend.className = "link";
-    resend.textContent = "Send a new code";
+    resend.textContent = t("send_new_code");
     resend.addEventListener("click", () => answer({ kind: "resend" }));
     promptSms.append(resend);
   }
@@ -2194,7 +2196,7 @@ const clock = (/** @type {number} */ seconds) => new Date(seconds * 1000).toLoca
 function drawCompanion(/** @type {any} */ status) {
   const running = !!status.relay.running;
   const dot = /** @type {HTMLElement} */ (document.getElementById("companion-dot"));
-  const label = running ? "Companion running" : "Companion stopped";
+  const label = running ? t("companion_running") : t("companion_stopped");
   dot.classList.toggle("on", running);
   dot.setAttribute("aria-label", label);
   dot.title = label;
@@ -2202,7 +2204,7 @@ function drawCompanion(/** @type {any} */ status) {
   if (stateLine) {
     stateLine.classList.toggle("on", running);
     stateLine.querySelector(".tab-dot")?.classList.toggle("on", running);
-    $(companionPanel, "companion-state-text").textContent = running ? "Companion running" : "Companion stopped";
+    $(companionPanel, "companion-state-text").textContent = running ? t("companion_running") : t("companion_stopped");
   }
   const before = JSON.stringify([state.companion?.relay?.running, state.companion?.anisette?.offered, state.companion?.anisette?.mode, state.companion?.anisette?.server]);
   state.companion = status;
@@ -2278,7 +2280,7 @@ function drawCompanion(/** @type {any} */ status) {
   const builtin = anisette.mode === "builtin" || anisette.mode === "vm" || anisette.mode === "server";
   $(companionPanel, "access").hidden = !builtin;
   const accessPill = $(companionPanel, "access-pill");
-  accessPill.textContent = "Encrypted · paired devices only";
+  accessPill.textContent = t("encrypted_paired_only");
   accessPill.className = "pill good";
   $(companionPanel, "access-paired-hint").hidden = false;
   const request = $(companionPanel, "pairing-request");
@@ -2314,7 +2316,7 @@ function drawCompanion(/** @type {any} */ status) {
   const text = companionNote?.text
     ?? anisette.error
     ?? (!status.relay.on
-      ? "Turn the relay on to offer anisette."
+      ? t("enable_relay_for_anisette")
       : serverEditing && anisette.mode !== "server"
         ? "Not offering the server yet: give its address and choose Offer this server. What was offered stays on until then."
         : anisette.offered === "builtin"

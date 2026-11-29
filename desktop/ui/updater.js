@@ -1,4 +1,5 @@
 // @ts-check
+import { t } from './l10n.js';
 
 /** Persistent across tabs; update state belongs to Rust, including when started from the tray. */
 export class UpdateBanner {
@@ -19,12 +20,12 @@ export class UpdateBanner {
     this.root.hidden = !status.version && status.phase !== "error";
     const working = ["downloading", "installing"].includes(status.phase);
     this.text.textContent = [
-      status.version ? `Apparition ${status.version} is available.` : "",
+      status.version ? t("update_available_version", { version: status.version }) : "",
       status.message,
     ].filter(Boolean).join(" ");
     this.button.disabled = working;
-    this.button.textContent = working ? "Updating..." : !status.version ? "Retry check"
-      : status.canInstall ? "Update & restart" : "Downloads";
+    this.button.textContent = t(working ? "updating" : !status.version ? "retry_update_check"
+      : status.canInstall ? "update_restart" : "downloads");
   }
 
   async activate() {
@@ -43,7 +44,7 @@ export class UpdateBanner {
       return;
     }
     if (this.busy()) {
-      this.text.textContent = "Finish the current operation before updating. Updating restarts Apparition and pauses the companion.";
+      this.text.textContent = t("update_operation_in_progress");
       return;
     }
     this.button.disabled = true;
@@ -127,7 +128,7 @@ export class UpdatePreferences {
     buttons.forEach(button => button.disabled = true);
     const status = /** @type {HTMLElement} */ (this.dialog.querySelector('[data-role="check-status"]'));
     status.hidden = false;
-    status.textContent = "Checking for a signed desktop update...";
+    status.textContent = t("checking_desktop_update");
     try {
       await this.invoke("check_update");
       this.dialog.close();

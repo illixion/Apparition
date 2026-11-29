@@ -29,7 +29,7 @@
         "style-src": "'self'",
         "font-src": "'self'",
         "img-src": "'self' data:",
-        "connect-src": "ipc: http://ipc.localhost",
+        "connect-src": "'self' ipc: http://ipc.localhost",
         "object-src": "'none'",
         "base-uri": "'none'",
         "form-action": "'none'",
