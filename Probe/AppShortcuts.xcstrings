@@ -6,7 +6,7 @@
       "localizations" : {
         "de" : {
           "stringSet" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "values" : [
               "Starte ${app} mit JIT in ${applicationName}",
               "${app} mit JIT in ${applicationName} starten",
@@ -27,7 +27,7 @@
         },
         "ja" : {
           "stringSet" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "values" : [
               "${applicationName}で${app}をJITで起動",
               "${applicationName}で${app}をJIT起動",
@@ -37,7 +37,7 @@
         },
         "ru" : {
           "stringSet" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "values" : [
               "Запусти ${app} с JIT в ${applicationName}",
               "Включи JIT для ${app} в ${applicationName}",
@@ -52,7 +52,7 @@
       "localizations" : {
         "de" : {
           "stringSet" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "values" : [
               "Öffne ${applicationName}",
               "${applicationName} öffnen",
@@ -71,7 +71,7 @@
         },
         "ja" : {
           "stringSet" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "values" : [
               "${applicationName}を開く",
               "${applicationName}を表示",
@@ -81,7 +81,7 @@
         },
         "ru" : {
           "stringSet" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "values" : [
               "Открой ${applicationName}",
               "Покажи ${applicationName}",
@@ -96,7 +96,7 @@
       "localizations" : {
         "de" : {
           "stringSet" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "values" : [
               "Apps in ${applicationName} erneuern",
               "Erneuere Apps in ${applicationName}",
@@ -117,7 +117,7 @@
         },
         "ja" : {
           "stringSet" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "values" : [
               "${applicationName}でAppをリフレッシュ",
               "${applicationName}のAppをリフレッシュ",
@@ -127,7 +127,7 @@
         },
         "ru" : {
           "stringSet" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "values" : [
               "Продли приложения в ${applicationName}",
               "Продли мои приложения в ${applicationName}",

@@ -51,7 +51,7 @@ struct ActivityMonitorView: View {
                 if tools.loadingProcesses && tools.processes.isEmpty {
                     ProgressView("Reading processes…")
                 } else if shown.isEmpty {
-                    ContentUnavailableView("No processes", systemImage: "cpu", description: Text("Refresh the process list or start monitoring."))
+                    ContentUnavailableView("No processes", systemImage: "cpu", description: Text("Reload the process list or start monitoring."))
                 }
                 ForEach(shown) { process in
                     let reading = tools.activityReadings[process.pid]
@@ -268,7 +268,7 @@ struct DeveloperServicesView: View {
                           systemImage: available ? "checkmark.circle.fill" : "xmark.circle.fill")
                         .foregroundStyle(available ? .green : .secondary)
                 }
-                Button("Refresh Services", systemImage: "arrow.clockwise") { Task { await tools.refreshServices() } }
+                Button("Reload Services", systemImage: "arrow.clockwise") { Task { await tools.refreshServices() } }
                     .disabled(tools.loadingServices)
             } footer: {
                 Text("The service list is what this device advertises to the current pairing. It is a capability snapshot, not a guarantee that every Instruments channel or app container will accept access.")
