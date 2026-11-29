@@ -4,6 +4,17 @@
     "Launch ${app} with JIT in ${applicationName}" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Starte ${app} mit JIT in ${applicationName}",
+              "${app} mit JIT in ${applicationName} starten",
+              "Starte ${app} mit ${applicationName} und JIT",
+              "Starte eine App mit JIT in ${applicationName}"
+            ]
+          }
+        },
         "en" : {
           "stringSet" : {
             "state" : "new",
@@ -13,12 +24,42 @@
               "Launch an app with JIT in ${applicationName}"
             ]
           }
+        },
+        "ja" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "${applicationName}で${app}をJITで起動",
+              "${applicationName}で${app}をJIT起動",
+              "${applicationName}でAppをJITで起動"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Запусти ${app} с JIT в ${applicationName}",
+              "Включи JIT для ${app} в ${applicationName}",
+              "Запусти приложение с JIT в ${applicationName}"
+            ]
+          }
         }
       }
     },
     "Open ${applicationName}" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Öffne ${applicationName}",
+              "${applicationName} öffnen",
+              "Zeige ${applicationName}"
+            ]
+          }
+        },
         "en" : {
           "stringSet" : {
             "state" : "new",
@@ -27,12 +68,43 @@
               "Show ${applicationName}"
             ]
           }
+        },
+        "ja" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "${applicationName}を開く",
+              "${applicationName}を表示",
+              "${applicationName}を開いて"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Открой ${applicationName}",
+              "Покажи ${applicationName}",
+              "Открыть ${applicationName}"
+            ]
+          }
         }
       }
     },
     "Refresh apps in ${applicationName}" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Apps in ${applicationName} erneuern",
+              "Erneuere Apps in ${applicationName}",
+              "Erneuere meine ${applicationName}-Apps",
+              "Signiere Apps mit ${applicationName} neu"
+            ]
+          }
+        },
         "en" : {
           "stringSet" : {
             "state" : "new",
@@ -40,6 +112,26 @@
               "Refresh apps in ${applicationName}",
               "Refresh my ${applicationName} apps",
               "Re-sign apps with ${applicationName}"
+            ]
+          }
+        },
+        "ja" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "${applicationName}でAppをリフレッシュ",
+              "${applicationName}のAppをリフレッシュ",
+              "${applicationName}でAppを再署名"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "needs_review",
+            "values" : [
+              "Продли приложения в ${applicationName}",
+              "Продли мои приложения в ${applicationName}",
+              "Переподпиши приложения в ${applicationName}"
             ]
           }
         }
