@@ -36,8 +36,11 @@ struct ResignTarget: Identifiable {
     /// Where the IPA comes from, in a sentence.
     var sourceText: String {
         switch source {
-        case .kept(let artifact): "The build the Mac kept: \(artifact.app.build ?? artifact.buildId)."
-        case .build(let project, _): "The Mac kept no build of this app, so it builds \(project.name) from its current checkout first, without installing it, and re-signs that build."
+        case .kept(let artifact):
+            String(localized: "The build the Mac kept: \(artifact.app.build ?? artifact.buildId).", comment: "Re-sign sheet: where the app comes from; the argument is a build number")
+        case .build(let project, _):
+            String(localized: "The Mac kept no build of this app, so it builds \(project.name) from its current checkout first, without installing it, and re-signs that build.",
+                   comment: "Re-sign sheet: where the app comes from; the argument is a project's name")
         }
     }
 }
@@ -99,7 +102,7 @@ struct ResignSheet: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 if let queued {
-                    Section("Job #\(queued.id)") {
+                    Section(String(localized: "Job #\(String(queued.id))", comment: "Section header: a build service job; the argument is its number")) {
                         Text(queuedStatus ?? queued.status)
                         if !service.message.isEmpty { Text(service.message).font(.footnote) }
                     }
@@ -107,7 +110,7 @@ struct ResignSheet: View {
                     Section { Text(service.message) }
                 }
             }
-            .navigationTitle("Re-sign")
+            .navigationTitle(Text("Re-sign", comment: "Title of the sheet that code-signs a Mac-built app with another provisioning profile"))
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
             .confirmationDialog("Re-sign \(target.name) on \(device)?", isPresented: $confirming, titleVisibility: .visible) {
                 Button(keepData ? "Re-sign and keep data" : "Re-sign and discard data", role: .destructive) { submit(dryRun: false) }

@@ -5,20 +5,20 @@ import SwiftUI
 enum ThisDevice {
     #if os(visionOS)
     /// For "this headset" mid-sentence.
-    static let noun = "headset"
+    static let noun = String(localized: "headset", comment: "What Apparition calls the Apple Vision Pro it runs on, lowercase, inserted mid-sentence as in \"this headset\" (on iPhone this is \"iPhone\", on Apple TV \"Apple TV\")")
     /// For titles: "Pair This Headset".
-    static let title = "Headset"
+    static let title = String(localized: "Headset", comment: "What Apparition calls the Apple Vision Pro it runs on, in title case, inserted into titles as in \"Pair This Headset\"")
     /// The default name before pairing reports the real one.
     static let name = "Apple Vision Pro"
     static let os = "visionOS"
-    static let home = "Home View"
+    static let home = String(localized: "Home View", comment: "Apple's name for the visionOS app grid, inserted mid-sentence: \"delete the app from the Home View\"")
     /// The text the name of UTM's release asset for this platform contains.
     static let utmAssetPattern = "visionOS"
     static func appCompatibilityLabel(deviceFamily: [Int]?) -> String {
-        if deviceFamily?.contains(7) == true { return "visionOS app" }
-        if deviceFamily?.contains(2) == true { return "iPad app · compatibility mode" }
-        if deviceFamily?.contains(1) == true { return "iPhone app · compatibility mode" }
-        return "Compatible app"
+        if deviceFamily?.contains(7) == true { return String(localized: "visionOS app", comment: "Library: what kind of app a project build is, on Apple Vision Pro") }
+        if deviceFamily?.contains(2) == true { return String(localized: "iPad app · compatibility mode", comment: "Library: an iPad app that runs on this device in compatibility mode") }
+        if deviceFamily?.contains(1) == true { return String(localized: "iPhone app · compatibility mode", comment: "Library: an iPhone app that runs on this device in compatibility mode") }
+        return String(localized: "Compatible app", comment: "Library: an app that runs on this device, kind unknown")
     }
     static func preferredBuildPlatforms(deviceFamily: [Int]?) -> [String] {
         if deviceFamily?.contains(7) == true { return ["visionos", "xros"] }
@@ -31,27 +31,29 @@ enum ThisDevice {
     static let title = "Apple TV"
     static let name = "Apple TV"
     static let os = "tvOS"
-    static let home = "Home Screen"
+    static let home = String(localized: "Home Screen", comment: "Apple's name for the home screen, inserted mid-sentence: \"delete the app from the Home Screen\"")
     static let utmAssetPattern = "tvOS"
-    static func appCompatibilityLabel(deviceFamily: [Int]?) -> String { "tvOS app" }
+    static func appCompatibilityLabel(deviceFamily: [Int]?) -> String {
+        String(localized: "tvOS app", comment: "Library: what kind of app a project build is, on Apple TV")
+    }
     static func preferredBuildPlatforms(deviceFamily: [Int]?) -> [String] { ["tvos"] }
     #else
     static var noun: String { isPad ? "iPad" : "iPhone" }
     static var title: String { noun }
     static var name: String { noun }
     static var os: String { isPad ? "iPadOS" : "iOS" }
-    static let home = "Home Screen"
+    static let home = String(localized: "Home Screen", comment: "Apple's name for the home screen, inserted mid-sentence: \"delete the app from the Home Screen\"")
     static let utmAssetPattern = "UTM.ipa"
 
     static func appCompatibilityLabel(deviceFamily: [Int]?) -> String {
         if isPad {
-            if deviceFamily?.contains(2) == true { return "iPad app" }
+            if deviceFamily?.contains(2) == true { return String(localized: "iPad app", comment: "Library: what kind of app a project build is") }
             if deviceFamily == [1] || (deviceFamily?.contains(1) == true && deviceFamily?.contains(2) != true) {
-                return "iPhone app · compatibility mode"
+                return String(localized: "iPhone app · compatibility mode", comment: "Library: an iPhone app that runs on this device in compatibility mode")
             }
-            return "iPad-compatible app"
+            return String(localized: "iPad-compatible app", comment: "Library: an app that runs on iPad, kind unknown")
         }
-        return "iPhone app"
+        return String(localized: "iPhone app", comment: "Library: what kind of app a project build is")
     }
 
     static func preferredBuildPlatforms(deviceFamily: [Int]?) -> [String] {

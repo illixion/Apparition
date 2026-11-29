@@ -67,7 +67,7 @@ struct SelfApp: Sendable {
             var format = PropertyListSerialization.PropertyListFormat.binary
             guard var info = try PropertyListSerialization.propertyList(
                 from: Data(contentsOf: plist), options: [], format: &format) as? [String: Any]
-            else { throw IDevice.ProbeError("can't read Apparition's Info.plist") }
+            else { throw IDevice.ProbeError(String(localized: "Can't read Apparition's Info.plist.", comment: "Error refreshing Apparition itself")) }
             info["CFBundleIdentifier"] = bundleId
             try PropertyListSerialization.data(fromPropertyList: info, format: format, options: 0).write(to: plist)
         }

@@ -243,8 +243,12 @@ final class ProbeModel {
 
     /// Why an action through the companion can't start: it answered at none of its addresses.
     var companionUnreachableMessage: String {
-        let name = companionName ?? "your computer"
-        return "\(name) didn't answer at its home address or over Tailscale. Away from home, check that Tailscale is connected on this \(ThisDevice.noun) and on \(name), and that Apparition is running there, then try again."
+        guard let name = companionName else {
+            return String(localized: "Your computer didn't answer at its home address or over Tailscale. Away from home, check that Tailscale is connected on this \(ThisDevice.noun) and on your computer, and that Apparition is running there, then try again.",
+                          comment: "JIT or install failure: the companion computer can't be reached. The argument is this device (iPhone, iPad, Apple TV, headset)")
+        }
+        return String(localized: "\(name) didn't answer at its home address or over Tailscale. Away from home, check that Tailscale is connected on this \(ThisDevice.noun) and on \(name), and that Apparition is running there, then try again.",
+                      comment: "JIT or install failure: the companion computer can't be reached. %1$@ and %3$@ are the computer's name, %2$@ is this device (iPhone, iPad, Apple TV, headset)")
     }
 
     func tunnelTarget(host: String, port: Int) -> IDevice.Target {
@@ -554,7 +558,7 @@ final class ProbeModel {
                                             pin: nil, context: box, appPath: appPath,
                                             sourceIPA: sourceIPA, asIPA: asIPA, detachAfterMs: detachAfterMs)
             guard reply["ok"] as? Bool == true else {
-                throw IDevice.ProbeError(reply["error"] as? String ?? "install failed")
+                throw IDevice.ProbeError(reply["error"] as? String ?? String(localized: "install failed", comment: "Installing an app failed and the device gave no reason; shown after the app name"))
             }
             let elapsed = reply["elapsedMs"] as? Int ?? 0
             var detail = reply["queued"] as? Bool == true ? "queued after \(elapsed) ms" : "installed in \(elapsed) ms"
@@ -591,7 +595,7 @@ final class ProbeModel {
         let outcome = await run(action: "watches", host: host, port: port) { file, context in
             let reply = try IDevice.pairedWatches(target: target, hostname: Self.hostname, file: file, pin: nil, context: context)
             guard reply["ok"] as? Bool == true, let raw = reply["watches"] else {
-                throw IDevice.ProbeError(reply["error"] as? String ?? "watch lookup failed")
+                throw IDevice.ProbeError(reply["error"] as? String ?? String(localized: "watch lookup failed", comment: "Reading the Apple Watches paired with the iPhone failed and the device gave no reason"))
             }
             let watches = try JSONDecoder().decode([PairedWatch].self, from: JSONSerialization.data(withJSONObject: raw))
             box.watches = watches
@@ -612,7 +616,7 @@ final class ProbeModel {
             let reply = try IDevice.installWatchApp(target: target, hostname: Self.hostname, file: file, pin: nil, context: context,
                                                     watchUDID: watchUDID, recordDir: recordDir, appPath: appPath, waiting: waiting)
             guard reply["ok"] as? Bool == true else {
-                throw IDevice.ProbeError(reply["error"] as? String ?? "watch install failed")
+                throw IDevice.ProbeError(reply["error"] as? String ?? String(localized: "watch install failed", comment: "Installing an app on the Apple Watch failed and the device gave no reason"))
             }
             let detail = "installed in \(reply["elapsedMs"] as? Int ?? 0) ms (\(reply["files"] as? Int ?? 0) files)"
             log.info("\(detail, privacy: .public)")
@@ -630,7 +634,7 @@ final class ProbeModel {
             let reply = try IDevice.uninstallWatchApp(target: target, hostname: Self.hostname, file: file, pin: nil, context: context,
                                                       watchUDID: watchUDID, recordDir: recordDir, bundleId: bundleId, waiting: waiting)
             guard reply["ok"] as? Bool == true else {
-                throw IDevice.ProbeError(reply["error"] as? String ?? "watch removal failed")
+                throw IDevice.ProbeError(reply["error"] as? String ?? String(localized: "watch removal failed", comment: "Removing an app from the Apple Watch failed and the device gave no reason"))
             }
             return { _ in }
         }
@@ -647,7 +651,7 @@ final class ProbeModel {
             let reply = try IDevice.listApps(target: target, hostname: Self.hostname, file: file,
                                              pin: nil, context: context)
             guard reply["ok"] as? Bool == true, let apps = reply["apps"] else {
-                throw IDevice.ProbeError(reply["error"] as? String ?? "app lookup failed")
+                throw IDevice.ProbeError(reply["error"] as? String ?? String(localized: "app lookup failed", comment: "Listing the apps on this device failed and the device gave no reason"))
             }
             box.apps = try JSONDecoder().decode([DeviceApp].self, from: JSONSerialization.data(withJSONObject: apps))
             let detail = "\(box.apps?.count ?? 0) apps, \(box.apps?.filter(\.debuggable).count ?? 0) debuggable"
@@ -673,7 +677,7 @@ final class ProbeModel {
             let reply = try IDevice.uninstall(target: target, hostname: Self.hostname, file: file,
                                               pin: nil, context: box, bundleId: bundleId)
             guard reply["ok"] as? Bool == true else {
-                throw IDevice.ProbeError(reply["error"] as? String ?? "uninstall failed")
+                throw IDevice.ProbeError(reply["error"] as? String ?? String(localized: "uninstall failed", comment: "Deleting an app from this device failed and the device gave no reason"))
             }
             return { _ in }
         }
@@ -716,7 +720,7 @@ final class ProbeModel {
             let reply = try IDevice.migrateContainer(target: target, hostname: Self.hostname, file: file,
                                                      pin: nil, context: context, from: from, to: to)
             guard reply["ok"] as? Bool == true else {
-                throw IDevice.ProbeError(reply["error"] as? String ?? "data copy failed")
+                throw IDevice.ProbeError(reply["error"] as? String ?? String(localized: "data copy failed", comment: "Copying an app's data to its new copy failed and the device gave no reason"))
             }
             let move = DataMove(files: reply["files"] as? Int ?? 0, bytes: reply["bytes"] as? Int ?? 0,
                                 failed: reply["failed"] as? [String] ?? [])
@@ -807,7 +811,9 @@ final class ProbeModel {
             diskImageRevision += 1
             if let failure {
                 jitFailure = JITFailure(bundleId: failure.bundleId,
-                                        message: "Couldn't download the Developer Disk Image: \(error)", problem: nil)
+                                        message: String(localized: "Couldn't download the Developer Disk Image: \(String(describing: error))",
+                                                        comment: "JIT failure alert after the person asked to download the disk image; the argument is the reason, a sentence"),
+                                        problem: nil)
             }
         }
     }
@@ -883,7 +889,7 @@ final class ProbeModel {
         let outcome = await run(action: "jit", host: host, port: port, exclusive: false) { file, box in
             let reply = try body(target, file, box)
             guard reply["ok"] as? Bool == true else {
-                throw IDevice.ProbeError(reply["error"] as? String ?? "JIT launch failed")
+                throw IDevice.ProbeError(reply["error"] as? String ?? String(localized: "JIT launch failed", comment: "Launching an app with JIT failed and the device gave no reason"))
             }
             let events = reply["events"] as? [String]
             let detail = "pid \(reply["pid"] ?? "?"), prepared \(reply["preparedBytes"] ?? 0) bytes, \(reply["ended"] ?? "ended")"

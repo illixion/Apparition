@@ -19,14 +19,14 @@ struct IncomingSigningSheet: View {
                 RAVEScreenHeading(title)
                 if let key = signing.pendingKeys.first {
                     Section {
-                        TextField("Five words", text: $words)
+                        TextField(String(localized: "Five words", comment: "Placeholder: the five-word passphrase that opens a shared key file"), text: $words)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .focused($focused)
                             .onSubmit { submit(key) }
                         if let error { Note(text: error, kind: .error) }
                     } header: {
-                        Text("From \(key.from)")
+                        Text("From \(key.from)", comment: "Section header: who sent the key file (a device or person's name)")
                     } footer: {
                         Text("The words \(key.from) shows with this file. They open it once on this \(ThisDevice.noun) and aren't stored. Apps signed with that Apple ID here then use the same certificate, rather than another of the account's two.")
                     }
@@ -74,14 +74,14 @@ struct IncomingSigningSheet: View {
                                 }
                                 Spacer()
                                 if result.identityId != nil || result.profileUUID != nil {
-                                    Button("Remove", role: .destructive) { signing.removeImported(result) }
+                                    Button(String(localized: "Remove", comment: "Button: remove an imported certificate or profile"), role: .destructive) { signing.removeImported(result) }
                                         .buttonStyle(.bordered)
                                 }
                             }
                             .focusRow()
                         }
                     } header: {
-                        Text("Imported")
+                        Text("Imported", comment: "Section header: signing files imported just now")
                     } footer: {
                         Text("A certificate and its profile can arrive in either order, one share at a time. Anything imported stays until you remove it here or in Settings > Signing.")
                     }
@@ -101,7 +101,9 @@ struct IncomingSigningSheet: View {
     }
 
     private var title: String {
-        !signing.pendingKeys.isEmpty ? "Use Shared Signing" : signing.pendingCertificates.isEmpty ? "Signing Files" : "Import Certificate"
+        !signing.pendingKeys.isEmpty ? String(localized: "Use Shared Signing", comment: "Screen title: a shared signing key file arrived")
+            : signing.pendingCertificates.isEmpty ? String(localized: "Signing Files", comment: "Screen title: signing files that were imported")
+            : String(localized: "Import Certificate", comment: "Screen title: a certificate (.p12) arrived and needs its password")
     }
 
     private func submit(_ key: SigningStore.IncomingKey) {

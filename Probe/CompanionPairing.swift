@@ -12,7 +12,7 @@ extension RAVECompanionNamespace {
     /// knows the address, so there is no knock.
     static let apparition = RAVECompanionNamespace(
         serviceStem: "apparition", labelPrefix: "Apparition", urlScheme: "apparition", defaultPairPort: 49161,
-        hostAppName: "Apparition on that computer"
+        hostAppName: String(localized: "Apparition on that computer", comment: "Names the desktop app inside RAVECompanion's pairing errors: \"Check that <this> is running…\"")
     )
 }
 
@@ -59,12 +59,12 @@ final class CompanionPairing {
     func anisetteURL(for companion: CompanionFinder.Companion) async -> String? {
         guard let offered = companion.anisetteURL else { return nil }
         guard let port = companion.anisettePairingPort else {
-            phase = .failed("Update Apparition on that computer to pair over the encrypted channel.")
+            phase = .failed(String(localized: "Update Apparition on that computer to pair over the encrypted channel.", comment: "Companion pairing error: the desktop app is too old"))
             return nil
         }
         guard let host = URL(string: offered)?.host else { return nil }
         guard let channelPort = companion.anisetteChannelPort else {
-            phase = .failed("This companion doesn't offer the encrypted anisette channel. Update Apparition on that computer, then try again.")
+            phase = .failed(String(localized: "This companion doesn't offer the encrypted anisette channel. Update Apparition on that computer, then try again.", comment: "Companion pairing error: the desktop app is too old"))
             return nil
         }
         cancel()
@@ -105,14 +105,14 @@ final class CompanionPairing {
             return nil
         }
         guard grant.grants?.contains("appleRelay") == true else {
-            phase = .failed("Update Apparition on that computer, then pair again to enable Apple connection relay access.")
+            phase = .failed(String(localized: "Update Apparition on that computer, then pair again to enable Apple connection relay access.", comment: "Companion pairing error: the desktop app didn't grant relaying Apple connections"))
             return nil
         }
         phase = .idle
         log.info("paired with a companion")
         let account = CompanionCredentialStore.account(host: host, port: channelPort, deviceID: locator.deviceID)
         guard CompanionCredentialStore.save(grant.token, account: account) else {
-            phase = .failed("This device couldn't save the companion credential in Keychain.")
+            phase = .failed(String(localized: "This device couldn't save the companion credential in Keychain.", comment: "Companion pairing error"))
             return nil
         }
         var secure = URLComponents()

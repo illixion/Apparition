@@ -39,7 +39,7 @@ struct LinkProjectSheet: View {
                         } label: {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(item.project.name).font(.headline)
-                                Text("\(item.target.device) · \(item.target.platform)" + (item.target.bundleId.map { " · \($0)" } ?? ""))
+                                Text(verbatim: "\(item.target.device) · \(item.target.platform)" + (item.target.bundleId.map { " · \($0)" } ?? ""))
                                     .font(.caption).foregroundStyle(.secondary)
                             }
                         }

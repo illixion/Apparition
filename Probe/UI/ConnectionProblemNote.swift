@@ -45,16 +45,19 @@ struct ConnectionProblemNote: View {
     private var text: String {
         switch problem {
         case .unreachable(.localVPN):
-            "Apparition can't reach this \(ThisDevice.noun) through LocalDevVPN. Open LocalDevVPN and check it's connected: only one VPN runs at a time, so turning on another (Tailscale, say) turns it off."
+            String(localized: "Apparition can't reach this \(ThisDevice.noun) through LocalDevVPN. Open LocalDevVPN and check it's connected: only one VPN runs at a time, so turning on another (Tailscale, say) turns it off.")
         case .unreachable(.companion):
-            "Apparition can't reach \(companionLabel). Check that Apparition is open on that computer and that this \(ThisDevice.noun) can reach it: on the same network, or both on Tailscale."
+            if let name = model.companionName {
+                String(localized: "Apparition can't reach the companion \(name). Check that Apparition is open on that computer and that this \(ThisDevice.noun) can reach it: on the same network, or both on Tailscale.",
+                       comment: "The first argument is the companion computer's name, the second iPhone, iPad, Apple TV or headset")
+            } else {
+                String(localized: "Apparition can't reach the companion at \(model.companionAddress). Check that Apparition is open on that computer and that this \(ThisDevice.noun) can reach it: on the same network, or both on Tailscale.",
+                       comment: "The first argument is the companion's address (host:port), the second iPhone, iPad, Apple TV or headset")
+            }
         case .anisette(let problem):
-            problem.message + " Until then, apps can't be refreshed."
+            String(localized: "\(problem.message) Until then, apps can't be refreshed.",
+                   comment: "The argument is a sentence or two saying what's wrong with the Apple sign-in companion")
         }
-    }
-
-    private var companionLabel: String {
-        model.companionName.map { "the companion \($0)" } ?? "the companion at \(model.companionAddress)"
     }
 
     /// The other mode, when this device offers it and it has what it needs: a companion
@@ -70,8 +73,13 @@ struct ConnectionProblemNote: View {
 
     private func otherLabel(_ other: ProbeModel.ConnectionMode) -> String {
         switch other {
-        case .localVPN: "Use LocalDevVPN"
-        case .companion: "Use \(model.companionName ?? "Companion")"
+        case .localVPN: String(localized: "Use LocalDevVPN", comment: "Button: switch the connection to LocalDevVPN")
+        case .companion:
+            if let name = model.companionName {
+                String(localized: "Use \(name)", comment: "Button: switch the connection to the companion computer named in the argument")
+            } else {
+                String(localized: "Use Companion", comment: "Button: switch the connection to the companion")
+            }
         }
     }
 

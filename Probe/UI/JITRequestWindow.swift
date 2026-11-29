@@ -27,11 +27,20 @@ extension LibraryModel.JITRequest {
 
     /// What the prompt asks of someone: the app's name and why it needs allowing.
     static func message(_ request: LibraryModel.JITRequest, managed: Bool) -> String {
-        let installed = managed ? "" : " Apparition didn't install it."
-        guard request.script != nil else {
-            return "\(request.bundleId) asks Apparition to be its debugger, which lets it run code it makes.\(installed)"
+        switch (request.script != nil, managed) {
+        case (false, true):
+            return String(localized: "\(request.bundleId) asks Apparition to be its debugger, which lets it run code it makes.",
+                          comment: "JIT request prompt; the argument is the app's bundle ID")
+        case (false, false):
+            return String(localized: "\(request.bundleId) asks Apparition to be its debugger, which lets it run code it makes. Apparition didn't install it.",
+                          comment: "JIT request prompt; the argument is the app's bundle ID")
+        case (true, true):
+            return String(localized: "A JIT script for \(request.bundleId) asks to be its debugger. The script can read and change everything in the app, so allow it only if you added it yourself, as in LiveContainer.",
+                          comment: "JIT request prompt; the argument is the app's bundle ID")
+        case (true, false):
+            return String(localized: "A JIT script for \(request.bundleId) asks to be its debugger. The script can read and change everything in the app, so allow it only if you added it yourself, as in LiveContainer. Apparition didn't install it.",
+                          comment: "JIT request prompt; the argument is the app's bundle ID")
         }
-        return "A JIT script for \(request.bundleId) asks to be its debugger. The script can read and change everything in the app, so allow it only if you added it yourself, as in LiveContainer.\(installed)"
     }
 }
 

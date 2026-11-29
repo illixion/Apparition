@@ -133,7 +133,7 @@ final class AccountModel {
     func signIn(email: String, password: String) async {
         guard !busy else { return }
         guard !anisetteURL.isEmpty else {
-            lastError = "Use Find Companion and pair with your computer before signing in."
+            lastError = String(localized: "Use Find Companion and pair with your computer before signing in.", comment: "Sign-in error: no companion computer is paired yet")
             return
         }
         _ = await login(email: email, password: password, attended: true)
@@ -160,12 +160,12 @@ final class AccountModel {
     /// Why work that needs a session couldn't open one, for a refresh's or install's result.
     var notSignedInReason: String {
         if autoSignInPaused {
-            return "not signed in: Apple asked for a two-factor code, so sign in again to continue"
+            return String(localized: "not signed in: Apple asked for a two-factor code, so sign in again to continue", comment: "Why a refresh or install couldn't sign; shown on the app's card and in Shortcuts results")
         }
         if rememberPassword, Keychain.hasPassword, let lastError {
-            return "sign-in failed: \(lastError)"
+            return String(localized: "sign-in failed: \(lastError)", comment: "Why a refresh or install couldn't sign; the argument is the sign-in error")
         }
-        return "not signed in (sign in, or turn on Remember password for unattended refreshes)"
+        return String(localized: "not signed in (sign in, or turn on Remember password for unattended refreshes)", comment: "Why a refresh or install couldn't sign; Remember password is a toggle on the sign-in screen")
     }
 
     /// Signs in and opens the developer session. `attended`: someone is at the app, so Apple's 2FA
@@ -187,11 +187,11 @@ final class AccountModel {
                 appleProxy = anisette
             } catch {
                 companionAnisetteProxy.stop()
-                lastError = "Couldn't connect to the paired computer: \(error.localizedDescription)"
+                lastError = String(localized: "Couldn't connect to the paired computer: \(error.localizedDescription)", comment: "Sign-in error; the argument is the connection error")
                 return false
             }
         } else {
-            lastError = "Choose Find Companion and pair with an updated Apparition computer to sign in over the encrypted channel."
+            lastError = String(localized: "Choose Find Companion and pair with an updated Apparition computer to sign in over the encrypted channel.", comment: "Sign-in error: the saved companion address is an old, unencrypted kind")
             return false
         }
         // DeveloperSession retains this transport for later signing requests.
@@ -262,8 +262,10 @@ final class AccountModel {
         if asked.value { autoSignInPaused = true }
         if asked.unanswered {
             lastError = attended
-                ? "The two-factor code wasn't entered. Sign in again when you're ready; refreshes wait until then."
-                : "Apple asked for a two-factor code, which nobody was here to enter. Sign in again to continue; refreshes wait until then."
+                ? String(localized: "The two-factor code wasn't entered. Sign in again when you're ready; refreshes wait until then.",
+                         comment: "Sign-in error: the person left the two-factor prompt unanswered")
+                : String(localized: "Apple asked for a two-factor code, which nobody was here to enter. Sign in again to continue; refreshes wait until then.",
+                         comment: "Sign-in error: an automatic sign-in reached the two-factor step with nobody at the app")
             log.notice("automatic sign-ins paused: a 2FA step went unanswered")
         } else if let problem = Self.anisetteProblem(in: error, url: configuredAnisette) {
             anisetteProblem = problem
@@ -292,7 +294,7 @@ final class AccountModel {
             anisetteProblem = nil
             log.info("developer sign-in retry succeeded")
         } else {
-            lastError = reply["error"] as? String ?? "Developer sign-in retry failed"
+            lastError = reply["error"] as? String ?? String(localized: "Developer sign-in retry failed", comment: "Sign-in error when retrying the developer session gives no reason")
             if !developerSessionPending { companionAnisetteProxy.stop() }
             log.error("developer sign-in retry failed: \(lastError ?? "unknown error", privacy: .private)")
         }
@@ -312,8 +314,10 @@ final class AccountModel {
 
         var message: String {
             unreachable
-                ? "Apparition can't reach the anisette server at \(host), which Apple's sign-in needs. Check its address in Connection settings, and that the server is running."
-                : "The anisette server at \(host) didn't give Apple's sign-in what it needs. If this is a paired-only Apparition companion, open Connection and choose Pair and Use, then approve the matching code on that computer. Otherwise, check that the server is an up-to-date anisette v3 server."
+                ? String(localized: "Apparition can't reach the anisette server at \(host), which Apple's sign-in needs. Check its address in Connection settings, and that the server is running.",
+                         comment: "Sign-in error; the argument is host:port. Keep the word 'anisette': Apparition looks for it in saved errors")
+                : String(localized: "The anisette server at \(host) didn't give Apple's sign-in what it needs. If this is a paired-only Apparition companion, open Connection and choose Pair and Use, then approve the matching code on that computer. Otherwise, check that the server is an up-to-date anisette v3 server.",
+                         comment: "Sign-in error; the argument is host:port. Keep the word 'anisette': Apparition looks for it in saved errors. Connection and Pair and Use are a screen and its button")
         }
     }
 
@@ -369,13 +373,13 @@ final class AccountModel {
         guard let url = URL(string: urlString), !busy else { return }
         // As the build service's rule: https, or http on this device itself.
         guard url.scheme == "https" || (url.scheme == "http" && ["localhost", "127.0.0.1", "::1"].contains(url.host() ?? "")) else {
-            lastError = "download failed: only https:// links (over plain HTTP anyone on the way could change the app)"
+            lastError = String(localized: "Download failed: only https:// links work (over plain HTTP anyone on the way could change the app).", comment: "Error downloading an IPA from a typed link")
             return
         }
         busy = true
         lastError = nil
         defer { busy = false; downloadProgress = nil }
-        downloadProgress = "downloading \(url.lastPathComponent)"
+        downloadProgress = String(localized: "Downloading \(url.lastPathComponent)…", comment: "Progress while downloading an IPA; the argument is its file name")
         do {
             let (temporary, response) = try await SafeSession.download(from: url)
             guard (response as? HTTPURLResponse)?.statusCode == 200 else {
@@ -386,7 +390,7 @@ final class AccountModel {
             try FileManager.default.moveItem(at: temporary, to: destination)
             log.info("downloaded \(url.lastPathComponent, privacy: .public)")
         } catch {
-            lastError = "download failed: \(error)"
+            lastError = String(localized: "Download failed: \(String(describing: error))", comment: "Error downloading an IPA; the argument is the error")
         }
         refreshDownloads()
     }

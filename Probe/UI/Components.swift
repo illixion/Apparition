@@ -39,13 +39,35 @@ struct AppIconView: View {
 }
 
 /// A small capsule carrying a state: an expiry, a step's status.
+/// A literal `text` is looked up in the String Catalog; a `String` variable is shown as it is
+/// (models localize what they produce).
 struct StatusPill: View {
-    let text: String
+    let text: Text
     let systemImage: String
     let tint: Color
 
+    init(text: LocalizedStringKey, systemImage: String, tint: Color) {
+        self.text = Text(text)
+        self.systemImage = systemImage
+        self.tint = tint
+    }
+
+    /// For a literal that needs a translator comment: `Text("Done", comment: "…")`.
+    init(text: Text, systemImage: String, tint: Color) {
+        self.text = text
+        self.systemImage = systemImage
+        self.tint = tint
+    }
+
+    @_disfavoredOverload
+    init<S: StringProtocol>(text: S, systemImage: String, tint: Color) {
+        self.text = Text(text)
+        self.systemImage = systemImage
+        self.tint = tint
+    }
+
     var body: some View {
-        Label(text, systemImage: systemImage)
+        Label { text } icon: { Image(systemName: systemImage) }
             .font(.caption.weight(.semibold))
             .foregroundStyle(tint)
             .padding(.horizontal, 10)
@@ -68,14 +90,32 @@ struct Card<Content: View>: View {
 }
 
 /// A line of secondary text with an icon, for errors and hints under a control.
+/// A literal `text` is looked up in the String Catalog; a `String` variable is shown as it is.
 struct Note: View {
     enum Kind { case info, warning, error, success }
-    let text: String
+    let text: Text
     var kind: Kind = .info
+
+    init(text: LocalizedStringKey, kind: Kind = .info) {
+        self.text = Text(text)
+        self.kind = kind
+    }
+
+    /// For a literal that needs a translator comment, or text assembled from `Text`s.
+    init(text: Text, kind: Kind = .info) {
+        self.text = text
+        self.kind = kind
+    }
+
+    @_disfavoredOverload
+    init<S: StringProtocol>(text: S, kind: Kind = .info) {
+        self.text = Text(text)
+        self.kind = kind
+    }
 
     var body: some View {
         Label {
-            Text(text).selectableText()
+            text.selectableText()
         } icon: {
             Image(systemName: icon)
         }
@@ -107,6 +147,7 @@ struct Note: View {
 /// calls `onComplete` once when the last digit arrives. `onRawInput` sees the character and
 /// unicode-scalar counts of what the field actually received, for diagnostics; never the text.
 struct DigitCodeField: View {
+    /// The placeholder, such as "000000": not language, so it isn't localized.
     let title: String
     @Binding var code: String
     var length = 6
@@ -121,13 +162,13 @@ struct DigitCodeField: View {
     }
 
     var body: some View {
-        TextField(title, text: Binding(get: { code }, set: { raw in
+        TextField(text: Binding(get: { code }, set: { raw in
             onRawInput?(raw.count, raw.unicodeScalars.count)
             let digits = Self.digits(in: raw, length: length)
             let completes = digits.count == length && code.count != length
             code = digits
             if completes { onComplete(digits) }
-        }))
+        })) { Text(verbatim: title) }
         .font(.system(.title, design: .monospaced).weight(.semibold))
         .multilineTextAlignment(.center)
         .keyboardType(.numberPad)
@@ -165,11 +206,10 @@ extension Date {
             return relativeDescription(for: self, relativeTo: now)
         }
         let days = Int((magnitude / (24 * 60 * 60)).rounded())
-        let formatter = DateComponentsFormatter()
-        formatter.allowedUnits = [.day]
+        // The system words it ("in 5 days", "vor 2 Tagen"), from whole days rather than the date.
+        let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .full
-        let quantity = formatter.string(from: TimeInterval(days * 24 * 60 * 60)) ?? "\(days) days"
-        return remaining > 0 ? "in \(quantity)" : "\(quantity) ago"
+        return formatter.localizedString(from: DateComponents(day: remaining > 0 ? days : -days))
     }
 
     private func relativeDescription(for date: Date, relativeTo now: Date = Date()) -> String {
@@ -212,12 +252,18 @@ extension View {
 /// page of its own: shown inline it made a section long enough that moving focus between
 /// its buttons scrolled a whole screen.
 struct Disclosure<Content: View>: View {
-    let title: String
+    let title: Text
     @ViewBuilder let content: () -> Content
     @State private var open = false
 
-    init(_ title: String, @ViewBuilder content: @escaping () -> Content) {
-        self.title = title
+    init(_ title: LocalizedStringKey, @ViewBuilder content: @escaping () -> Content) {
+        self.title = Text(title)
+        self.content = content
+    }
+
+    @_disfavoredOverload
+    init<S: StringProtocol>(_ title: S, @ViewBuilder content: @escaping () -> Content) {
+        self.title = Text(title)
         self.content = content
     }
 
@@ -226,13 +272,13 @@ struct Disclosure<Content: View>: View {
         Button {
             open = true
         } label: {
-            Label(title, systemImage: "info.circle")
+            Label { title } icon: { Image(systemName: "info.circle") }
         }
         .focusRow()
         .panel(isPresented: $open) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text(title).font(.title2.weight(.bold)).focusable()
+                    title.font(.title2.weight(.bold)).focusable()
                     content()
                 }
                 .padding(60)
@@ -240,7 +286,7 @@ struct Disclosure<Content: View>: View {
             }
         }
         #else
-        DisclosureGroup(title, content: content)
+        DisclosureGroup(content: content) { title }
         #endif
     }
 }
@@ -277,7 +323,23 @@ extension View {
     /// iOS shows the dialog as a popover pointing at the view it's attached to, so one dialog
     /// on a whole list points at the middle of the list.
     func confirmation<Item: Identifiable, Actions: View, Message: View>(
-        _ title: String, item: Binding<Item?>, for id: Item.ID,
+        _ title: LocalizedStringKey, item: Binding<Item?>, for id: Item.ID,
+        @ViewBuilder actions: @escaping (Item) -> Actions, @ViewBuilder message: @escaping (Item) -> Message
+    ) -> some View {
+        confirmation(Text(title), item: item, for: id, actions: actions, message: message)
+    }
+
+    /// The same with a title made at runtime (a process's name), shown as it is.
+    @_disfavoredOverload
+    func confirmation<S: StringProtocol, Item: Identifiable, Actions: View, Message: View>(
+        _ title: S, item: Binding<Item?>, for id: Item.ID,
+        @ViewBuilder actions: @escaping (Item) -> Actions, @ViewBuilder message: @escaping (Item) -> Message
+    ) -> some View {
+        confirmation(Text(title), item: item, for: id, actions: actions, message: message)
+    }
+
+    func confirmation<Item: Identifiable, Actions: View, Message: View>(
+        _ title: Text, item: Binding<Item?>, for id: Item.ID,
         @ViewBuilder actions: @escaping (Item) -> Actions, @ViewBuilder message: @escaping (Item) -> Message
     ) -> some View {
         confirmationDialog(title, isPresented: Binding(get: { item.wrappedValue?.id == id }, set: { if !$0 { item.wrappedValue = nil } }),
@@ -348,7 +410,11 @@ struct StopButton: View {
         Button(role: .destructive) {
             library.stop()
         } label: {
-            Label(library.stopping ? "Stopping…" : "Stop", systemImage: "stop.fill")
+            if library.stopping {
+                Label { Text("Stopping…", comment: "Stop button while the refresh or install is ending") } icon: { Image(systemName: "stop.fill") }
+            } else {
+                Label { Text("Stop", comment: "Button that ends the refresh or install under way") } icon: { Image(systemName: "stop.fill") }
+            }
         }
         .buttonStyle(.bordered)
         .disabled(library.stopping)

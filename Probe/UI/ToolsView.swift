@@ -142,9 +142,9 @@ struct ToolsView: View {
 }
 
 private struct ToolRow: View {
-    let title: String
+    let title: LocalizedStringKey
     let systemImage: String
-    let detail: String
+    let detail: LocalizedStringKey
 
     var body: some View {
         Label {
@@ -219,7 +219,8 @@ struct ProcessesView: View {
                     Toggle("Show System Processes", isOn: $showSystem)
                 } footer: {
                     if let loaded = tools.processesLoadedAt {
-                        Text("\(tools.processes.count) processes, listed \(loaded.formatted(date: .omitted, time: .standard)).")
+                        Text("\(Text("\(tools.processes.count) processes", comment: "How many processes the device listed")), listed \(loaded.formatted(date: .omitted, time: .standard)).",
+                             comment: "Under the process list: how many processes (e.g. '120 processes') and the time they were listed")
                     }
                 }
             }
@@ -232,7 +233,7 @@ struct ProcessesView: View {
         .searchable(text: $search, prompt: "Name, bundle ID or pid")
         .navigationTitle("Processes")
         .toolbar {
-            Button("Refresh", systemImage: "arrow.clockwise") { Task { await tools.refreshProcesses() } }
+            Button { Task { await tools.refreshProcesses() } } label: { Label { Text("Reload", comment: "Button: reload this list") } icon: { Image(systemName: "arrow.clockwise") } }
                 .disabled(tools.loadingProcesses)
         }
         #if !os(tvOS)
@@ -242,7 +243,7 @@ struct ProcessesView: View {
     }
 
     @ViewBuilder
-    private func group(_ title: String, kinds: Set<DeviceProcess.Kind>) -> some View {
+    private func group(_ title: LocalizedStringKey, kinds: Set<DeviceProcess.Kind>) -> some View {
         let members = shown.filter { kinds.contains($0.kind) }
         if !members.isEmpty {
             Section(title) {
@@ -279,7 +280,7 @@ struct ProcessesView: View {
 
     private func subtitle(_ process: DeviceProcess) -> String {
         switch process.kind {
-        case .extension: process.appName.map { "In \($0)" } ?? process.path
+        case .extension: process.appName.map { String(localized: "In \($0)", comment: "An app extension's process row: the app it belongs to") } ?? process.path
         case .app, .systemApp: process.bundleId ?? process.path
         case .system: process.path
         }
@@ -293,9 +294,12 @@ struct ProcessesView: View {
         let where_ = "pid \(process.pid) · \(process.path)"
         switch process.kind {
         case .system:
-            return "\(where_)\n\nEnding a system process can make this \(ThisDevice.noun) misbehave until the system starts it again."
+            return String(localized: "\(where_)\n\nEnding a system process can make this \(ThisDevice.noun) misbehave until the system starts it again.",
+                          comment: "Ending a process: the first argument is the process's pid and path")
         case .app, .systemApp:
-            return isApparition(process) ? where_ : "\(where_)\n\nEnding an app loses what it hasn't saved, as when it's closed from the app switcher."
+            return isApparition(process) ? where_
+                : String(localized: "\(where_)\n\nEnding an app loses what it hasn't saved, as when it's closed from the app switcher.",
+                         comment: "Ending an app's process: the first argument is the process's pid and path")
         case .extension:
             return where_
         }
@@ -331,7 +335,7 @@ struct LocationView: View {
                             Button { choose(place) } label: { LabeledContent(place.name, value: place.coordinates) }
                         }
                     } header: {
-                        Text("Recent")
+                        Text("Recent", comment: "Location tool: header of the recently simulated places")
                     } footer: {
                         Button("Forget Recent Places") { tools.forgetRecentPlaces() }.font(.caption)
                     }
@@ -344,7 +348,7 @@ struct LocationView: View {
                             .keyboardType(.numbersAndPunctuation)
                             #endif
                             .onSubmit(useTyped)
-                        Button("Use", action: useTyped).disabled(SimulatedPlace.parse(typed) == nil)
+                        Button(String(localized: "Use", comment: "Location tool: simulate the typed coordinates"), action: useTyped).disabled(SimulatedPlace.parse(typed) == nil)
                     }
                 } header: {
                     Text("Coordinates")
@@ -468,11 +472,11 @@ struct LocationView: View {
                 let coordinate = item.placemark.coordinate
                 return SimulatedPlace(name: item.name ?? text, latitude: coordinate.latitude, longitude: coordinate.longitude)
             }
-            if results.isEmpty { searchError = "Nothing found for \(text)." }
+            if results.isEmpty { searchError = String(localized: "Nothing found for \(text).", comment: "Location search found no place; the argument is what was searched for") }
             if let first = results.first { focus(on: first, choosing: true) }
         } catch {
             results = []
-            searchError = "Search failed: \(error.localizedDescription)"
+            searchError = String(localized: "Search failed: \(error.localizedDescription)", comment: "Location search failed; the argument is the system's error")
         }
     }
 }
@@ -500,7 +504,8 @@ struct ConsoleView: View {
             Divider()
             lineList
         }
-        .navigationTitle(tools.consoleProcess.map { "Console · \($0.title)" } ?? "Console")
+        .navigationTitle(tools.consoleProcess.map { String(localized: "Console · \($0.title)", comment: "Console screen title with the process whose log it shows") }
+                         ?? String(localized: "Console", comment: "Title of the device log screen"))
         .searchable(text: $filter, prompt: "Filter")
         .task {
             if tools.processes.isEmpty { await tools.refreshProcesses() }
@@ -520,7 +525,7 @@ struct ConsoleView: View {
                     }
                 }
             } label: {
-                Label(tools.consoleProcess?.title ?? "Everything", systemImage: "app.badge")
+                Label(tools.consoleProcess?.title ?? String(localized: "Everything", comment: "Console's source menu: the whole device log, not one app's"), systemImage: "app.badge")
                     .labelStyle(.titleAndIcon)
                     .lineLimit(1)
             }
@@ -548,7 +553,7 @@ struct ConsoleView: View {
                 #endif
                 Button("Clear", systemImage: "trash", role: .destructive) { tools.clearConsole() }
             } label: {
-                Label("More", systemImage: "ellipsis.circle")
+                Label { Text("More", comment: "Console's menu of more actions (follow, copy, clear)") } icon: { Image(systemName: "ellipsis.circle") }
             }
         }
         .labelStyle(.iconOnly)

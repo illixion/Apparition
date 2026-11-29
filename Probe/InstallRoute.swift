@@ -72,18 +72,18 @@ extension InstallOptions {
     init(_ facts: Facts) {
         let name = facts.deviceName
         if !facts.targetIsThisDevice {
-            thisDeviceProblem = "\(name) is not this device, so only its own Apparition can install here."
+            thisDeviceProblem = String(localized: "\(name) is not this device, so only its own Apparition can install there.", comment: "Why a project's build can't install through Apparition here; the argument is the target device's name")
         } else if !facts.serviceInstallsOnDevice {
-            thisDeviceProblem = "This build service is too old to hand builds to the device."
+            thisDeviceProblem = String(localized: "This build service is too old to hand builds to the device.", comment: "Why a project's build can't install through Apparition here")
         } else if !facts.canSignHere {
-            thisDeviceProblem = "Sign in with an Apple ID or import a certificate to install here."
+            thisDeviceProblem = String(localized: "Sign in with an Apple ID or import a certificate to install here.", comment: "Why a project's build can't install through Apparition here")
         } else if !facts.canReachInstaller {
-            thisDeviceProblem = "Pair Apparition with this device in Setup to install here."
+            thisDeviceProblem = String(localized: "Pair Apparition with this device in Setup to install here.", comment: "Why a project's build can't install through Apparition here")
         }
         if !facts.macKnowsDevice {
-            tunnelProblem = "\(name) is not paired with the Mac."
+            tunnelProblem = String(localized: "\(name) is not paired with the Mac.", comment: "Why the Mac can't install a project's build through the Xcode tunnel; the argument is the device's name")
         } else if facts.macSeesDevice == false {
-            tunnelProblem = "The Mac can't reach \(name) right now."
+            tunnelProblem = String(localized: "The Mac can't reach \(name) right now.", comment: "Why the Mac can't install a project's build through the Xcode tunnel; the argument is the device's name")
         }
     }
 }

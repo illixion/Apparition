@@ -6,7 +6,7 @@ struct NearbyCodeView: View {
     let code: String
 
     var body: some View {
-        Text(code.count == 6 ? "\(code.prefix(3)) \(code.suffix(3))" : code)
+        Text(verbatim: code.count == 6 ? "\(code.prefix(3)) \(code.suffix(3))" : code)
             .font(.system(size: 56, weight: .semibold, design: .monospaced))
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
@@ -49,15 +49,22 @@ struct ReceiveSigningSheet: View {
     let onDone: (Bool) -> Void
 
     private var receiver: NearbyReceiver { signing.nearbyReceiver }
-    private var emailText: String { email ?? "<your Apple ID>" }
+    private var emailText: String { email ?? String(localized: "<your Apple ID>", comment: "Placeholder for the person's Apple ID email in a terminal command") }
 
     var body: some View {
         NavigationStack {
             Form {
-                RAVEScreenHeading("Get Signing")
+                RAVEScreenHeading(String(localized: "Get Signing", comment: "Screen title: get the signing certificate key from another device"))
                 Section {
-                    Text("A free Apple ID holds only two certificates, and making a third means revoking one, which stops the apps it signed. If Apparition on another device or computer already signs with \(email ?? "your Apple ID"), get its key and this \(ThisDevice.noun) signs with the same certificate.")
-                        .focusableText()
+                    Group {
+                        if let email {
+                            Text("A free Apple ID holds only two certificates, and making a third means revoking one, which stops the apps it signed. If Apparition on another device or computer already signs with \(email), get its key and this \(ThisDevice.noun) signs with the same certificate.",
+                                 comment: "The first argument is an Apple ID email, the second iPhone, iPad, Apple TV or headset")
+                        } else {
+                            Text("A free Apple ID holds only two certificates, and making a third means revoking one, which stops the apps it signed. If Apparition on another device or computer already signs with your Apple ID, get its key and this \(ThisDevice.noun) signs with the same certificate.")
+                        }
+                    }
+                    .focusableText()
                 }
                 switch receiver.phase {
                 case .compare(let code, let peer):
@@ -72,14 +79,20 @@ struct ReceiveSigningSheet: View {
                     }
                 case .done(let peer, let appleId):
                     Section {
-                        Note(text: "Apps signed with \(appleId ?? "that Apple ID") on this \(ThisDevice.noun) now use the same certificate as \(peer).", kind: .success)
+                        if let appleId {
+                            Note(text: Text("Apps signed with \(appleId) on this \(ThisDevice.noun) now use the same certificate as \(peer).",
+                                            comment: "Arguments: the Apple ID email, this device's kind (iPhone, iPad, Apple TV, headset), the other device's name"), kind: .success)
+                        } else {
+                            Note(text: Text("Apps signed with that Apple ID on this \(ThisDevice.noun) now use the same certificate as \(peer).",
+                                            comment: "Arguments: this device's kind (iPhone, iPad, Apple TV, headset), the other device's name"), kind: .success)
+                        }
                     }
                 default:
                     waitingSection
                     otherWaysSection
                 }
             }
-            .raveScreenTitle("Get Signing")
+            .raveScreenTitle(String(localized: "Get Signing", comment: "Screen title: get the signing certificate key from another device"))
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(isDone ? "Done" : "Cancel") { onDone(isDone) }
@@ -101,7 +114,7 @@ struct ReceiveSigningSheet: View {
                 .focusableText()
             VStack(alignment: .leading, spacing: 6) {
                 Label("On a computer, in Apparition: Signing > Send to a Nearby Device. Or in a terminal:", systemImage: "laptopcomputer")
-                Text("apparition signing send --apple-id \(emailText)" + (addressFlag.map { " \($0)" } ?? ""))
+                Text(verbatim: "apparition signing send --apple-id \(emailText)" + (addressFlag.map { " \($0)" } ?? ""))
                     .font(.callout.monospaced())
                     .foregroundStyle(.secondary)
                     .selectableText()
@@ -115,7 +128,7 @@ struct ReceiveSigningSheet: View {
                 Text("\(peer) is connecting…").foregroundStyle(.secondary)
             }
             if case .failed(let reason) = receiver.phase {
-                Note(text: "\(reason). Still waiting, so you can try again.", kind: .warning)
+                Note(text: Text("\(reason). Still waiting, so you can try again.", comment: "Get Signing: the argument is why the last attempt failed"), kind: .warning)
             }
         } header: {
             Text("On the Device That Has It")
@@ -138,7 +151,7 @@ struct ReceiveSigningSheet: View {
             #endif
             VStack(alignment: .leading, spacing: 6) {
                 Text("From a computer this \(ThisDevice.noun) is paired with, which already signs with the Apple ID:")
-                Text("apparition signing hand-off --apple-id \(emailText)")
+                Text(verbatim: "apparition signing hand-off --apple-id \(emailText)")
                     .font(.callout.monospaced())
                     .foregroundStyle(.secondary)
                     .selectableText()
@@ -182,14 +195,14 @@ struct NearbySendSection: View {
                 }
                 Button("Cancel", role: .cancel) { sender.reset() }
             } header: {
-                Text("Nearby")
+                Text("Nearby", comment: "Section header: devices nearby on the local network")
             }
         case .done(let peer, _):
             Section {
                 Note(text: "\(peer) now signs with this \(ThisDevice.noun)'s certificate.", kind: .success)
                 Button("Share with Another Device") { sender.reset() }
             } header: {
-                Text("Nearby")
+                Text("Nearby", comment: "Section header: devices nearby on the local network")
             }
         case .idle, .waiting, .failed:
             pickSection
@@ -215,7 +228,7 @@ struct NearbySendSection: View {
                 Note(text: reason, kind: .error)
             }
             HStack {
-                TextField("Address it shows (192.168.1.20:52144)", text: $address)
+                TextField(String(localized: "Address it shows (192.168.1.20:52144)", comment: "Placeholder: the address the receiving device shows; keep the example address"), text: $address)
                     .keyboardType(.numbersAndPunctuation)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -227,7 +240,7 @@ struct NearbySendSection: View {
             }
             .focusRow()
         } header: {
-            Text("Nearby")
+            Text("Nearby", comment: "Section header: devices nearby on the local network")
         } footer: {
             Text("On the other device, open Apparition and choose Settings > Get Signing from Another Device (or Get It from Another Device where its signing stopped); on a computer, Signing > Receive from a Nearby Device, or `apparition signing receive`. It's listed here while it waits. Not listed (another network, Tailscale)? Type the address it shows.")
         }

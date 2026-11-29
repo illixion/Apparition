@@ -26,27 +26,40 @@ struct InstallReviewView: View {
         return ([target] + childIDs).filter { !registered.contains($0) }.count
     }
     private var problem: String? {
-        if !review.appleID, !review.profiles.isEmpty, option == nil { return "Choose a provisioning profile." }
-        if review.reserved.contains(target) { return "This ID is reserved for Apparition, an extension, or a pending data transfer." }
+        if !review.appleID, !review.profiles.isEmpty, option == nil { return String(localized: "Choose a provisioning profile.") }
+        if review.reserved.contains(target) { return String(localized: "This ID is reserved for Apparition, an extension, or a pending data transfer.") }
         if let destination, let team = review.signingTeam, let oldTeam = destination.teamId, team != oldTeam, !discard {
-            return "The installed copy belongs to another signing team. Choose Start with empty data to delete it before installing."
+            return String(localized: "The installed copy belongs to another signing team. Choose Start with empty data to delete it before installing.")
         }
         for child in selected {
-            guard child.hasPrefix(review.inventory.id + ".") else { return "This extension's ID does not belong to the app." }
+            guard child.hasPrefix(review.inventory.id + ".") else { return String(localized: "This extension's ID does not belong to the app.") }
             let id = target + child.dropFirst(review.inventory.id.count)
-            if (review.reserved.contains(id) && review.extensionOwners[id] != target) || review.owners[id] != nil { return "The ID for this extension is assigned to another app. Deselect it or choose another App ID." }
+            if (review.reserved.contains(id) && review.extensionOwners[id] != target) || review.owners[id] != nil {
+                return String(localized: "The ID for this extension is assigned to another app. Deselect it or choose another App ID.")
+            }
         }
-        if let available = review.available, cost > available { return "This selection needs \(cost) new App IDs; your account has \(available) available. Remove extensions or reuse another ID." }
+        if let available = review.available, cost > available {
+            return String(localized: "This selection needs more new App IDs (\(cost)) than your account has available (\(available)). Remove extensions or reuse another ID.",
+                          comment: "Install review: the first number is the App IDs the selection needs, the second those the account may still register this week")
+        }
         return nil
     }
 
     private func profileDetail(_ option: LibraryModel.ProfileOption) -> String {
-        var parts = [option.kind?.capitalized ?? "Profile", option.debuggable ? "debuggable (JIT works)" : "not debuggable"]
-        if let expires = SigningStore.date(option.expires) { parts.append("expires \(expires.formatted(date: .abbreviated, time: .omitted))") }
-        let names = ["com.apple.developer.kernel.increased-memory-limit": "increased memory limit",
-                     "com.apple.developer.kernel.extended-virtual-addressing": "extended virtual addressing",
-                     "com.apple.developer.kernel.increased-debugging-memory-limit": "increased debugging memory limit"]
-        if !option.grants.isEmpty { parts.append("grants " + option.grants.map { names[$0] ?? $0 }.joined(separator: ", ")) }
+        // Fragments of one line, joined by " · ".
+        var parts = [option.kind?.capitalized ?? String(localized: "Profile", comment: "A provisioning profile of unknown kind, in a profile's details"),
+                     option.debuggable ? String(localized: "debuggable (JIT works)", comment: "A provisioning profile's details: apps it signs can use JIT")
+                                       : String(localized: "not debuggable", comment: "A provisioning profile's details: apps it signs can't use JIT")]
+        if let expires = SigningStore.date(option.expires) {
+            parts.append(String(localized: "expires \(expires.formatted(date: .abbreviated, time: .omitted))", comment: "A provisioning profile's details: its expiry date"))
+        }
+        let names = ["com.apple.developer.kernel.increased-memory-limit": String(localized: "increased memory limit", comment: "An entitlement a provisioning profile grants"),
+                     "com.apple.developer.kernel.extended-virtual-addressing": String(localized: "extended virtual addressing", comment: "An entitlement a provisioning profile grants"),
+                     "com.apple.developer.kernel.increased-debugging-memory-limit": String(localized: "increased debugging memory limit", comment: "An entitlement a provisioning profile grants")]
+        if !option.grants.isEmpty {
+            let granted = option.grants.map { names[$0] ?? $0 }.formatted(.list(type: .and))
+            parts.append(String(localized: "grants \(granted)", comment: "A provisioning profile's details: the entitlements it grants, as a list"))
+        }
         return parts.joined(separator: " · ")
     }
 
@@ -55,7 +68,7 @@ struct InstallReviewView: View {
             reviewForm
         } else {
             NavigationStack {
-                reviewForm.raveScreenTitle("Review Install")
+                reviewForm.raveScreenTitle(String(localized: "Review Install", comment: "Title of the screen shown before an app is signed and installed"))
             }
             .sheetFrame(minWidth: 600, minHeight: 520)
         }
@@ -63,7 +76,7 @@ struct InstallReviewView: View {
 
     private var reviewForm: some View {
         Form {
-            RAVEScreenHeading("Review \(review.inventory.name)")
+            RAVEScreenHeading(String(localized: "Review \(review.inventory.name)", comment: "Heading of the install review; the argument is the app's name"))
             if review.appleID {
                 Section {
                     Picker("Install under App ID", selection: $target) {
@@ -75,7 +88,12 @@ struct InstallReviewView: View {
                     if let owner = review.owners[target] {
                         Note(text: "This ID is assigned to \(owner). Installing replaces that assignment and stops refreshing the previous app.", kind: .warning)
                     }
-                    Text("\(cost) new App ID\(cost == 1 ? "" : "s")\(review.available.map { "; \($0) available" } ?? "")")
+                    if let available = review.available {
+                        Text("New App IDs needed: \(cost) (\(available) available)",
+                             comment: "Install review: App IDs this install registers, and how many the account may still register this week")
+                    } else {
+                        Text("\(cost) new App IDs", comment: "Install review: App IDs this install registers")
+                    }
                 } header: {
                     Text("App Identity")
                 } footer: {

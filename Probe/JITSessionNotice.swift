@@ -21,7 +21,7 @@ final class JITSessionNotice: NSObject {
         #if !os(tvOS)
         let center = UNUserNotificationCenter.current()
         center.delegate = self
-        let stop = UNNotificationAction(identifier: Self.stopAction, title: "Stop", options: [.destructive])
+        let stop = UNNotificationAction(identifier: Self.stopAction, title: String(localized: "Stop", comment: "Notification action while Apparition is an app's JIT debugger: ends the JIT session, the app keeps running"), options: [.destructive])
         center.setNotificationCategories([
             UNNotificationCategory(identifier: Self.category, actions: [stop], intentIdentifiers: [])
         ])
@@ -40,8 +40,9 @@ final class JITSessionNotice: NSObject {
     func show(bundleId: String, name: String) {
         #if !os(tvOS)
         let content = UNMutableNotificationContent()
-        content.title = "Apparition is \(name)'s debugger"
-        content.body = "It serves \(name)'s JIT requests until \(name) closes. Stop leaves \(name) running without JIT."
+        content.title = String(localized: "Apparition is \(name)'s debugger", comment: "Notification title while a JIT session runs; the argument is the app's name")
+        content.body = String(localized: "It serves \(name)'s JIT requests until \(name) closes. Stop leaves \(name) running without JIT.",
+                              comment: "Notification body while a JIT session runs; every argument is the same app's name. \"Stop\" is the notification's action button")
         content.categoryIdentifier = Self.category
         content.userInfo = ["bundleId": bundleId]
         content.interruptionLevel = .passive

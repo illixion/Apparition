@@ -33,7 +33,7 @@ struct TwoFactorPrompt: View {
             .focusRow()
             HStack(spacing: 12) {
                 if request.sms {
-                    Button("Text Again") { account.answerTwoFactor("resend") }
+                    Button(String(localized: "Text Again", comment: "Two-factor: button that sends the SMS code again")) { account.answerTwoFactor("resend") }
                     Button("Use My Devices") { account.answerTwoFactor("devices") }
                 } else {
                     Button("Send to Devices Again") { account.answerTwoFactor("devices") }
@@ -64,8 +64,14 @@ struct TwoFactorSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("Apple wants to confirm it's you before Apparition signs in\(account.lastAppleID.map { " as \($0)" } ?? "").")
-                        .foregroundStyle(.secondary)
+                    Group {
+                        if let appleID = account.lastAppleID {
+                            Text("Apple wants to confirm it's you before Apparition signs in as \(appleID).", comment: "The argument is the Apple ID email")
+                        } else {
+                            Text("Apple wants to confirm it's you before Apparition signs in.")
+                        }
+                    }
+                    .foregroundStyle(.secondary)
                     if let request = account.twoFactor {
                         TwoFactorPrompt(account: account, request: request)
                     }
@@ -99,7 +105,7 @@ struct DevicePairingPinSheet: View {
                     DigitCodeField(title: "000000", code: $pin, contentType: nil,
                                    onRawInput: { rawCharacters = $0; rawScalars = $1 },
                                    onComplete: submit)
-                    Button("Pair") { submit(pin) }
+                    Button(String(localized: "Pair", comment: "Button: pair with this device using the code typed")) { submit(pin) }
                         .buttonStyle(.borderedProminent)
                         .disabled(pin.count != 6 || submitted)
                     Button("Cancel", role: .cancel) { model.cancelPin() }

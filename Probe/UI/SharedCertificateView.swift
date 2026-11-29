@@ -20,7 +20,15 @@ struct SharedCertificateView: View {
             Label("Another Apparition has this Apple ID's certificate", systemImage: "person.2.badge.key")
                 .font(.headline)
                 .foregroundStyle(.orange)
-            Text("Apparition on another device or computer already signs with \(email ?? "this Apple ID"). Get its key so this \(ThisDevice.noun) signs with the same certificate, then \(choice.appName) installs. A free Apple ID holds only two certificates, and making one past that means revoking one, which stops the apps it signed.")
+            Group {
+                if let email {
+                    Text("Apparition on another device or computer already signs with \(email). Get its key so this \(ThisDevice.noun) signs with the same certificate, then \(choice.appName) installs. A free Apple ID holds only two certificates, and making one past that means revoking one, which stops the apps it signed.",
+                         comment: "Arguments: the Apple ID email, this device's kind (iPhone, iPad, Apple TV, headset), the app's name")
+                } else {
+                    Text("Apparition on another device or computer already signs with this Apple ID. Get its key so this \(ThisDevice.noun) signs with the same certificate, then \(choice.appName) installs. A free Apple ID holds only two certificates, and making one past that means revoking one, which stops the apps it signed.",
+                         comment: "Arguments: this device's kind (iPhone, iPad, Apple TV, headset), the app's name")
+                }
+            }
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .focusableText()
@@ -36,7 +44,7 @@ struct SharedCertificateView: View {
                     } message: {
                         Text("It takes the account's other certificate slot, and the other device keeps its own. Choose this only if no device has Apparition's key any more (Apparition was deleted there, say). If both slots are taken, you'll be asked to revoke one.")
                     }
-                Button("Dismiss") { library.dismissCertificateChoice() }
+                Button(String(localized: "Dismiss", comment: "Button: hide the shared-certificate notice")) { library.dismissCertificateChoice() }
                     .buttonStyle(.borderless)
             }
             .focusRow()

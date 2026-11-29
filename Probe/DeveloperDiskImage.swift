@@ -23,7 +23,7 @@ enum DeveloperDiskImage {
     static let source = URL(string: "https://raw.githubusercontent.com/doronz88/DeveloperDiskImage/main/PersonalizedImages/Xcode_iOS_DDI_Personalized/")!
     static let files = ["Image.dmg", "Image.dmg.trustcache", "BuildManifest.plist"]
     static let sourceHost = "GitHub (raw.githubusercontent.com)"
-    static let downloadSize = "about 18 MB"
+    static let downloadSize = String(localized: "about 18 MB", comment: "Size of the Developer Disk Image download, inserted in \"Download (about 18 MB)\" and mid-sentence")
 
     enum Availability { case handedOver, downloaded, none }
 
@@ -48,10 +48,13 @@ enum DeveloperDiskImage {
         }
     }
 
-    /// In every failure that a download would fix, so the alert can offer it.
-    static let marker = "Developer Disk Image needed"
+    /// In every failure that a download would fix, so the alert can offer it. Localized: the
+    /// failure text it is looked for in (`needsImage`) is made in this process, in the same
+    /// language, and carries it as an argument, so `contains(marker)` holds in every language.
+    static let marker = String(localized: "Developer Disk Image needed", comment: "Start of the JIT failure that offers to download the Developer Disk Image; also the first argument of the message that follows it")
 
-    static let needsImage = "\(marker). JIT needs Apple's Developer Disk Image, which normally comes from Xcode on your Mac: reinstall Apparition from a Mac that has Xcode (open Xcode once first). Without Xcode, Apparition can download the same image (\(downloadSize)) from \(sourceHost) if you allow it, in Settings › Developer Disk Image. Apple's servers still personalize it for this device."
+    static let needsImage = String(localized: "\(marker). JIT needs Apple's Developer Disk Image, which normally comes from Xcode on your Mac: reinstall Apparition from a Mac that has Xcode (open Xcode once first). Without Xcode, Apparition can download the same image (\(downloadSize)) from \(sourceHost) if you allow it, in Settings › Developer Disk Image. Apple's servers still personalize it for this device.",
+                                   comment: "JIT failure. %1$@ is \"Developer Disk Image needed\" (keep it first), %2$@ the download size (\"about 18 MB\"), %3$@ the download's host, GitHub (raw.githubusercontent.com)")
 
     /// Downloads Xcode's image from the public mirror into `downloadDirectory`, replacing any earlier
     /// copy. Only ever started by the person asking for it. Files go in a scratch folder first, so a
@@ -73,14 +76,19 @@ enum DeveloperDiskImage {
                 throw IDevice.ProbeError(explain(error))
             }
             guard (response as? HTTPURLResponse)?.statusCode == 200 else {
-                throw IDevice.ProbeError("downloading \(name) failed (HTTP \((response as? HTTPURLResponse)?.statusCode ?? 0))")
+                let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+                throw IDevice.ProbeError(String(localized: "Downloading \(name) failed (HTTP \(status)).",
+                                                comment: "Developer Disk Image download failure; %1$@ is a file name (Image.dmg), %2$lld an HTTP status code"))
             }
             try fm.moveItem(at: location, to: staging.appendingPathComponent(name))
         }
         // Checked against its own manifest before it replaces a good copy.
         let check = AccountModel.call(apparition_ddi_check(staging.path))
         guard check["ok"] as? Bool == true else {
-            throw IDevice.ProbeError("the download from \(sourceHost) is damaged (\(check["error"] as? String ?? "it doesn't match its manifest"))")
+            let reason = check["error"] as? String
+                ?? String(localized: "it doesn't match its manifest", comment: "Why a Developer Disk Image download is damaged, inserted in parentheses")
+            throw IDevice.ProbeError(String(localized: "The download from \(sourceHost) is damaged (\(reason)).",
+                                            comment: "Developer Disk Image download failure; %1$@ is the host (GitHub), %2$@ the reason"))
         }
         try? fm.removeItem(at: downloadDirectory)
         try fm.moveItem(at: staging, to: downloadDirectory)
@@ -93,11 +101,11 @@ enum DeveloperDiskImage {
         guard let error = error as? URLError else { return String(describing: error) }
         switch error.code {
         case .notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff:
-            return "this device is offline. Connect to the internet and try again."
+            return String(localized: "This device is offline. Connect to the internet and try again.", comment: "Developer Disk Image download failure")
         case .timedOut:
-            return "\(sourceHost) took too long to answer. Try again on a better connection."
+            return String(localized: "\(sourceHost) took too long to answer. Try again on a better connection.", comment: "Developer Disk Image download failure; the argument is the host, GitHub (raw.githubusercontent.com)")
         case .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed, .networkConnectionLost:
-            return "couldn't reach \(sourceHost). Check the connection and try again."
+            return String(localized: "Couldn't reach \(sourceHost). Check the connection and try again.", comment: "Developer Disk Image download failure; the argument is the host, GitHub (raw.githubusercontent.com)")
         default:
             return "\(error.localizedDescription)"
         }
@@ -116,7 +124,8 @@ enum DeveloperDiskImage {
         #if os(iOS)
         let reply = AccountModel.call(apparition_ensure_ddi(adapter, handshake, path))
         if reply["needsFiles"] as? Bool == true {
-            return Outcome(line: "disk image: " + needsImage, needsFiles: true)
+            // An event line (diagnostics), kept English; the person sees `needsImage`, thrown by the caller.
+            return Outcome(line: "disk image: Developer Disk Image needed", needsFiles: true)
         }
         guard reply["ok"] as? Bool == true else {
             let error = reply["error"] as? String ?? "mounting failed"

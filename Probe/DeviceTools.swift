@@ -70,10 +70,10 @@ enum ConsoleLevel: UInt32, CaseIterable, Identifiable, Sendable {
     var id: UInt32 { rawValue }
     var title: String {
         switch self {
-        case .debug: "Everything"
-        case .info: "Info and Above"
-        case .standard: "Default"
-        case .errors: "Errors Only"
+        case .debug: String(localized: "Everything", comment: "Tools > Console: log level picker, show every line")
+        case .info: String(localized: "Info and Above", comment: "Tools > Console: log level picker")
+        case .standard: String(localized: "Default", comment: "Tools > Console: log level picker, the default log level")
+        case .errors: String(localized: "Errors Only", comment: "Tools > Console: log level picker")
         }
     }
 }
@@ -219,7 +219,7 @@ extension ProbeModel {
         let outcome = await run(action: "processes", host: defaultTunnelHost, port: defaultTunnelPort, exclusive: false) { file, context in
             let reply = try IDevice.processes(target: target, hostname: Self.hostname, file: file, pin: nil, context: context)
             guard reply["ok"] as? Bool == true, let list = reply["processes"] else {
-                throw IDevice.ProbeError(reply["error"] as? String ?? "couldn't list the processes")
+                throw IDevice.ProbeError(reply["error"] as? String ?? String(localized: "couldn't list the processes", comment: "Tools > Processes: listing failed and the device gave no reason"))
             }
             let processes = try JSONDecoder().decode([DeviceProcess].self, from: JSONSerialization.data(withJSONObject: list))
             result.value = processes
@@ -236,7 +236,7 @@ extension ProbeModel {
             let reply = try IDevice.signalProcess(target: target, hostname: Self.hostname, file: file, pin: nil, context: context,
                                                   pid: UInt32(clamping: pid), signal: signal)
             guard reply["ok"] as? Bool == true else {
-                throw IDevice.ProbeError(reply["error"] as? String ?? "couldn't end the process")
+                throw IDevice.ProbeError(reply["error"] as? String ?? String(localized: "couldn't end the process", comment: "Tools > Processes: ending a process failed and the device gave no reason"))
             }
             return { attempt in attempt.detail = "signal \(signal)" }
         }
@@ -253,7 +253,7 @@ extension ProbeModel {
                 Task { @MainActor in onSet(latitude, longitude) }
             }
             guard reply["ok"] as? Bool == true else {
-                throw IDevice.ProbeError(reply["error"] as? String ?? "location simulation failed")
+                throw IDevice.ProbeError(reply["error"] as? String ?? String(localized: "location simulation failed", comment: "Tools > Location: simulating a location failed and the device gave no reason"))
             }
             ended.value = reply["ended"] as? String
             let detail = "\(reply["ended"] ?? "ended") after \(reply["seconds"] ?? 0) s, \(reply["moves"] ?? 0) moves"
@@ -271,7 +271,7 @@ extension ProbeModel {
             let reply = try IDevice.streamLog(target: target, hostname: Self.hostname, file: file, pin: nil, context: context,
                                               key: key, pid: Int64(pid ?? -1), minimumLevel: minimum.rawValue, onBatch: onBatch)
             guard reply["ok"] as? Bool == true else {
-                throw IDevice.ProbeError(reply["error"] as? String ?? "the log stream failed")
+                throw IDevice.ProbeError(reply["error"] as? String ?? String(localized: "the log stream failed", comment: "Tools > Console: the device log stream failed and the device gave no reason"))
             }
             ended.value = reply["ended"] as? String
             let detail = "\(reply["ended"] ?? "ended"), \(reply["lines"] ?? 0) lines"
@@ -286,7 +286,7 @@ extension ProbeModel {
         let outcome = await runToolSession(key, action: "activity", host: defaultTunnelHost, port: defaultTunnelPort) { target, file, context in
             let reply = try IDevice.streamActivity(target: target, hostname: Self.hostname, file: file, pin: nil, context: context,
                                                    key: key, onSample: onSample)
-            guard reply["ok"] as? Bool == true else { throw IDevice.ProbeError(reply["error"] as? String ?? "the activity monitor failed") }
+            guard reply["ok"] as? Bool == true else { throw IDevice.ProbeError(reply["error"] as? String ?? String(localized: "the activity monitor failed", comment: "Tools: the CPU and memory monitor failed and the device gave no reason")) }
             ended.value = reply["ended"] as? String
             return { attempt in attempt.detail = "activity monitor \(reply["ended"] ?? "ended")" }
         }
@@ -298,7 +298,7 @@ extension ProbeModel {
         let outcome = await runToolSession(key, action: "network-monitor", host: defaultTunnelHost, port: defaultTunnelPort) { target, file, context in
             let reply = try IDevice.streamNetwork(target: target, hostname: Self.hostname, file: file, pin: nil, context: context,
                                                   key: key, onEvent: onEvent)
-            guard reply["ok"] as? Bool == true else { throw IDevice.ProbeError(reply["error"] as? String ?? "the network monitor failed") }
+            guard reply["ok"] as? Bool == true else { throw IDevice.ProbeError(reply["error"] as? String ?? String(localized: "the network monitor failed", comment: "Tools: the network connection monitor failed and the device gave no reason")) }
             ended.value = reply["ended"] as? String
             return { attempt in attempt.detail = "network monitor \(reply["ended"] ?? "ended")" }
         }
@@ -313,7 +313,7 @@ extension ProbeModel {
                                                      key: key, condition: group, profile: profile) {
                 Task { @MainActor in onEnabled() }
             }
-            guard reply["ok"] as? Bool == true else { throw IDevice.ProbeError(reply["error"] as? String ?? "the device refused this condition") }
+            guard reply["ok"] as? Bool == true else { throw IDevice.ProbeError(reply["error"] as? String ?? String(localized: "the device refused this condition", comment: "Tools > Connection Conditions: the device would not simulate the chosen network condition")) }
             state.value = (reply["ended"] as? String, reply["cleared"] as? Bool)
             return { attempt in attempt.detail = "condition \(reply["ended"] ?? "ended")" }
         }
@@ -327,7 +327,7 @@ extension ProbeModel {
         let outcome = await run(action: "conditions", host: defaultTunnelHost, port: defaultTunnelPort, exclusive: false) { file, context in
             let reply = try IDevice.conditionProfiles(target: target, hostname: Self.hostname, file: file, pin: nil, context: context)
             guard reply["ok"] as? Bool == true, let values = reply["groups"] else {
-                throw IDevice.ProbeError(reply["error"] as? String ?? "couldn't read connection conditions")
+                throw IDevice.ProbeError(reply["error"] as? String ?? String(localized: "couldn't read connection conditions", comment: "Tools > Connection Conditions: listing the network conditions the device can simulate failed"))
             }
             result.value = try JSONDecoder().decode([DeviceConditionGroup].self, from: JSONSerialization.data(withJSONObject: values))
             return { attempt in attempt.detail = "\(result.value?.count ?? 0) condition groups" }
@@ -342,7 +342,7 @@ extension ProbeModel {
         let outcome = await run(action: "tool-readiness", host: defaultTunnelHost, port: defaultTunnelPort, exclusive: false) { file, context in
             let reply = try IDevice.toolServiceReadiness(target: target, hostname: Self.hostname, file: file, pin: nil, context: context)
             guard reply["ok"] as? Bool == true, let values = reply["services"] else {
-                throw IDevice.ProbeError(reply["error"] as? String ?? "couldn't read device services")
+                throw IDevice.ProbeError(reply["error"] as? String ?? String(localized: "couldn't read device services", comment: "Tools > Developer Services: listing failed and the device gave no reason"))
             }
             let services = try JSONDecoder().decode([DeviceToolService].self, from: JSONSerialization.data(withJSONObject: values))
             result.value = (services, reply["instruments"] as? Bool ?? false)
@@ -359,7 +359,7 @@ extension ProbeModel {
             let reply = try IDevice.browseContainer(target: target, hostname: Self.hostname, file: file, pin: nil, context: context,
                                                     bundleId: bundleId, path: path)
             guard reply["ok"] as? Bool == true, let values = reply["entries"] else {
-                throw IDevice.ProbeError(reply["error"] as? String ?? "couldn't browse this app's data")
+                throw IDevice.ProbeError(reply["error"] as? String ?? String(localized: "couldn't browse this app's data", comment: "Tools > App Data: listing an app's files failed and the device gave no reason"))
             }
             result.value = try JSONDecoder().decode([DeviceDataEntry].self, from: JSONSerialization.data(withJSONObject: values))
             return { attempt in attempt.detail = "\(result.value?.count ?? 0) data entries" }
@@ -373,7 +373,7 @@ extension ProbeModel {
         return await run(action: "app-data-export", host: defaultTunnelHost, port: defaultTunnelPort) { file, context in
             let reply = try IDevice.exportContainerFile(target: target, hostname: Self.hostname, file: file, pin: nil, context: context,
                                                         bundleId: bundleId, devicePath: path, destination: destination.path)
-            guard reply["ok"] as? Bool == true else { throw IDevice.ProbeError(reply["error"] as? String ?? "couldn't export this file") }
+            guard reply["ok"] as? Bool == true else { throw IDevice.ProbeError(reply["error"] as? String ?? String(localized: "couldn't export this file", comment: "Tools > App Data: exporting a file failed and the device gave no reason")) }
             return { attempt in attempt.detail = "exported \(reply["bytes"] ?? 0) bytes" }
         }
     }
@@ -385,7 +385,7 @@ extension ProbeModel {
         let outcome = await run(action: "app-data-backup", host: defaultTunnelHost, port: defaultTunnelPort) { file, context in
             let reply = try IDevice.exportContainerBackup(target: target, hostname: Self.hostname, file: file, pin: nil, context: context,
                                                           bundleId: bundleId, destination: destination.path)
-            guard reply["ok"] as? Bool == true else { throw IDevice.ProbeError(reply["error"] as? String ?? "couldn't back up this app") }
+            guard reply["ok"] as? Bool == true else { throw IDevice.ProbeError(reply["error"] as? String ?? String(localized: "couldn't back up this app", comment: "Tools > App Data: backing up an app's data failed and the device gave no reason")) }
             result.value = reply
             return { attempt in attempt.detail = "\(reply["files"] ?? 0) files · \(reply["bytes"] ?? 0) bytes" }
         }
@@ -399,7 +399,7 @@ extension ProbeModel {
         let outcome = await run(action: "app-data-restore", host: defaultTunnelHost, port: defaultTunnelPort) { file, context in
             let reply = try IDevice.restoreContainerBackup(target: target, hostname: Self.hostname, file: file, pin: nil, context: context,
                                                            bundleId: bundleId, archive: archive.path)
-            guard reply["ok"] as? Bool == true else { throw IDevice.ProbeError(reply["error"] as? String ?? "couldn't restore this app backup") }
+            guard reply["ok"] as? Bool == true else { throw IDevice.ProbeError(reply["error"] as? String ?? String(localized: "couldn't restore this app backup", comment: "Tools > App Data: restoring an app's data failed and the device gave no reason")) }
             result.value = reply
             return { attempt in attempt.detail = "restored \(reply["files"] ?? 0) files" }
         }
@@ -413,7 +413,7 @@ extension ProbeModel {
         let outcome = await run(action: "sysdiagnose", host: defaultTunnelHost, port: defaultTunnelPort) { file, context in
             let reply = try IDevice.captureSysdiagnose(target: target, hostname: Self.hostname, file: file,
                                                        pin: nil, context: context, destination: destination.path)
-            guard reply["ok"] as? Bool == true else { throw IDevice.ProbeError(reply["error"] as? String ?? "sysdiagnose capture failed") }
+            guard reply["ok"] as? Bool == true else { throw IDevice.ProbeError(reply["error"] as? String ?? String(localized: "sysdiagnose capture failed", comment: "Tools > Sysdiagnose: capturing failed and the device gave no reason. Keep \"sysdiagnose\" (Apple's tool name)")) }
             result.value = reply
             return { attempt in attempt.detail = "\(reply["bytes"] ?? 0) bytes" }
         }
@@ -555,7 +555,7 @@ final class DeviceToolsModel {
             activityStarting = false
             activityRunning = false
             if outcome != "ok" {
-                activityError = outcome == "lost" ? "The device ended its activity stream." : Self.message(outcome)
+                activityError = outcome == "lost" ? String(localized: "The device ended its activity stream.", comment: "Tools: the CPU and memory monitor stopped because the device ended it") : Self.message(outcome)
             }
         }
     }
@@ -590,7 +590,7 @@ final class DeviceToolsModel {
             networkStarting = false
             networkRunning = false
             if outcome != "ok" {
-                networkError = outcome == "lost" ? "The device ended its network stream." : Self.message(outcome)
+                networkError = outcome == "lost" ? String(localized: "The device ended its network stream.", comment: "Tools: the network connection monitor stopped because the device ended it") : Self.message(outcome)
             }
         }
     }
@@ -687,9 +687,12 @@ final class DeviceToolsModel {
             conditionRunning = false
             activeCondition = nil
             if ended == "lost" {
-                conditionError = "The device connection dropped. Apparition asked it to clear the condition; check the target app if the effect remains."
+                conditionError = String(localized: "The device connection dropped. Apparition asked it to clear the condition; check the target app if the effect remains.",
+                                        comment: "Tools > Connection Conditions: the simulated network condition's session ended because the connection dropped")
             } else if ended != "stopped" || !cleared {
-                conditionError = Self.message(ended == "stopped" ? "The device did not confirm that it cleared the condition." : ended)
+                conditionError = ended == "stopped"
+                    ? String(localized: "The device did not confirm that it cleared the condition.", comment: "Tools > Connection Conditions: a simulated network condition may still be active")
+                    : Self.message(ended)
             }
         }
     }
@@ -780,12 +783,15 @@ final class DeviceToolsModel {
         let (outcome, result) = await probe.exportContainerBackup(bundleId: bundleId, destination: destination)
         guard outcome == "ok", (result?["failed"] as? [String] ?? []).isEmpty else {
             try? FileManager.default.removeItem(at: destination)
-            dataError = Self.message(outcome == "ok" ? "Some app files could not be read; the backup is incomplete." : outcome)
+            dataError = outcome == "ok"
+                ? String(localized: "Some app files could not be read; the backup is incomplete.", comment: "Tools > App Data: backup failure")
+                : Self.message(outcome)
             return nil
         }
         let files = result?["files"] as? Int ?? 0
         let bytes = result?["bytes"] as? Int ?? 0
-        dataStatus = "Backed up \(files) files · \(ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file))"
+        let backedUp = String(localized: "Backed up \(files) files", comment: "Tools > App Data: after a backup; followed by the backup's size")
+        dataStatus = "\(backedUp) · \(ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file))"
         dataError = nil
         return destination
     }
@@ -801,7 +807,9 @@ final class DeviceToolsModel {
             let failed = result?["failed"] as? [String] ?? []
             let files = result?["files"] as? Int ?? 0
             await browseData(bundleId: bundleId, path: dataPath)
-            dataStatus = "Restored \(files) files" + (failed.isEmpty ? "" : " · \(failed.count) files failed")
+            let restored = String(localized: "Restored \(files) files", comment: "Tools > App Data: after restoring a backup")
+            let failedCount = String(localized: "\(failed.count) files failed", comment: "Tools > App Data: files a restore couldn't write, shown after \"Restored N files\"")
+            dataStatus = failed.isEmpty ? restored : "\(restored) · \(failedCount)"
             if !failed.isEmpty { dataError = failed.prefix(5).joined(separator: "\n") }
         } else {
             dataError = Self.message(outcome)
@@ -828,7 +836,8 @@ final class DeviceToolsModel {
             return nil
         }
         let bytes = result?["bytes"] as? Int ?? 0
-        sysdiagnoseStatus = "Captured \(ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file))"
+        sysdiagnoseStatus = String(localized: "Captured \(ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file))",
+                                   comment: "Tools > Sysdiagnose: done; the argument is the archive's size (\"120 MB\")")
         return destination
     }
 
@@ -882,7 +891,8 @@ final class DeviceToolsModel {
             }
             switch outcome {
             case "ok": location = .off
-            case "lost": location = .failed("The connection to this \(ThisDevice.noun) dropped, so it's back at its real location. Start it again to go on.")
+            case "lost": location = .failed(String(localized: "The connection to this \(ThisDevice.noun) dropped, so it's back at its real location. Start it again to go on.",
+                                                   comment: "Tools > Location: the simulated location ended; the argument is this device (iPhone, iPad, Apple TV, headset)"))
             default: location = .failed(Self.message(outcome))
             }
         }
@@ -970,9 +980,13 @@ final class DeviceToolsModel {
             switch outcome {
             case "ok": break
             case "lost":
-                consoleError = consoleProcess == nil
-                    ? "The \(ThisDevice.noun) ended the log stream."
-                    : "The log stream ended: \(consoleProcess?.title ?? "the process") may have quit."
+                if let process = consoleProcess {
+                    consoleError = String(localized: "The log stream ended: \(process.title) may have quit.",
+                                          comment: "Tools > Console: one process's log stopped; the argument is the app or process name")
+                } else {
+                    consoleError = String(localized: "The \(ThisDevice.noun) ended the log stream.",
+                                          comment: "Tools > Console: the whole device's log stopped; the argument is this device (iPhone, iPad, Apple TV, headset)")
+                }
             default: consoleError = Self.message(outcome)
             }
         }

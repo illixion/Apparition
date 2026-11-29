@@ -7,6 +7,16 @@ enum DeveloperSection: String, CaseIterable, Identifiable {
     case reports = "Reports"
     case service = "Service"
     var id: String { rawValue }
+
+    /// The segment's title as shown; `rawValue` stays English.
+    var localizedTitle: LocalizedStringResource {
+        switch self {
+        case .projects: LocalizedStringResource("Projects", comment: "Developer screen segment: the build service's projects")
+        case .activity: LocalizedStringResource("Activity", comment: "Developer screen segment: the build queue")
+        case .reports: LocalizedStringResource("Reports", comment: "Developer screen segment: crash logs and traces")
+        case .service: LocalizedStringResource("Service", comment: "Developer screen segment: the connection to the Mac's build service")
+        }
+    }
 }
 
 /// Where your own projects live: a Mac running Apparition Store builds them, installs them on your
@@ -43,7 +53,7 @@ struct DeveloperView: View {
                                   initialTab: route.tab)
             }
             .toolbar {
-                if service.connected { Button("Refresh", systemImage: "arrow.clockwise") { Task { await service.refresh() } } }
+                if service.connected { Button { Task { await service.refresh() } } label: { Label { Text("Reload", comment: "Button: reload this list") } icon: { Image(systemName: "arrow.clockwise") } } }
             }
         }
         .sheet(item: $resigning) { ResignSheet(service: service, target: $0) }
@@ -59,7 +69,7 @@ struct DeveloperView: View {
     private var connected: some View {
         VStack(spacing: 0) {
             Picker("Section", selection: $section) {
-                ForEach(DeveloperSection.allCases) { item in Text(title(item)).tag(item) }
+                ForEach(DeveloperSection.allCases) { item in title(item).tag(item) }
             }
             .pickerStyle(.segmented)
             .padding(.horizontal, 24)
@@ -74,15 +84,15 @@ struct DeveloperView: View {
         }
     }
 
-    private func title(_ item: DeveloperSection) -> String {
+    private func title(_ item: DeveloperSection) -> Text {
         switch item {
         case .activity:
             let running = (service.state?.builds ?? []).filter(\.active).count
-            return running > 0 ? "Activity · \(running)" : item.rawValue
+            return running > 0 ? Text("Activity · \(running)", comment: "Developer screen segment with how many builds are running") : Text(item.localizedTitle)
         case .reports:
             let total = service.crashLogs.count + service.traces.count
-            return total > 0 ? "Reports · \(total)" : item.rawValue
-        default: return item.rawValue
+            return total > 0 ? Text("Reports · \(total)", comment: "Developer screen segment with how many crash logs and traces there are") : Text(item.localizedTitle)
+        default: return Text(item.localizedTitle)
         }
     }
 
@@ -154,8 +164,12 @@ private struct SentBuildRow: View {
     private var detail: String {
         var parts: [String] = []
         if let version = build.app.version { parts.append(build.app.build.map { "\(version) (\($0))" } ?? version) }
-        if let computer = build.origin?.computer { parts.append("from \(computer)") }
-        if let device = build.origin?.device { parts.append("for \(device)") }
+        if let computer = build.origin?.computer {
+            parts.append(String(localized: "from \(computer)", comment: "A build sent from another computer: which computer, in a list joined by ·"))
+        }
+        if let device = build.origin?.device {
+            parts.append(String(localized: "for \(device)", comment: "A build sent from another computer: the device it was built for, in a list joined by ·"))
+        }
         return parts.joined(separator: " · ")
     }
 }
@@ -190,7 +204,7 @@ private struct ProjectRow: View {
                 }
             }
             if let job = service.jobs(for: project).first {
-                Text("\(job.kind) #\(job.id) · \(job.status)").font(.caption).foregroundStyle(job.active ? .orange : .secondary)
+                Text(verbatim: "\(job.kind) #\(job.id) · \(job.status)").font(.caption).foregroundStyle(job.active ? .orange : .secondary)
             }
         }
         .padding(.vertical, 6)
@@ -225,7 +239,7 @@ private struct DeveloperActivityView: View {
                 }
                 if jobs.isEmpty { Text("No builds yet. Start one from a project.").foregroundStyle(.secondary) }
             } header: {
-                Text("Recent")
+                Text("Recent", comment: "Developer screen, Activity: header of the recently finished builds")
             } footer: {
                 Text("Builds for one project run one at a time.")
             }
@@ -243,7 +257,7 @@ struct DeveloperJobRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
-                Text("\(job.kind) #\(job.id)").font(.headline)
+                Text(verbatim: "\(job.kind) #\(job.id)").font(.headline)
                 Text(job.status.capitalized).font(.caption.weight(.semibold))
                     .foregroundStyle(job.active ? .orange : job.status == "success" ? .green : job.status == "failed" ? .red : .secondary)
             }
@@ -298,8 +312,9 @@ struct DeveloperReportsList: View {
     private func reports(_ bundleId: String) -> some View {
         ForEach(service.crashLogs.filter { $0.bundleId == bundleId }) { crash in
             VStack(alignment: .leading, spacing: 6) {
-                Text(crash.exception ?? "Crash report")
-                Text("\(crash.device ?? "Device") · \(crash.build ?? "unknown build")").font(.caption).foregroundStyle(.secondary)
+                Text(crash.exception ?? String(localized: "Crash report", comment: "A crash log with no exception name"))
+                Text(verbatim: "\(crash.device ?? String(localized: "Device", comment: "A crash log's device, when it isn't known")) · \(crash.build ?? String(localized: "unknown build", comment: "A report's build, when it isn't known"))")
+                    .font(.caption).foregroundStyle(.secondary)
                 if crash.symbolicated != nil {
                     Button(service.reportDetailID == "crash:\(crash.id)" ? "Hide report" : "Read symbolicated report") {
                         Task { await service.readCrash(crash) }
@@ -309,7 +324,8 @@ struct DeveloperReportsList: View {
         }
         ForEach(service.traces.filter { $0.app.bundleId == bundleId }) { trace in
             VStack(alignment: .leading, spacing: 6) {
-                Text("Trace · \(trace.build?.buildId ?? trace.app.build ?? "unknown build")")
+                Text("Trace · \(trace.build?.buildId ?? trace.app.build ?? String(localized: "unknown build", comment: "A report's build, when it isn't known"))",
+                     comment: "A debug trace in the reports list, with its build")
                 ForEach(trace.files.filter { [".txt", ".log", ".json", ".md"].contains("." + URL(fileURLWithPath: $0.path).pathExtension.lowercased()) }) { file in
                     let reportID = "trace:\(trace.id):\(file.path)"
                     Button(service.reportDetailID == reportID ? "Hide \(file.path)" : "Read \(file.path)") {
@@ -345,7 +361,10 @@ private struct DeveloperServiceView: View {
             }
             Section {
                 ForEach(service.state?.devices?.list ?? []) { device in
-                    LabeledContent(device.name, value: [device.model, device.reachable ? "reachable" : "not reachable"].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
+                    LabeledContent(device.name, value: [device.model,
+                                                        device.reachable ? String(localized: "reachable", comment: "A device the Mac can install to is reachable now")
+                                                                         : String(localized: "not reachable", comment: "A device the Mac can install to isn't reachable now")]
+                        .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
                 }
                 if service.state?.devices?.list.isEmpty ?? true {
                     Text("No devices yet. Pair one with the Mac in Xcode.").foregroundStyle(.secondary)
@@ -369,7 +388,7 @@ private struct DeveloperConnectView: View {
         Form {
             StoreAbout(steps: true)
             Section("Connect") {
-                TextField("https://your-mac.example.com", text: $service.address)
+                TextField(text: $service.address) { Text(verbatim: "https://your-mac.example.com") }
                     .textContentType(.URL)
                     .autocorrectionDisabled()
                 SecureField("Service password", text: $password)
@@ -405,7 +424,7 @@ private struct StoreAbout: View {
                 Text("3. Start it, make it reachable over HTTPS (Tailscale Serve works), and connect below.")
             }
             #if os(tvOS)
-            Text("Apparition Store: github.com/illixion/Apparition/tree/main/store").foregroundStyle(.secondary)
+            Text(verbatim: "Apparition Store: github.com/illixion/Apparition/tree/main/store").foregroundStyle(.secondary)
             #else
             Link(destination: Self.repository) { Label("Apparition Store on GitHub", systemImage: "arrow.up.right.square") }
             #endif
@@ -420,28 +439,46 @@ extension BuildService.Project {
     /// ("· uncommitted: Sources/App.swift and 2 more").
     var gitLabel: String? {
         guard let commit = git?.commit, !commit.isEmpty else { return nil }
-        return "\(git?.branch ?? "")@\(commit)" + (git?.dirty == true ? " · \(uncommittedNote)" : "")
+        let label = "\(git?.branch ?? "")@\(commit)"
+        return git?.dirty == true ? "\(label) · \(uncommittedNote)" : label
     }
 
     private var uncommittedNote: String {
         let lines = git?.changes ?? []
-        guard let first = lines.first else { return "uncommitted changes" }
+        guard let first = lines.first else { return String(localized: "uncommitted changes", comment: "A project's checkout has uncommitted changes") }
         let file = first.count > 3 ? String(first.dropFirst(3)) : first
         let others = max(git?.changesTotal ?? lines.count, lines.count) - 1
-        return "uncommitted: \(file)" + (others > 0 ? " and \(others) more" : "")
+        return others > 0
+            ? String(localized: "uncommitted: \(file) and \(others) more", comment: "A project's checkout: the first uncommitted file and how many others")
+            : String(localized: "uncommitted: \(file)", comment: "A project's checkout: its one uncommitted file")
     }
 }
 
 extension BuildService {
     /// What the service installed for a target, in a few words.
     func installSummary(project: Project, target: Target) -> String {
-        guard let install = install(for: target) else { return "not installed from the Mac yet" }
-        var parts = ["installed \(install.commit ?? install.buildNo ?? install.buildId ?? "a build")"]
-        if install.via == "apparition" { parts.append("by Apparition on the device") }
-        if let resigned = install.resigned { parts.append("re-signed with \(resigned)") }
-        else if install.confirmed == false { parts.append("offered as a download") }
+        guard let install = install(for: target) else {
+            return String(localized: "not installed from the Mac yet", comment: "A project target's install summary")
+        }
+        // Fragments of one summary line, joined by " · ".
+        var parts: [String] = []
+        if let installed = install.commit ?? install.buildNo ?? install.buildId {
+            parts.append(String(localized: "installed \(installed)", comment: "Install summary fragment: the commit or build number installed"))
+        } else {
+            parts.append(String(localized: "installed a build", comment: "Install summary fragment, when the build isn't known"))
+        }
+        if install.via == "apparition" {
+            parts.append(String(localized: "by Apparition on the device", comment: "Install summary fragment: Apparition on the device did the install"))
+        }
+        if let resigned = install.resigned {
+            parts.append(String(localized: "re-signed with \(resigned)", comment: "Install summary fragment: the profile or identity it was re-signed with"))
+        } else if install.confirmed == false {
+            parts.append(String(localized: "offered as a download", comment: "Install summary fragment: the build was offered to the device to download"))
+        }
         if let head = project.git?.commit, let commit = install.commit, install.branch == project.git?.branch {
-            parts.append(commit == head ? "up to date" : "checkout at \(head)")
+            parts.append(commit == head
+                         ? String(localized: "up to date", comment: "Install summary fragment: the installed commit is the checkout's")
+                         : String(localized: "checkout at \(head)", comment: "Install summary fragment: the checkout's newer commit"))
         }
         if let at = install.at { parts.append(Date(timeIntervalSince1970: at / 1000).relativeToNow) }
         return parts.joined(separator: " · ")

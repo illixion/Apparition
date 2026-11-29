@@ -53,14 +53,16 @@ final class CompanionFinder {
             }
         }
         found = companions
-        lastError = companions.isEmpty ? "No companion found on this network (on Tailscale, type its address instead)." : nil
+        lastError = companions.isEmpty
+            ? String(localized: "No companion found on this network (on Tailscale, type its address instead).", comment: "Find Companion found no Apparition desktop app on the local network")
+            : nil
         return companions
     }
 
     /// Asks the companion at `relay` ("ip:port") what it offers.
     func check(relay: String) async -> Companion? {
         guard let colon = relay.lastIndex(of: ":"), let port = NWEndpoint.Port(String(relay[relay.index(after: colon)...])) else {
-            lastError = "expected ip:port, got \(relay)"
+            lastError = String(localized: "Type the companion's address as ip:port, not \(relay).", comment: "Error for a mistyped companion address; the argument is what was typed")
             return nil
         }
         let host = String(relay[..<colon]).trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
@@ -80,7 +82,7 @@ final class CompanionFinder {
             }
             return companion
         } catch {
-            lastError = "\(relay) didn't answer: \(error)"
+            lastError = String(localized: "\(relay) didn't answer: \(String(describing: error))", comment: "Error checking a companion; arguments: its address, the error")
             return nil
         }
     }

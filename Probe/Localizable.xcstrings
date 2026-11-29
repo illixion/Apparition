@@ -1,31 +1,25 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "" : {
-
-    },
     "%@" : {
 
     },
-    "%@  %@  get-task-allow=%@" : {
+    "%@\n\nEnding a system process can make this %@ misbehave until the system starts it again." : {
+      "comment" : "Ending a process: the first argument is the process's pid and path",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@  %2$@  get-task-allow=%3$@"
+            "value" : "%1$@\n\nEnding a system process can make this %2$@ misbehave until the system starts it again."
           }
         }
       }
     },
-    "%@  port %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@  port %2$@"
-          }
-        }
-      }
+    "%@\n\nEnding an app loses what it hasn't saved, as when it's closed from the app switcher." : {
+      "comment" : "Ending an app's process: the first argument is the process's pid and path"
+    },
+    "%@  (this device)" : {
+      "comment" : "Diagnostics: an advertised service on this device; the argument is its name"
     },
     "%@  →  %@" : {
       "localizations" : {
@@ -33,26 +27,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@  →  %2$@"
-          }
-        }
-      }
-    },
-    "%@ #%lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ #%2$lld"
-          }
-        }
-      }
-    },
-    "%@ #%lld · %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ #%2$lld · %3$@"
           }
         }
       }
@@ -67,26 +41,6 @@
         }
       }
     },
-    "%@ %@ · %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ %2$@ · %3$@"
-          }
-        }
-      }
-    },
-    "%@ %@:%lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ %2$@:%3$lld"
-          }
-        }
-      }
-    },
     "%@ (%lld)" : {
       "localizations" : {
         "en" : {
@@ -97,15 +51,25 @@
         }
       }
     },
-    "%@ :%lld" : {
+    "%@ Until then, apps can't be refreshed." : {
+      "comment" : "The argument is a sentence or two saying what's wrong with the Apple sign-in companion"
+    },
+    "%@ answered HTTP %lld." : {
+      "comment" : "Error loading an app source; the arguments are a host and an HTTP status code",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@ :%2$lld"
+            "value" : "%1$@ answered HTTP %2$lld."
           }
         }
       }
+    },
+    "%@ asks Apparition to be its debugger, which lets it run code it makes." : {
+      "comment" : "JIT request prompt; the argument is the app's bundle ID"
+    },
+    "%@ asks Apparition to be its debugger, which lets it run code it makes. Apparition didn't install it." : {
+      "comment" : "JIT request prompt; the argument is the app's bundle ID"
     },
     "%@ at %@" : {
       "localizations" : {
@@ -117,17 +81,178 @@
         }
       }
     },
+    "%@ couldn't be taken out of the library: %@" : {
+      "comment" : "Part of the message after removing an app; the arguments are the app's name and the reason",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ couldn't be taken out of the library: %2$@"
+          }
+        }
+      }
+    },
+    "%@ didn't answer at its home address or over Tailscale. Away from home, check that Tailscale is connected on this %@ and on %@, and that Apparition is running there, then try again." : {
+      "comment" : "JIT or install failure: the companion computer can't be reached. %1$@ and %3$@ are the computer's name, %2$@ is this device (iPhone, iPad, Apple TV, headset)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ didn't answer at its home address or over Tailscale. Away from home, check that Tailscale is connected on this %2$@ and on %3$@, and that Apparition is running there, then try again."
+          }
+        }
+      }
+    },
+    "%@ didn't answer: %@" : {
+      "comment" : "Error checking a companion; arguments: its address, the error",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ didn't answer: %2$@"
+          }
+        }
+      }
+    },
+    "%@ didn't say which apps they are. Delete one from the %@, then try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ didn't say which apps they are. Delete one from the %2$@, then try again."
+          }
+        }
+      }
+    },
+    "%@ has no app in it." : {
+      "comment" : "Error reading an app file someone opened; the argument is the file's name"
+    },
     "%@ has no targets yet." : {
 
     },
+    "%@ hasn't been installed on this device yet." : {
+      "comment" : "Error of the Launch with JIT shortcut; the argument is the app's name"
+    },
+    "%@ in your library uses it, and the next refresh registers it again. On a free account Apple may refuse this; an App ID frees its slot by itself 7 days after it was made." : {
+      "comment" : "Deleting an App ID; the argument is the library app that uses it"
+    },
+    "%@ installed on this %@." : {
+      "comment" : "Developer tab; arguments: the app's name, the device (iPhone, iPad, Apple TV, headset)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ installed on this %2$@."
+          }
+        }
+      }
+    },
+    "%@ is a package with no app Apparition can unpack" : {
+      "comment" : "Error reading an opened .deb file; the argument is the file's name; a reason follows"
+    },
+    "%@ is a web page, not an IPA: the link behind it needs a browser." : {
+      "comment" : "Error reading an opened file; the argument is the file's name"
+    },
     "%@ is already installed, signed by another team. Moving copies its files to the new copy through the tunnel, then removes the old one; nothing is removed unless every file arrived. Keychain items and data shared through app groups stay behind." : {
 
+    },
+    "%@ is an EU App Marketplace (AltStore PAL) listing, not an IPA, so it can't be sideloaded." : {
+      "comment" : "Library status when Install is tapped on an EU marketplace listing; the argument is the app's name"
+    },
+    "%@ is an EU App Marketplace (AltStore PAL) package manifest, not an IPA, so it can't be sideloaded." : {
+      "comment" : "Error reading an opened file; the argument is the file's name"
+    },
+    "%@ is an http:// source. Apparition takes sources only over https://." : {
+      "comment" : "Error adding an app source; the argument is the source's host"
+    },
+    "%@ is certified by Kazakhstan's national certificate authority (%@), which can read and change what comes through it, so Apparition won't use it, even though this device trusts it. Use another network (or a VPN), or turn that certificate off in Settings > General > About > Certificate Trust Settings." : {
+      "comment" : "Download refused; arguments: the server's host name, the certificate authority's name. Settings path as in Apple's Settings app",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is certified by Kazakhstan's national certificate authority (%2$@), which can read and change what comes through it, so Apparition won't use it, even though this device trusts it. Use another network (or a VPN), or turn that certificate off in Settings > General > About > Certificate Trust Settings."
+          }
+        }
+      }
+    },
+    "%@ is certified by Russia's national certificate authority (%@), which can read and change what comes through it, so Apparition won't use it, even though this device trusts it. Use another network (or a VPN), or turn that certificate off in Settings > General > About > Certificate Trust Settings." : {
+      "comment" : "Download refused; arguments: the server's host name, the certificate authority's name. Settings path as in Apple's Settings app",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is certified by Russia's national certificate authority (%2$@), which can read and change what comes through it, so Apparition won't use it, even though this device trusts it. Use another network (or a VPN), or turn that certificate off in Settings > General > About > Certificate Trust Settings."
+          }
+        }
+      }
+    },
+    "%@ is certified by a certificate authority in Kazakhstan, which never certifies it and can read and change what comes through it, so Apparition won't use it, even though this device trusts it. Use another network (or a VPN), or turn that certificate off in Settings > General > About > Certificate Trust Settings." : {
+      "comment" : "Download refused; the argument is the server's host name (Apple or GitHub). Settings path as in Apple's Settings app"
+    },
+    "%@ is certified by a certificate authority in Russia, which never certifies it and can read and change what comes through it, so Apparition won't use it, even though this device trusts it. Use another network (or a VPN), or turn that certificate off in Settings > General > About > Certificate Trust Settings." : {
+      "comment" : "Download refused; the argument is the server's host name (Apple or GitHub). Settings path as in Apple's Settings app"
     },
     "%@ is connecting…" : {
 
     },
     "%@ is no longer configured on the Mac." : {
 
+    },
+    "%@ is not paired with the Mac." : {
+      "comment" : "Why the Mac can't install a project's build through the Xcode tunnel; the argument is the device's name"
+    },
+    "%@ is not this device, so only its own Apparition can install there." : {
+      "comment" : "Why a project's build can't install through Apparition here; the argument is the target device's name"
+    },
+    "%@ is still on the Apple Watch: %@" : {
+      "comment" : "Part of the message after removing an app; the arguments are the app's name and the reason",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is still on the Apple Watch: %2$@"
+          }
+        }
+      }
+    },
+    "%@ is still on this %@: %@" : {
+      "comment" : "Part of the message after removing an app; the arguments are the app's name, the device (iPhone, iPad, Apple TV or headset) and the reason",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is still on this %2$@: %3$@"
+          }
+        }
+      }
+    },
+    "%@ isn't a source address." : {
+      "comment" : "Error adding an app source; the argument is what was entered"
+    },
+    "%@ isn't an IPA or a .deb package." : {
+      "comment" : "Error reading an opened file; the argument is the file's name"
+    },
+    "%@ isn't offered: %@." : {
+      "comment" : "Signer choice footer: a signer (Apple ID or certificate name) and why it can't sign this app",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ isn't offered: %2$@."
+          }
+        }
+      }
+    },
+    "%@ isn't on this %@ any more. Refresh installs it again; remove it to stop keeping it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ isn't on this %2$@ any more. Refresh installs it again; remove it to stop keeping it."
+          }
+        }
+      }
     },
     "%@ lets only 3 apps signed by free Apple IDs be installed at once, and Apparition counts as one. Remove one to install %@." : {
       "localizations" : {
@@ -139,8 +264,32 @@
         }
       }
     },
+    "%@ no longer lists %@. Reload the source and try again." : {
+      "comment" : "Library status when the app to install is gone from its source; the arguments are the source's address and the app's ID",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ no longer lists %2$@. Reload the source and try again."
+          }
+        }
+      }
+    },
+    "%@ now signs with this %@'s certificate." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ now signs with this %2$@'s certificate."
+          }
+        }
+      }
+    },
     "%@ runs one" : {
-
+      "comment" : "Apple Sign-In Companion list: this computer (its name) runs an anisette server"
+    },
+    "%@ took too long to answer. Try again on a better connection." : {
+      "comment" : "Developer Disk Image download failure; the argument is the host, GitHub (raw.githubusercontent.com)"
     },
     "%@ wants to debug Apparition." : {
 
@@ -155,22 +304,24 @@
         }
       }
     },
+    "%@ · %@ · not debuggable" : {
+      "comment" : "A provisioning profile on the Mac; arguments: its name, its App ID. Not debuggable: apps signed with it can't use JIT",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@ · not debuggable"
+          }
+        }
+      }
+    },
     "%@ · interface %u" : {
+      "comment" : "Network monitor: the network interface's name (en0) and index number",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ · interface %2$u"
-          }
-        }
-      }
-    },
-    "%@ · pid %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ · pid %2$lld"
           }
         }
       }
@@ -185,35 +336,110 @@
         }
       }
     },
-    "%@%@" : {
+    "%@'s data didn't move: %@. The old copy (%@) is still installed." : {
+      "comment" : "Note after installing an app over a copy signed by another team; the arguments are the app's name, the reason and the old copy's bundle ID",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@%2$@"
+            "value" : "%1$@'s data didn't move: %2$@. The old copy (%3$@) is still installed."
           }
         }
       }
     },
-    "%@: %@" : {
+    "%@'s data stayed in the old copy (%@): it isn't development-signed, so its data can't be read." : {
+      "comment" : "Note after installing an app over a copy signed by another team; the arguments are the app's name and the old copy's bundle ID",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@: %2$@"
+            "value" : "%1$@'s data stayed in the old copy (%2$@): it isn't development-signed, so its data can't be read."
           }
         }
       }
     },
-    "%@:%lld  %@  %lld ms" : {
+    "%@'s download is a package with no app Apparition can unpack" : {
+      "comment" : "Install error for a .deb download; the argument is the app's name; a reason follows"
+    },
+    "%@'s download is a web page, not an IPA: the link behind it needs a browser." : {
+      "comment" : "Install error; the argument is the app's name"
+    },
+    "%@'s download is an EU App Marketplace (AltStore PAL) package manifest, not an IPA, so it can't be sideloaded." : {
+      "comment" : "Install error; the argument is the app's name"
+    },
+    "%@'s download is gone (HTTP %lld): the source still lists a file its developer removed. Try another source for it." : {
+      "comment" : "Install error; the arguments are the app's name and an HTTP status code",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$@:%2$lld  %3$@  %4$lld ms"
+            "value" : "%1$@'s download is gone (HTTP %2$lld): the source still lists a file its developer removed. Try another source for it."
           }
         }
       }
+    },
+    "%@'s download isn't an IPA or a .deb package." : {
+      "comment" : "Install error; the argument is the app's name"
+    },
+    "%@'s download isn't over https://, so anyone on the way could change it. Apparition doesn't take it." : {
+      "comment" : "Install error; the argument is the app's name"
+    },
+    "%@'s signature expired on %@. Refresh it first." : {
+      "comment" : "Error of the Launch with JIT shortcut; the arguments are the app's name and a short date like Oct 18",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@'s signature expired on %2$@. Refresh it first."
+          }
+        }
+      }
+    },
+    "%@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "%@, expiring %@" : {
+      "comment" : "Item in the Refresh Apps shortcut's list of refreshed apps; the arguments are the app's name and a short date like Oct 18",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, expiring %2$@"
+          }
+        }
+      }
+    },
+    "%@, listed %@." : {
+      "comment" : "Under the process list: how many processes (e.g. '120 processes') and the time they were listed",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, listed %2$@."
+          }
+        }
+      }
+    },
+    "%@. JIT needs Apple's Developer Disk Image, which normally comes from Xcode on your Mac: reinstall Apparition from a Mac that has Xcode (open Xcode once first). Without Xcode, Apparition can download the same image (%@) from %@ if you allow it, in Settings › Developer Disk Image. Apple's servers still personalize it for this device." : {
+      "comment" : "JIT failure. %1$@ is \"Developer Disk Image needed\" (keep it first), %2$@ the download size (\"about 18 MB\"), %3$@ the download's host, GitHub (raw.githubusercontent.com)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@. JIT needs Apple's Developer Disk Image, which normally comes from Xcode on your Mac: reinstall Apparition from a Mac that has Xcode (open Xcode once first). Without Xcode, Apparition can download the same image (%2$@) from %3$@ if you allow it, in Settings › Developer Disk Image. Apple's servers still personalize it for this device."
+          }
+        }
+      }
+    },
+    "%@. Still waiting, so you can try again." : {
+      "comment" : "Get Signing: the argument is why the last attempt failed"
     },
     "%@[%lld]" : {
       "localizations" : {
@@ -229,24 +455,115 @@
 
     },
     "%lld RSD services" : {
-
-    },
-    "%lld crash%@, %lld trace%@" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld crash%2$@, %3$lld trace%4$@"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld RSD service"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld RSD services"
+                }
+              }
+            }
           }
         }
       }
     },
-    "%lld new App ID%@%@" : {
+    "%lld crashes" : {
+      "comment" : "Button on a project app's card: how many crash logs the Mac has for it",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld new App ID%2$@%3$@"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld crash"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld crashes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld files didn't copy." : {
+      "comment" : "Note after moving an app's data to its new copy; the argument is a number of files",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file didn't copy."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files didn't copy."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld files failed" : {
+      "comment" : "Tools > App Data: files a restore couldn't write, shown after \"Restored N files\"",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file failed"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files failed"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld new App IDs" : {
+      "comment" : "Install review: App IDs this install registers",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new App ID"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new App IDs"
+                }
+              }
+            }
           }
         }
       }
@@ -282,14 +599,92 @@
       }
     },
     "%lld of 2 used on a free account" : {
-
-    },
-    "%lld processes, listed %@." : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld processes, listed %2$@."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld of 2 used on a free account"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld of 2 used on a free account"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld processes" : {
+      "comment" : "How many processes the device listed",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld process"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld processes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld traces" : {
+      "comment" : "Button on a project app's card: how many debug traces the Mac has for it",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld trace"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld traces"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld updates available" : {
+      "comment" : "Notification title; the argument is the number of updates (always more than one)",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld update available"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld updates available"
+                }
+              }
+            }
           }
         }
       }
@@ -313,7 +708,7 @@
 
     },
     "192.168.1.20:49160 or 100.x.y.z:49160" : {
-
+      "comment" : "Placeholder for a companion's address and port; keep the addresses as they are"
     },
     "2. Give Apparition the pairing: installing Apparition from the computer does it, or run apparition pairing hand-off for the copy already here." : {
 
@@ -348,6 +743,15 @@
     "3. Then open a tunnel against the paired service (usually port 49152)." : {
 
     },
+    "<your Apple ID>" : {
+      "comment" : "Placeholder for the person's Apple ID email in a terminal command"
+    },
+    "A JIT script for %@ asks to be its debugger. The script can read and change everything in the app, so allow it only if you added it yourself, as in LiveContainer." : {
+      "comment" : "JIT request prompt; the argument is the app's bundle ID"
+    },
+    "A JIT script for %@ asks to be its debugger. The script can read and change everything in the app, so allow it only if you added it yourself, as in LiveContainer. Apparition didn't install it." : {
+      "comment" : "JIT request prompt; the argument is the app's bundle ID"
+    },
     "A certificate and its profile can arrive in either order, one share at a time. Anything imported stays until you remove it here or in Settings > Signing." : {
 
     },
@@ -355,6 +759,7 @@
 
     },
     "A free Apple ID holds only two certificates, and making a third means revoking one, which stops the apps it signed. If Apparition on another device or computer already signs with %@, get its key and this %@ signs with the same certificate." : {
+      "comment" : "The first argument is an Apple ID email, the second iPhone, iPad, Apple TV or headset",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -363,6 +768,9 @@
           }
         }
       }
+    },
+    "A free Apple ID holds only two certificates, and making a third means revoking one, which stops the apps it signed. If Apparition on another device or computer already signs with your Apple ID, get its key and this %@ signs with the same certificate." : {
+
     },
     "A large app or a .deb package takes a moment: Apparition keeps a copy and unpacks the app from a package." : {
 
@@ -394,14 +802,43 @@
     "Active: %@" : {
 
     },
+    "Activity" : {
+      "comment" : "Developer screen segment: the build queue"
+    },
     "Activity Monitor" : {
 
+    },
+    "Activity · %lld" : {
+      "comment" : "Developer screen segment with how many builds are running",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Activity · %lld"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Activity · %lld"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Ad Hoc" : {
+      "comment" : "Badge: an ad hoc provisioning profile"
     },
     "Add" : {
 
     },
     "Add Source" : {
-
+      "comment" : "Title of the sheet that adds an app source"
     },
     "Add a source" : {
 
@@ -410,16 +847,38 @@
 
     },
     "Address" : {
-
+      "comment" : "Debugging from a Computer: the URL a computer connects to with the password"
     },
     "Address it shows (192.168.1.20:52144)" : {
-
+      "comment" : "Placeholder: the address the receiving device shows; keep the example address"
     },
     "Advanced" : {
 
     },
-    "Advertised Services · %lld" : {
+    "Advanced: enter an address" : {
 
+    },
+    "Advertised Services · %lld" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Advertised Services · %lld"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Advertised Services · %lld"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Advertised services" : {
 
@@ -430,8 +889,11 @@
     "All Apps" : {
 
     },
-    "Allow" : {
+    "All set. Apps you install are signed for this %@ and can be refreshed from the Library." : {
 
+    },
+    "Allow" : {
+      "comment" : "Button: let the computer pair for debugging"
     },
     "Allow debugging for how long?" : {
 
@@ -451,8 +913,17 @@
     "An AltStore or SideStore source URL, or github: followed by a repository for apps published only as GitHub release assets." : {
 
     },
+    "An App Store profile can't install apps on a device. Use a development or ad hoc one." : {
+
+    },
     "An Apple Development or Distribution certificate exported with its private key. Its password opens the file once and isn't kept. The key stays in Apparition's storage on this %@, and importing or signing with it never contacts Apple." : {
 
+    },
+    "An extension ID doesn't belong to this app." : {
+      "comment" : "Install error after the install review"
+    },
+    "An extension ID is assigned to another app." : {
+      "comment" : "Install error after the install review"
     },
     "An hour ends by the clock, even if Apparition is closed. Until you turn it off, it starts again every time Apparition opens." : {
 
@@ -473,14 +944,23 @@
         }
       }
     },
-    "App" : {
+    "Anyone with this file and its password can sign apps as your Apple ID. Delete the file once the other app has it. If it ends up anywhere it shouldn't, revoke the certificate in Certificates & App IDs." : {
 
     },
+    "App" : {
+      "comment" : "Shortcuts parameter title: the installed app to launch with JIT"
+    },
     "App Data" : {
-
+      "comment" : "Title of the screen that browses an app's data container"
     },
     "App Extensions" : {
 
+    },
+    "App File" : {
+      "comment" : "Title of the sheet while an opened .ipa or .deb file is read"
+    },
+    "App ID %@" : {
+      "comment" : "A provisioning profile's App ID pattern, as in a profile's description; the argument is like com.example.*"
     },
     "App IDs" : {
 
@@ -488,16 +968,22 @@
     "App Identity" : {
 
     },
+    "App Store" : {
+      "comment" : "Badge: an App Store provisioning profile"
+    },
     "App data" : {
 
     },
     "Apparition" : {
 
     },
-    "Apparition Store on GitHub" : {
-
+    "Apparition %@ is available." : {
+      "comment" : "Update check result in Shortcuts; the argument is a version number"
     },
-    "Apparition Store: github.com/illixion/Apparition/tree/main/store" : {
+    "Apparition (applies when it closes)" : {
+      "comment" : "Item in the Refresh Apps shortcut's list of refreshed apps"
+    },
+    "Apparition Store on GitHub" : {
 
     },
     "Apparition applies only profiles the device reports. The condition is cleared when you stop it or when the tunnel ends." : {
@@ -513,7 +999,47 @@
         }
       }
     },
+    "Apparition asks what signs an app when you install it, if there is more than one way. Switching an installed app changes its bundle ID (the Apple ID adds your team ID to it), so it comes back as a new copy; with the switch on, Apparition copies the old copy's data to it and removes the old copy once everything arrived. Keychain items and app group data can't move, and neither can the data of an app that isn't development-signed." : {
+
+    },
+    "Apparition can't reach the anisette server at %@, which Apple's sign-in needs. Check its address in Connection settings, and that the server is running." : {
+      "comment" : "Sign-in error; the argument is host:port. Keep the word 'anisette': Apparition looks for it in saved errors"
+    },
+    "Apparition can't reach the companion %@. Check that Apparition is open on that computer and that this %@ can reach it: on the same network, or both on Tailscale." : {
+      "comment" : "The first argument is the companion computer's name, the second iPhone, iPad, Apple TV or headset",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apparition can't reach the companion %1$@. Check that Apparition is open on that computer and that this %2$@ can reach it: on the same network, or both on Tailscale."
+          }
+        }
+      }
+    },
+    "Apparition can't reach the companion at %@. Check that Apparition is open on that computer and that this %@ can reach it: on the same network, or both on Tailscale." : {
+      "comment" : "The first argument is the companion's address (host:port), the second iPhone, iPad, Apple TV or headset",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apparition can't reach the companion at %1$@. Check that Apparition is open on that computer and that this %2$@ can reach it: on the same network, or both on Tailscale."
+          }
+        }
+      }
+    },
+    "Apparition can't reach this %@ through LocalDevVPN. Open LocalDevVPN and check it's connected: only one VPN runs at a time, so turning on another (Tailscale, say) turns it off." : {
+
+    },
+    "Apparition can't replace itself with another app." : {
+      "comment" : "Error on an app's card"
+    },
+    "Apparition couldn't access the selected backup file." : {
+
+    },
     "Apparition deletes the app and its data from this %@ (and its watch app from the Apple Watch), stops refreshing it and deletes its kept copy. If the device can't be reached, the app still leaves this list." : {
+
+    },
+    "Apparition doesn't know how to reach this %@ yet. Choose Companion or Local VPN in Setup." : {
 
     },
     "Apparition downloads the official release, checks its signature, signs it with %@ and hands it to %@, keeping its data. It installs when you close Apparition, like an App Store update." : {
@@ -538,6 +1064,36 @@
     "Apparition installs it on this %@ and keeps it refreshed like the apps from your sources. Only install apps you trust." : {
 
     },
+    "Apparition is %@'s debugger" : {
+      "comment" : "Notification title while a JIT session runs; the argument is the app's name"
+    },
+    "Apparition is busy (a refresh, an install or another JIT session). Try again when it's done." : {
+      "comment" : "Error of the Launch with JIT shortcut"
+    },
+    "Apparition is busy with another install or refresh." : {
+      "comment" : "Library status when an install or refresh is asked for while another runs"
+    },
+    "Apparition is busy with another install." : {
+      "comment" : "Error installing a project's build while another install runs"
+    },
+    "Apparition is busy with another install. Open the file again when it finishes." : {
+      "comment" : "Error when an app file is opened during an install"
+    },
+    "Apparition is busy with another tunnel session (a JIT launch?) or a sign-in." : {
+      "comment" : "Error of the Refresh Apps shortcut"
+    },
+    "Apparition is busy. Try again in a moment." : {
+      "comment" : "Error removing an app while an install or refresh runs"
+    },
+    "Apparition is re-signed. Close it to apply the refresh." : {
+      "comment" : "Library status: the refresh is signed and waits for Apparition to close"
+    },
+    "Apparition is still busy installing or refreshing. Try again later." : {
+      "comment" : "Error of the Refresh Apps shortcut"
+    },
+    "Apparition is up to date." : {
+
+    },
     "Apparition isn't paired with this %@, so it can't reach it to install apps or enable JIT. %@" : {
       "localizations" : {
         "en" : {
@@ -551,7 +1107,11 @@
     "Apparition keeps a copy of the pairing in this %@'s Keychain, so reinstalling Apparition doesn't lose it." : {
 
     },
+    "Apparition on another device already has this Apple ID's certificate. Get its key from there (Settings > Get Signing from Another Device), or make a new certificate here." : {
+      "comment" : "Error when signing stopped rather than make a second certificate for the Apple ID"
+    },
     "Apparition on another device or computer already signs with %@. Get its key so this %@ signs with the same certificate, then %@ installs. A free Apple ID holds only two certificates, and making one past that means revoking one, which stops the apps it signed." : {
+      "comment" : "Arguments: the Apple ID email, this device's kind (iPhone, iPad, Apple TV, headset), the app's name",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -560,6 +1120,29 @@
           }
         }
       }
+    },
+    "Apparition on another device or computer already signs with this Apple ID. Get its key so this %@ signs with the same certificate, then %@ installs. A free Apple ID holds only two certificates, and making one past that means revoking one, which stops the apps it signed." : {
+      "comment" : "Arguments: this device's kind (iPhone, iPad, Apple TV, headset), the app's name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apparition on another device or computer already signs with this Apple ID. Get its key so this %1$@ signs with the same certificate, then %2$@ installs. A free Apple ID holds only two certificates, and making one past that means revoking one, which stops the apps it signed."
+          }
+        }
+      }
+    },
+    "Apparition on another device or computer has a certificate here. Get its key and this %@ signs with it too, with no new certificate and nothing revoked." : {
+
+    },
+    "Apparition on that computer" : {
+      "comment" : "Names the desktop app inside RAVECompanion's pairing errors: \"Check that <this> is running…\""
+    },
+    "Apparition on the device" : {
+      "comment" : "Who installed a project's app"
+    },
+    "Apparition on your Mac or PC connects back to this %@ for you, over your local network or Tailscale. Leaves the VPN slot free." : {
+
     },
     "Apparition picks, for each app and extension, a profile for your certificate that lists this %@: one made for the app's own ID first, then the closest wildcard. An explicit App ID renames the app to it; a wildcard (*) keeps the app's own ID. Development profiles allow Launch with JIT; ad hoc and enterprise ones don't." : {
 
@@ -587,6 +1170,23 @@
     "Apparition stops refreshing it and deletes its kept copy." : {
 
     },
+    "Apparition was busy, so nothing was refreshed." : {
+      "comment" : "Result of the Refresh Apps shortcut"
+    },
+    "Apparition was installed by team %@, but the Apple ID signs for team %@, so it would install as a second copy. Sign in with the Apple ID that installed it, or import the certificate that signed it." : {
+      "comment" : "Error on Apparition's card; the arguments are team IDs",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apparition was installed by team %1$@, but the Apple ID signs for team %2$@, so it would install as a second copy. Sign in with the Apple ID that installed it, or import the certificate that signed it."
+          }
+        }
+      }
+    },
+    "Apparition's bundle ID (%@) doesn't end in its team ID, so the Apple ID would rename it. Import the certificate that signed it." : {
+      "comment" : "Error on Apparition's card; the argument is a bundle ID"
+    },
     "Apple ID" : {
 
     },
@@ -597,6 +1197,9 @@
 
     },
     "Apple ID (spike 2)" : {
+
+    },
+    "Apple IDs protected with security keys can't sign in here: Apple then asks for the key, which Apparition can't answer on the %@. Use an Apple ID without security keys (a free one works)." : {
 
     },
     "Apple Needs a Code" : {
@@ -611,16 +1214,25 @@
     "Apple asked for a two-factor code when Apparition last signed in on its own. Sign in to enter one and see the certificates and App IDs your Apple ID uses." : {
 
     },
+    "Apple asked for a two-factor code, which nobody was here to enter. Sign in again to continue; refreshes wait until then." : {
+      "comment" : "Sign-in error: an automatic sign-in reached the two-factor step with nobody at the app"
+    },
     "Apple wants to confirm it's you before Apparition lists the certificates." : {
 
     },
-    "Apple wants to confirm it's you before Apparition signs in%@." : {
+    "Apple wants to confirm it's you before Apparition signs in as %@." : {
+      "comment" : "The argument is the Apple ID email"
+    },
+    "Apple wants to confirm it's you before Apparition signs in." : {
 
     },
     "Apply condition?" : {
-
+      "comment" : "Title asking to apply a simulated network or thermal condition"
     },
     "Apply on Device" : {
+
+    },
+    "Apply the network and thermal profiles available on this OS build." : {
 
     },
     "Applying condition…" : {
@@ -630,7 +1242,7 @@
 
     },
     "Apps" : {
-
+      "comment" : "Shortcuts action category: actions about installed apps"
     },
     "Apps are signed with your own Apple ID, as Xcode would. Your password goes straight to Apple. A free Apple ID works; its apps need refreshing every 7 days." : {
 
@@ -638,11 +1250,76 @@
     "Apps built on another computer and sent to the Mac with apparition deploy. Install signs them here, with this %@'s own signing." : {
 
     },
+    "Apps on this %@ that belong to a project on your Mac's Apparition Store. Install builds and updates here, from the project's page, or link an app that isn't recognised." : {
+
+    },
+    "Apps outside Apparition and Apparition Store projects. Apparition can launch debuggable apps with JIT." : {
+
+    },
+    "Apps signed with %@ now use the same certificate as %@." : {
+      "comment" : "After importing another device's certificate key; arguments: Apple ID, the other device (\"Apparition on <name>\")",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apps signed with %1$@ now use the same certificate as %2$@."
+          }
+        }
+      }
+    },
+    "Apps signed with %@ now use the same certificate as %@. If this %@ had a certificate of its own, it stays on the account until you revoke it in Certificates & App IDs." : {
+      "comment" : "After importing another device's certificate key; arguments: Apple ID, the other device (\"Apparition on <name>\"), this device (iPhone, iPad, Apple TV, headset). Certificates & App IDs is a screen",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apps signed with %1$@ now use the same certificate as %2$@. If this %3$@ had a certificate of its own, it stays on the account until you revoke it in Certificates & App IDs."
+          }
+        }
+      }
+    },
+    "Apps signed with %@ on this %@ now use the same certificate as %@." : {
+      "comment" : "Arguments: the Apple ID email, this device's kind (iPhone, iPad, Apple TV, headset), the other device's name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apps signed with %1$@ on this %2$@ now use the same certificate as %3$@."
+          }
+        }
+      }
+    },
+    "Apps signed with that Apple ID on this %@ now use the same certificate as %@." : {
+      "comment" : "Arguments: this device's kind (iPhone, iPad, Apple TV, headset), the other device's name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apps signed with that Apple ID on this %1$@ now use the same certificate as %2$@."
+          }
+        }
+      }
+    },
+    "Apps signed with this certificate stop opening until they're signed again. Apparition makes a new certificate at the next install or refresh, and refreshing re-signs your library apps with it. It wasn't made by Apparition, so the tool that made it (%@) will need to make a new one too." : {
+      "comment" : "Revoking a certificate another tool made; the argument is the computer or tool it was made on"
+    },
+    "Apps signed with this certificate stop opening until they're signed again. Apparition makes a new certificate at the next install or refresh, and refreshing re-signs your library apps with it. It wasn't made by Apparition, so the tool that made it (Xcode or another sideloader) will need to make a new one too." : {
+
+    },
+    "Apps signed with this certificate stop opening until they're signed again. Apparition makes a new certificate at the next install or refresh, and refreshing re-signs your library apps with it. It's the one this %@ signs with, so your library apps stop opening until you refresh them, and so do those of any device or computer you shared it with." : {
+
+    },
+    "Apps signed with this certificate stop opening until they're signed again. Apparition makes a new certificate at the next install or refresh, and refreshing re-signs your library apps with it. This %@ doesn't sign with it: Apparition on another device or computer probably does, and its apps stop opening too. Rather than revoke it, get its key from that device (Get Signing from Another Device), and both sign with it." : {
+
+    },
     "Apps you installed from it stay in your library and keep being refreshed." : {
 
     },
     "Are you sure? Remove" : {
 
+    },
+    "Asking %@ about its Apple Watch…" : {
+      "comment" : "Library status before signing an app with a watch app; the argument is the iPhone's name"
     },
     "Asking %@ to pair…" : {
 
@@ -654,7 +1331,7 @@
 
     },
     "At %@" : {
-
+      "comment" : "The simulated location in the activity bar: the place's name"
     },
     "Attempts" : {
 
@@ -665,8 +1342,34 @@
     "Availability" : {
 
     },
+    "Backed up %lld files" : {
+      "comment" : "Tools > App Data: after a backup; followed by the backup's size",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Backed up %lld file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Backed up %lld files"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Backup" : {
 
+    },
+    "Behind checkout" : {
+      "comment" : "Project target badge: the checkout has a newer commit than installed"
     },
     "Both screens then show a six-digit code. Check that they match on each: the key goes only to a device whose person confirms, and is used here only once you do." : {
 
@@ -675,25 +1378,55 @@
 
     },
     "Browse" : {
-
+      "comment" : "Diagnostics toolbar: browse the local network for the device's services\nScreen title of the Browse tab: apps from sources\nTab title: apps from sources to install"
     },
     "Browse Sources" : {
 
     },
+    "Browse development-readable data, export files, or move a backup." : {
+
+    },
+    "Build #%@ failed." : {
+      "comment" : "Developer tab; the argument is the build's number"
+    },
+    "Build #%@ was cancelled." : {
+      "comment" : "Developer tab; the argument is the build's number"
+    },
+    "Build & Install on %@ via Xcode tunnel" : {
+
+    },
+    "Build & Install on this %@" : {
+
+    },
+    "Build & install" : {
+      "comment" : "Kind of a build service job, shown before its number (\"<kind> #12\") on the Developer tab"
+    },
+    "Build & install from the Mac" : {
+      "comment" : "Kind of a build service job, shown before its number (\"<kind> #12\") on the Developer tab"
+    },
     "Build branch" : {
 
     },
+    "Build for re-sign" : {
+      "comment" : "Kind of a build service job, shown before its number (\"<kind> #12\") on the Developer tab"
+    },
+    "Build for the device" : {
+      "comment" : "Kind of a build service job, shown before its number (\"<kind> #12\") on the Developer tab"
+    },
     "Build only" : {
-
+      "comment" : "Kind of a build service job, shown before its number (\"<kind> #12\") on the Developer tab"
     },
     "Build options" : {
 
     },
+    "Build queued." : {
+      "comment" : "Build service status"
+    },
     "Build without installing" : {
 
     },
-    "Building #%lld…" : {
-
+    "Building #%@…" : {
+      "comment" : "Progress while the Mac builds; the argument is the build number"
     },
     "Building your own apps on a Mac? Connect to its Apparition Store to see them here with their updates and reports." : {
 
@@ -701,31 +1434,83 @@
     "Building…" : {
 
     },
+    "Builds" : {
+      "comment" : "Project page segment: build options, recent and kept builds"
+    },
     "Builds for one project run one at a time." : {
 
+    },
+    "Builds · %lld" : {
+      "comment" : "Project page segment with how many builds are running",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Builds · %lld"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Builds · %lld"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Built on the Mac for %@ · %@" : {
+      "comment" : "A project app's card: the project target's device and platform",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Built on the Mac for %1$@ · %2$@"
+          }
+        }
+      }
     },
     "Bundle ID" : {
 
     },
     "By" : {
-
+      "comment" : "Project page, Installed section: who installed the app (the Mac, Apparition, a re-sign)"
     },
     "CPU is the percentage reported by Instruments. Memory shows physical footprint where supplied." : {
 
     },
     "Can't Enable JIT for %@" : {
-
+      "comment" : "Alert title; the argument is the app's name"
+    },
+    "Can't read Apparition's Info.plist." : {
+      "comment" : "Error refreshing Apparition itself"
+    },
+    "Can't read this device's UDID. Is it paired, and is LocalDevVPN connected or the companion running?" : {
+      "comment" : "Error when Apparition can't identify the device it installs on"
     },
     "Cancel" : {
 
+    },
+    "Cancelled" : {
+      "comment" : "A nearby certificate-key hand-over was cancelled by the other side"
+    },
+    "Cancelled." : {
+      "comment" : "Library status after a run was cancelled"
     },
     "Capabilities come from the profile. A paid team's profile for another App ID still signs this app, and gives it that ID's entitlements, such as the increased memory limit. The chosen profile stays assigned for updates and refreshes." : {
 
     },
     "Capture" : {
-
+      "comment" : "Confirms capturing a sysdiagnose"
     },
     "Capture Sysdiagnose" : {
+
+    },
+    "Capture a diagnostic archive manually and review it before sharing." : {
 
     },
     "Capture a sysdiagnose?" : {
@@ -734,17 +1519,23 @@
     "Capture is manual. CoreDevice may not offer this service on every device or OS version. A capture can take several minutes and use substantial storage." : {
 
     },
+    "Captured %@" : {
+      "comment" : "Tools > Sysdiagnose: done; the argument is the archive's size (\"120 MB\")"
+    },
     "Capturing and transferring sysdiagnose…" : {
 
     },
+    "Certificate · %@" : {
+      "comment" : "Signer choice detail; the argument is the team"
+    },
     "Certificates & App IDs" : {
-
+      "comment" : "Title of the screen listing the Apple ID's development certificates and App IDs"
     },
     "Certificates & Profiles" : {
 
     },
     "Check" : {
-
+      "comment" : "Button: checks that the companion in use answers"
     },
     "Check %@" : {
 
@@ -773,6 +1564,20 @@
     "Check this device's apps to find configured project builds." : {
 
     },
+    "Checked %@." : {
+      "comment" : "Under Other Apps: when the device's apps were last listed, a relative time such as '5 minutes ago'"
+    },
+    "Checked %@. %lld more apps aren't debuggable (App Store or distribution signed), so JIT can't attach to them." : {
+      "comment" : "Under Other Apps: when the device's apps were last listed (a relative time such as '5 minutes ago'), and how many were left out",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Checked %1$@. %2$lld more apps aren't debuggable (App Store or distribution signed), so JIT can't attach to them."
+          }
+        }
+      }
+    },
     "Checking paired services…" : {
 
     },
@@ -780,9 +1585,21 @@
 
     },
     "Checkout %@" : {
+      "comment" : "A project's git checkout: branch@commit and uncommitted changes"
+    },
+    "Choose Find Companion and pair with an updated Apparition computer to sign in over the encrypted channel." : {
+      "comment" : "Sign-in error: the saved companion address is an old, unencrypted kind"
+    },
+    "Choose a provisioning profile." : {
+
+    },
+    "Choose how Apparition connects first: pairing goes through it." : {
 
     },
     "Choose how to handle app data" : {
+
+    },
+    "Choose one to continue." : {
 
     },
     "Clear" : {
@@ -800,17 +1617,35 @@
     "Close Apparition to finish updating?" : {
 
     },
+    "Close every window of an app before it's refreshed. Vision Pro won't replace an app that's open, so the refresh waits until it closes." : {
+
+    },
     "Close the target app before restoring; Apparition leaves it running. Restore merges into this app, replacing matching files and keeping others. The backup must have the same bundle ID." : {
 
     },
+    "Closing Apparition to apply its refresh." : {
+      "comment" : "Library status: the refresh is signed and waits for Apparition to close, which it does now"
+    },
+    "Closing Apparition to install the update." : {
+      "comment" : "Library status: the update is signed and waits for Apparition to close, which it does now"
+    },
     "Code %@" : {
-
+      "comment" : "VoiceOver label for the pairing code; the argument is the digits"
     },
     "Collects Apparition's recent log, what it was doing and its state, with personal details left out, and shows you every file before anything leaves this %@. You choose what stays in. The report is encrypted so that only Apparition's maintainer can open it, even attached to a public issue on GitHub. Nothing is sent on its own." : {
 
     },
+    "Companion" : {
+      "comment" : "Connection mode: Apparition on a computer connects back to this device\nSettings > Connection summary: connected through the companion app on a computer"
+    },
+    "Companion (address)" : {
+      "comment" : "Settings > Connection summary: a companion reached by a typed address"
+    },
     "Companion relay (ip:49160), empty for LocalDevVPN" : {
 
+    },
+    "Compatible app" : {
+      "comment" : "Library: an app that runs on this device, kind unknown"
     },
     "Confirm Identity" : {
 
@@ -818,8 +1653,17 @@
     "Connect" : {
 
     },
+    "Connect to the build service again." : {
+      "comment" : "Build service error: the session expired"
+    },
     "Connected to" : {
 
+    },
+    "Connected, but the password could not be saved in this device's Keychain." : {
+      "comment" : "Build service status after connecting"
+    },
+    "Connected." : {
+      "comment" : "Build service status after connecting"
     },
     "Connecting to %@…" : {
 
@@ -831,7 +1675,7 @@
 
     },
     "Connection" : {
-
+      "comment" : "Screen title: how Apparition reaches the device's services\nSetup step 1 title: how Apparition reaches the device's services"
     },
     "Connection Conditions" : {
 
@@ -843,16 +1687,16 @@
 
     },
     "Console" : {
-
+      "comment" : "Title of the device log screen"
     },
     "Console · %@" : {
-
+      "comment" : "Console screen title with the process whose log it shows"
     },
     "Coordinates" : {
 
     },
     "Copied" : {
-
+      "comment" : "Shown briefly after the password was copied"
     },
     "Copy Password" : {
 
@@ -861,10 +1705,156 @@
 
     },
     "Copy on This %@" : {
-
+      "comment" : "Section header: a copy of the app already on this device; the argument is iPhone, iPad, Apple TV or Headset"
     },
     "Copying keeps it on this device's clipboard for two minutes, and not on your other devices. Send it apart from the file, over something other than where the file went." : {
 
+    },
+    "Couldn't Read the File" : {
+      "comment" : "Title of the sheet when an opened .ipa or .deb file can't be read"
+    },
+    "Couldn't check for a new Apparition: %@" : {
+      "comment" : "Update check result in Shortcuts; the argument is the reason"
+    },
+    "Couldn't check for an update: %@" : {
+
+    },
+    "Couldn't check the app on the device before deleting its data: %@" : {
+      "comment" : "Error on an app's card; the argument is the reason"
+    },
+    "Couldn't check the installed apps before the review: %@" : {
+      "comment" : "Install error; the argument is the reason"
+    },
+    "Couldn't check the previous copy (%@), so its data hasn't moved yet." : {
+      "comment" : "Note after installing an app over a copy signed by another team; the argument is the reason"
+    },
+    "Couldn't connect to the paired computer: %@" : {
+      "comment" : "Sign-in error; the argument is the connection error"
+    },
+    "Couldn't copy Apparition for signing: %@" : {
+      "comment" : "Error on Apparition's card; the argument is the reason"
+    },
+    "Couldn't delete the data of the app on the device: %@" : {
+      "comment" : "Error on an app's card; the argument is the reason"
+    },
+    "Couldn't download the Developer Disk Image: %@" : {
+      "comment" : "JIT failure alert after the person asked to download the disk image; the argument is the reason, a sentence"
+    },
+    "Couldn't download the update: %@" : {
+      "comment" : "Error on Apparition's card; the argument is the reason"
+    },
+    "Couldn't find a provisioning profile for this app." : {
+      "comment" : "Install error"
+    },
+    "Couldn't inspect the app's extensions." : {
+      "comment" : "Error on an app's card"
+    },
+    "Couldn't inspect the app." : {
+      "comment" : "Install error"
+    },
+    "Couldn't install %@: %@" : {
+      "comment" : "Library status after an install failed; the arguments are the app's name and the reason",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn't install %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "Couldn't keep the App ID assignment in the device vault." : {
+      "comment" : "Install error; the device vault is Apparition's Keychain backup of its state"
+    },
+    "Couldn't launch %@ with JIT through LocalDevVPN: %@" : {
+      "comment" : "Error of the Launch with JIT shortcut; the arguments are the app's name and the reason",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn't launch %1$@ with JIT through LocalDevVPN: %2$@"
+          }
+        }
+      }
+    },
+    "Couldn't launch %@ with JIT through the companion: %@" : {
+      "comment" : "Error of the Launch with JIT shortcut; the arguments are the app's name and the reason",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn't launch %1$@ with JIT through the companion: %2$@"
+          }
+        }
+      }
+    },
+    "Couldn't list this %@'s apps: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn't list this %1$@'s apps: %2$@"
+          }
+        }
+      }
+    },
+    "Couldn't listen on the network: %@" : {
+      "comment" : "Error waiting for a nearby device's certificate key; the argument is the network error"
+    },
+    "Couldn't prepare the app's extensions." : {
+      "comment" : "Error on an app's card"
+    },
+    "Couldn't prepare the backup: %@" : {
+      "comment" : "Restoring app data; the argument is the system's error"
+    },
+    "Couldn't reach %@. Check the connection and try again." : {
+      "comment" : "Developer Disk Image download failure; the argument is the host, GitHub (raw.githubusercontent.com)"
+    },
+    "Couldn't refresh %@: %@" : {
+      "comment" : "Library status after a refresh failed; the arguments are the app's name and the reason",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn't refresh %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "Couldn't refresh Apparition: %@" : {
+      "comment" : "Library status after Apparition's own refresh failed; the argument is the reason"
+    },
+    "Couldn't remove %@: %@" : {
+      "comment" : "Library status after deleting an app from the device failed; the arguments are the app's name and the reason",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn't remove %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "Couldn't remove it: %@" : {
+
+    },
+    "Couldn't sign in. Sign in from Settings, then export again." : {
+
+    },
+    "Couldn't sign in: %@. Sign in from Settings, then export again." : {
+      "comment" : "Certificate export; the argument is the sign-in error"
+    },
+    "Couldn't start" : {
+      "comment" : "Settings: Debugging from a Computer failed to start"
+    },
+    "Couldn't start listening: %@" : {
+      "comment" : "Settings > Developer > Debugging from a Computer: the debug server failed to start; the argument is the system's reason"
+    },
+    "Couldn't update Apparition: %@" : {
+      "comment" : "Library status after Apparition's own update failed; the argument is the reason"
+    },
+    "Crash report" : {
+      "comment" : "A crash log with no exception name"
     },
     "Create App Data Backup" : {
 
@@ -888,18 +1878,43 @@
 
     },
     "Debugging %lld apps" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Debugging %lld app"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Debugging %lld apps"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Debugging from a Computer" : {
-
+      "comment" : "Screen title"
     },
     "Debugging from a computer is off, so it can't connect yet. Turn it on in the screen behind this one." : {
 
+    },
+    "Default" : {
+      "comment" : "Tools > Console: log level picker, the default log level"
     },
     "Default (%@)" : {
 
     },
     "Delete" : {
+      "comment" : "Swipe action: delete the downloaded Developer Disk Image"
+    },
+    "Delete %@?" : {
 
     },
     "Delete App ID" : {
@@ -908,50 +1923,83 @@
     "Delete Existing Data and Install" : {
 
     },
+    "Delete what is left by hand." : {
+      "comment" : "Ends the message after removing an app left parts of it behind"
+    },
+    "Deleting %@…" : {
+      "comment" : "Progress; the argument is an App ID such as com.example.app"
+    },
     "Detaches the debugger: %@ keeps running, without JIT" : {
 
     },
     "Developer" : {
-
+      "comment" : "Tab title: the build service and projects"
     },
     "Developer Disk Image" : {
 
     },
+    "Developer Disk Image needed" : {
+      "comment" : "Start of the JIT failure that offers to download the Developer Disk Image; also the first argument of the message that follows it"
+    },
     "Developer Services" : {
 
     },
+    "Developer sign-in retry failed" : {
+      "comment" : "Sign-in error when retrying the developer session gives no reason"
+    },
     "Development" : {
-
+      "comment" : "Badge: a development certificate or profile"
     },
     "Development Certificates" : {
 
     },
+    "Development certificate" : {
+      "comment" : "A development certificate with no name"
+    },
+    "Development certificate · %@" : {
+      "comment" : "Signer choice detail; the argument is the team"
+    },
+    "Development container access unavailable" : {
+      "comment" : "App Data: this app's files can't be browsed"
+    },
     "Device" : {
-
+      "comment" : "A crash log's device, when it isn't known"
     },
     "Devices the Mac installs to" : {
 
     },
+    "Diagnostics" : {
+      "comment" : "Screen title\nTab title: connection diagnostics"
+    },
     "Disconnect" : {
 
     },
-    "Dismiss" : {
-
+    "Disconnected." : {
+      "comment" : "Build service status after disconnecting"
     },
-    "Documents" : {
-
+    "Dismiss" : {
+      "comment" : "Button: hide the shared-certificate notice"
+    },
+    "Distribution" : {
+      "comment" : "Badge: a distribution certificate"
+    },
+    "Distribution certificate · %@" : {
+      "comment" : "Signer choice detail; the argument is the team"
     },
     "Does %@ show this code?" : {
+
+    },
+    "Doesn't list this %@. Add its UDID to the profile's devices in your developer account, download the profile again and import it." : {
 
     },
     "Don't Allow" : {
 
     },
     "Done" : {
-
+      "comment" : "Setup step status: finished"
     },
     "Download" : {
-
+      "comment" : "Swipe action: download the Developer Disk Image"
     },
     "Download (%@)" : {
 
@@ -965,6 +2013,12 @@
     "Download and Install" : {
 
     },
+    "Download failed: %@" : {
+      "comment" : "Error downloading an IPA; the argument is the error"
+    },
+    "Download failed: only https:// links work (over plain HTTP anyone on the way could change the app)." : {
+      "comment" : "Error downloading an IPA from a typed link"
+    },
     "Download from GitHub?" : {
 
     },
@@ -972,7 +2026,32 @@
 
     },
     "Downloaded" : {
-
+      "comment" : "Developer Disk Image: a copy was downloaded"
+    },
+    "Downloading %@ %@…" : {
+      "comment" : "Library status; the arguments are the app's name and version",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Downloading %1$@ %2$@…"
+          }
+        }
+      }
+    },
+    "Downloading %@ failed (HTTP %lld)." : {
+      "comment" : "Developer Disk Image download failure; %1$@ is a file name (Image.dmg), %2$lld an HTTP status code\nInstall error; the arguments are the app's name and an HTTP status code",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Downloading %1$@ failed (HTTP %2$lld)."
+          }
+        }
+      }
+    },
+    "Downloading %@…" : {
+      "comment" : "Progress while downloading an IPA; the argument is its file name"
     },
     "Downloading kept build…" : {
 
@@ -1019,11 +2098,20 @@
     "Enter the six-digit code shown in Settings > General > Remote Devices." : {
 
     },
+    "Enterprise" : {
+      "comment" : "Badge: an enterprise provisioning profile"
+    },
+    "Errors Only" : {
+      "comment" : "Tools > Console: log level picker"
+    },
     "Every app sees %@" : {
 
     },
     "Every signed build the Mac made, kept exactly as signed." : {
 
+    },
+    "Everything" : {
+      "comment" : "Console's source menu: the whole device log, not one app's\nTools > Console: log level picker, show every line"
     },
     "Everything on This %@" : {
 
@@ -1035,6 +2123,12 @@
 
     },
     "Expired %@" : {
+
+    },
+    "Expired." : {
+      "comment" : "A provisioning profile's problem: it has expired"
+    },
+    "Expired. Make a new certificate in your developer account and import it." : {
 
     },
     "Expires" : {
@@ -1073,6 +2167,9 @@
     "Find Companion" : {
 
     },
+    "Find a companion on your network to use it." : {
+
+    },
     "Find companion" : {
 
     },
@@ -1083,7 +2180,7 @@
 
     },
     "Five words" : {
-
+      "comment" : "Placeholder: the five-word passphrase that opens a shared key file"
     },
     "Follow New Lines" : {
 
@@ -1136,23 +2233,42 @@
     "Forget this pairing?" : {
 
     },
+    "Found this %@'s pairing service (port %lld)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Found this %1$@'s pairing service (port %2$lld)."
+          }
+        }
+      }
+    },
     "Free-account apps expire after 7 days. To keep them fresh without opening Apparition, make a personal automation in the Shortcuts app (for example daily, at a time the %@ is usually on and the companion is reachable) that runs Apparition's refresh action." : {
 
     },
     "From %@" : {
-
+      "comment" : "App menu: the source the app was installed from; the argument is the source's address\nSection header: who sent the key file (a device or person's name)"
     },
     "From Xcode on your Mac" : {
-
+      "comment" : "Developer Disk Image: where this device's copy came from"
     },
     "From a computer this %@ is paired with, which already signs with the Apple ID:" : {
 
+    },
+    "From a file" : {
+      "comment" : "App menu: the app was installed from an IPA file"
+    },
+    "From the Apparition Store project %@" : {
+      "comment" : "App menu: the app was installed from a project's build; the argument is the project's name"
     },
     "From the Mac" : {
 
     },
     "Get It from Another Device…" : {
 
+    },
+    "Get Signing" : {
+      "comment" : "Screen title: get the signing certificate key from another device"
     },
     "Get Signing from Another Device" : {
 
@@ -1163,11 +2279,17 @@
     "Get started" : {
 
     },
+    "GitHub gave an unexpected reply for %@." : {
+      "comment" : "Error loading a GitHub source; the argument is owner/repo"
+    },
     "Give it this %@'s address. Over Tailscale, use its name or address there instead." : {
 
     },
     "Go to Library" : {
 
+    },
+    "Headset" : {
+      "comment" : "What Apparition calls the Apple Vision Pro it runs on, in title case, inserted into titles as in \"Pair This Headset\""
     },
     "Hide %@" : {
 
@@ -1175,11 +2297,29 @@
     "Hide report" : {
 
     },
+    "Home Screen" : {
+      "comment" : "Apple's name for the home screen, inserted mid-sentence: \"delete the app from the Home Screen\""
+    },
+    "Home View" : {
+      "comment" : "Apple's name for the visionOS app grid, inserted mid-sentence: \"delete the app from the Home View\""
+    },
     "How Apparition reaches this %@'s own services for installs, refreshes and JIT, and the anisette server that goes with it." : {
 
     },
     "IPA URL" : {
 
+    },
+    "Identity check failed: %@" : {
+      "comment" : "The argument is the error message"
+    },
+    "Identity check in progress…" : {
+
+    },
+    "Identity check succeeded." : {
+
+    },
+    "Identity check succeeded: %@." : {
+      "comment" : "The argument is the device's name"
     },
     "If It Finds Nothing" : {
 
@@ -1191,7 +2331,7 @@
 
     },
     "Import Certificate" : {
-
+      "comment" : "Screen title: a certificate (.p12) arrived and needs its password"
     },
     "Import Certificate (.p12)…" : {
 
@@ -1206,7 +2346,57 @@
 
     },
     "Imported" : {
-
+      "comment" : "Section header: signing files imported just now"
+    },
+    "Imported %@" : {
+      "comment" : "After importing a signing certificate; the argument is its name"
+    },
+    "Imported %@ (%@)" : {
+      "comment" : "After importing a provisioning profile; arguments: profile name, its App ID",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Imported %1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "Imported %@ (%@), but it doesn't list this %@" : {
+      "comment" : "After importing a provisioning profile; arguments: profile name, its App ID, the device (iPhone, iPad, Apple TV, headset)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Imported %1$@ (%2$@), but it doesn't list this %3$@"
+          }
+        }
+      }
+    },
+    "Imported %@ (%@), but it isn't for %@" : {
+      "comment" : "After importing a provisioning profile; arguments: profile name, its App ID, this device's OS",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Imported %1$@ (%2$@), but it isn't for %3$@"
+          }
+        }
+      }
+    },
+    "Imported %@, with profiles for this %@: %lld" : {
+      "comment" : "After importing a signing certificate; arguments: its name, the device (iPhone, iPad, Apple TV, headset), how many usable profiles",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Imported %1$@, with profiles for this %2$@: %3$lld"
+          }
+        }
+      }
+    },
+    "In %@" : {
+      "comment" : "An app extension's process row: the app it belongs to"
     },
     "In Apparition there: Settings > Share Signing with Another Device, then choose “%@” under Nearby." : {
 
@@ -1214,14 +2404,20 @@
     "In degrees, like 59.43696, 24.75353. Tap the map to choose a place there instead." : {
 
     },
+    "In use" : {
+      "comment" : "Badge on the companion Apparition uses now"
+    },
     "Include prereleases" : {
 
+    },
+    "Info and Above" : {
+      "comment" : "Tools > Console: log level picker"
     },
     "Install" : {
 
     },
     "Install %@" : {
-
+      "comment" : "Screen title; the argument is the app's name"
     },
     "Install %@ %@" : {
       "localizations" : {
@@ -1233,16 +2429,34 @@
         }
       }
     },
+    "Install App" : {
+      "comment" : "Title of the sheet for an .ipa or .deb file that was opened in Apparition"
+    },
     "Install an .ipa, or the app in a .deb package, from Files" : {
 
     },
     "Install apps from AltStore or SideStore sources, from a GitHub repository's releases, or from an .ipa or .deb file. Apparition signs them with your Apple ID and keeps them refreshed." : {
 
     },
+    "Install failed (is LocalDevVPN connected, or the companion running?): %@" : {
+      "comment" : "Error when the device couldn't be reached to install; the argument is the reason"
+    },
+    "Install failed: %@" : {
+      "comment" : "Error when the device refused an install; the argument is its reason"
+    },
     "Install from a File" : {
 
     },
+    "Install here" : {
+
+    },
+    "Install kept build %@ here" : {
+
+    },
     "Install on %@" : {
+
+    },
+    "Install the kept build here instead" : {
 
     },
     "Install under App ID" : {
@@ -1252,7 +2466,10 @@
 
     },
     "Installed" : {
-
+      "comment" : "Project target badge"
+    },
+    "Installed %@." : {
+      "comment" : "Library status after an install; the argument is the app's name"
     },
     "Installed App" : {
 
@@ -1263,8 +2480,31 @@
     "Installed build %@" : {
 
     },
+    "Installed from the Mac." : {
+      "comment" : "Developer tab: the Mac built the project and installed it over its own connection"
+    },
+    "Installing %@ on %@…" : {
+      "comment" : "Library status while a watch app installs; the arguments are the app's name and the Apple Watch's name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Installing %1$@ on %2$@…"
+          }
+        }
+      }
+    },
+    "Installing %@ was cancelled." : {
+      "comment" : "Library status after the install review was cancelled; the argument is the app's name"
+    },
     "Installing %@…" : {
-
+      "comment" : "Library status while an app installs; the argument is the app's name"
+    },
+    "Installing was cancelled." : {
+      "comment" : "Developer tab: installing a build was stopped"
+    },
+    "Installing…" : {
+      "comment" : "Activity bar"
     },
     "Installs, refreshes and JIT stop working until you pair again in Setup. This deletes the pairing and the copy kept in the Keychain. Also remove Apparition from Settings > General > Remote Devices." : {
 
@@ -1284,6 +2524,17 @@
     "It finds this %@ on the local network and shows six digits. The same digits appear here, and nothing is paired until you allow it." : {
 
     },
+    "It serves %@'s JIT requests until %@ closes. Stop leaves %@ running without JIT." : {
+      "comment" : "Notification body while a JIT session runs; every argument is the same app's name. \"Stop\" is the notification's action button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "It serves %1$@'s JIT requests until %2$@ closes. Stop leaves %3$@ running without JIT."
+          }
+        }
+      }
+    },
     "It takes the account's other certificate slot, and the other device keeps its own. Choose this only if no device has Apparition's key any more (Apparition was deleted there, say). If both slots are taken, you'll be asked to revoke one." : {
 
     },
@@ -1291,7 +2542,26 @@
 
     },
     "Items · %lld" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Items · %lld"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Items · %lld"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Its data on this %@ is deleted too. %@ installs right after." : {
       "localizations" : {
@@ -1303,11 +2573,48 @@
         }
       }
     },
+    "Its private key is deleted from this %@. Installed apps keep working until their profiles expire." : {
+
+    },
+    "Its private key is deleted from this %@. Installed apps keep working until their profiles expire. %@ will sign with its default again at the next refresh." : {
+      "comment" : "Arguments: device kind (iPhone, iPad, Apple TV, headset), the name of the one app that used this certificate",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Its private key is deleted from this %1$@. Installed apps keep working until their profiles expire. %2$@ will sign with its default again at the next refresh."
+          }
+        }
+      }
+    },
+    "Its private key is deleted from this %@. Installed apps keep working until their profiles expire. %@ will sign with their default again at the next refresh." : {
+      "comment" : "Arguments: device kind (iPhone, iPad, Apple TV, headset), a list of the apps that used this certificate (\"A, B and C\")",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Its private key is deleted from this %1$@. Installed apps keep working until their profiles expire. %2$@ will sign with their default again at the next refresh."
+          }
+        }
+      }
+    },
+    "JIT launch failed" : {
+      "comment" : "Launching an app with JIT failed and the device gave no reason"
+    },
+    "JIT launch failed: %@" : {
+
+    },
     "JIT needs Apple's Developer Disk Image mounted, and a restart unmounts it. Installing Apparition from a Mac with Xcode hands this device Xcode's copy, so Apparition can mount it with no computer around. Without Xcode you can download the same image instead. Swipe the row right to download, or left to delete a downloaded copy." : {
 
     },
-    "Job #%lld" : {
+    "JIT session finished." : {
 
+    },
+    "JIT session finished: %@" : {
+
+    },
+    "Job #%@" : {
+      "comment" : "Section header: a build service job; the argument is its number"
     },
     "Keep app data" : {
 
@@ -1324,6 +2631,9 @@
     "Keeps the app's original bundle ID while signing with the imported profile. This can install an older build over the existing app as a downgrade, subject to Apple's install checks. Some Apple services may still depend on the profile's App ID." : {
 
     },
+    "Kept build %@" : {
+      "comment" : "The Mac keeps this build of the installed app; the argument is its build number"
+    },
     "Kept builds" : {
 
     },
@@ -1331,7 +2641,53 @@
 
     },
     "Key File" : {
+      "comment" : "Section header: the signing key as a sealed file"
+    },
+    "Last check %@: nothing was due" : {
 
+    },
+    "Last refresh %@: %lld refreshed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Last refresh %1$@: %2$lld refreshed"
+          }
+        }
+      }
+    },
+    "Last refresh %@: %lld refreshed, %lld failed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Last refresh %1$@: %2$lld refreshed, %3$lld failed"
+          }
+        }
+      }
+    },
+    "Last refresh %@: stopped, %lld refreshed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Last refresh %1$@: stopped, %2$lld refreshed"
+          }
+        }
+      }
+    },
+    "Last refresh %@: stopped, %lld refreshed, %lld failed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Last refresh %1$@: stopped, %2$lld refreshed, %3$lld failed"
+          }
+        }
+      }
+    },
+    "Latest kept build %@" : {
+      "comment" : "The newest build the Mac keeps for this app; the argument is its build number"
     },
     "Latitude, longitude" : {
 
@@ -1345,6 +2701,15 @@
     "Launch with JIT" : {
 
     },
+    "Launched %@ with JIT." : {
+      "comment" : "Result of the Launch with JIT shortcut; the argument is the app's name"
+    },
+    "Launching %@ with JIT through LocalDevVPN." : {
+      "comment" : "Result of the Launch with JIT shortcut while the launch is still under way; the argument is the app's name"
+    },
+    "Launching %@ with JIT through the companion." : {
+      "comment" : "Result of the Launch with JIT shortcut while the launch is still under way; the argument is the app's name"
+    },
     "Lets a computer you paired read Apparition's logs and state and run its debug commands, to find a problem or work on Apparition itself. The connection is encrypted with a key only that computer holds. Code changes and screen captures still ask here each time. Nothing listens while this is off." : {
 
     },
@@ -1352,7 +2717,7 @@
 
     },
     "Library" : {
-
+      "comment" : "Screen title of the Library tab\nTab title: the installed apps"
     },
     "Library (spike 5)" : {
 
@@ -1366,6 +2731,17 @@
     "Link to a Different Project…" : {
 
     },
+    "Linked to %@ · %@" : {
+      "comment" : "A project app's card: the project target it was linked to by hand, its device and platform",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Linked to %1$@ · %2$@"
+          }
+        }
+      }
+    },
     "Linking shows this app with its project's builds, updates and reports, and installs new builds over it." : {
 
     },
@@ -1375,6 +2751,9 @@
     "Listing processes…" : {
 
     },
+    "Live CPU and memory readings for processes, when the OS exposes them." : {
+
+    },
     "Live patching" : {
 
     },
@@ -1382,6 +2761,18 @@
 
     },
     "Loading projects…" : {
+
+    },
+    "Loading report…" : {
+      "comment" : "Developer tab: while a crash report or trace loads"
+    },
+    "Local VPN" : {
+      "comment" : "Connection mode: LocalDevVPN loops the connection back on this device\nSettings > Connection summary: connected through LocalDevVPN"
+    },
+    "LocalDevVPN loops the connection back on this %@, with no computer. It takes the device's only VPN slot, and the headset may reset these connections: if installs fail, use a companion." : {
+
+    },
+    "LocalDevVPN loops the connection back on this %@, with no computer. It takes the device's only VPN slot." : {
 
     },
     "Location" : {
@@ -1396,11 +2787,28 @@
     "Looking for Apparition waiting for a key…" : {
 
     },
+    "Looking for the pairing service. It appears while Remote Devices is open in Settings." : {
+
+    },
+    "Lost the build service before build #%@ finished." : {
+      "comment" : "Developer tab; the argument is the build's number"
+    },
     "Mac build service" : {
 
     },
     "Mac to device" : {
 
+    },
+    "Made for %@, not %@. Make the profile for an App ID that includes %@." : {
+      "comment" : "A provisioning profile's problem. Arguments: the platforms it was made for (a list of OS names), this device's OS twice",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Made for %1$@, not %2$@. Make the profile for an App ID that includes %3$@."
+          }
+        }
+      }
     },
     "Make a Key File" : {
 
@@ -1414,7 +2822,13 @@
     "Make a new password?" : {
 
     },
+    "Make this %@ report a place of your choosing, for every app." : {
+
+    },
     "Manage Certificates & App IDs" : {
+
+    },
+    "Managed by Apparition" : {
 
     },
     "Monitor" : {
@@ -1430,9 +2844,10 @@
 
     },
     "More" : {
-
+      "comment" : "Console's menu of more actions (follow, copy, clear)\nHelp for the ellipsis menu of more actions on an app's card"
     },
     "Move data from %@ (team %@) and remove it" : {
+      "comment" : "Arguments: the other copy's app name and its team ID",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1448,14 +2863,47 @@
     "Move to %@" : {
 
     },
+    "Moved %@ of data from the copy signed by team %@ and removed that copy." : {
+      "comment" : "Note after installing an app over a copy signed by another team; the arguments are a size like 12 MB and a team ID",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Moved %1$@ of data from the copy signed by team %2$@ and removed that copy."
+          }
+        }
+      }
+    },
+    "Moved %@ of data, but couldn't remove the old copy (%@). Delete it from the %@." : {
+      "comment" : "Note after installing an app over a copy signed by another team; the arguments are a size like 12 MB, the old copy's bundle ID and the Home Screen's name (Home View on Vision Pro)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Moved %1$@ of data, but couldn't remove the old copy (%2$@). Delete it from the %3$@."
+          }
+        }
+      }
+    },
     "Name, bundle ID or pid" : {
 
     },
     "Nearby" : {
-
+      "comment" : "Section header: devices nearby on the local network"
     },
     "Network Monitor" : {
 
+    },
+    "New App IDs needed: %lld (%lld available)" : {
+      "comment" : "Install review: App IDs this install registers, and how many the account may still register this week",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "New App IDs needed: %1$lld (%2$lld available)"
+          }
+        }
+      }
     },
     "New Password" : {
 
@@ -1472,6 +2920,9 @@
     "No Sources" : {
 
     },
+    "No apps are installed through Apparition." : {
+      "comment" : "Result of the Refresh Apps shortcut"
+    },
     "No apps yet." : {
 
     },
@@ -1481,8 +2932,14 @@
     "No certificates imported." : {
 
     },
+    "No companion found on this network (on Tailscale, type its address instead)." : {
+      "comment" : "Find Companion found no Apparition desktop app on the local network"
+    },
     "No configured project installs this app on a %@ device, so there is nothing to sign it for." : {
 
+    },
+    "No details" : {
+      "comment" : "A certificate with no details"
     },
     "No development certificates. Apparition makes one at the next install or refresh." : {
 
@@ -1490,11 +2947,27 @@
     "No devices yet. Pair one with the Mac in Xcode." : {
 
     },
+    "No expiry" : {
+
+    },
     "No imported profile covers this extension on this device." : {
 
     },
+    "No imported profile lets this certificate sign for this %@ yet. Import one that includes it and this %@'s UDID." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "No imported profile lets this certificate sign for this %1$@ yet. Import one that includes it and this %2$@'s UDID."
+          }
+        }
+      }
+    },
     "No installed apps match a configured project. Link one from Other Apps below." : {
 
+    },
+    "No longer trusted" : {
+      "comment" : "Settings > Pairing: the device rejected the pairing"
     },
     "No other debuggable apps on this %@." : {
 
@@ -1511,13 +2984,33 @@
     "No projects yet. Register one from Apparition on the Mac, or add it to Apparition Store's config.json." : {
 
     },
+    "No release of %@ has an .ipa or .deb matching “%@”." : {
+      "comment" : "Error loading a GitHub source; the arguments are owner/repo and the asset name pattern",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "No release of %1$@ has an .ipa or .deb matching “%2$@”."
+          }
+        }
+      }
+    },
     "No reports yet. Crash logs are pulled from your devices, and apps that link DebugTrace upload traces." : {
 
     },
     "No request is waiting." : {
 
     },
+    "No symbolicated report is available." : {
+      "comment" : "Developer tab: a crash log from the build service has no symbolicated text"
+    },
+    "No updates found." : {
+      "comment" : "Update check result in Shortcuts"
+    },
     "No usable provisioning profiles in the Mac's build-signing folder." : {
+
+    },
+    "None of your imported certificates can sign with it. Import the certificate it was made for." : {
 
     },
     "Not Loaded" : {
@@ -1529,17 +3022,67 @@
     "Not Signed In" : {
 
     },
+    "Not a certificate (.p12), provisioning profile or Apparition key file" : {
+      "comment" : "Error for a file opened in Apparition that it can't import"
+    },
+    "Not all of %@ came off the device." : {
+      "comment" : "Library status when removing an app left part of it (its watch app, say) behind; the argument is the app's name"
+    },
     "Not available" : {
-
+      "comment" : "Developer Disk Image: this device has no copy"
     },
     "Not checked yet." : {
 
     },
+    "Not enough available App IDs. Remove extensions or reuse registered IDs." : {
+      "comment" : "Install error after the install review"
+    },
     "Not fetched yet" : {
 
     },
+    "Not installed" : {
+      "comment" : "Project target badge"
+    },
     "Not on the same network: on the other device choose Share Signing > Make a Key File, send the file here (AirDrop, Messages, Files), open it in Apparition and type the five words it shows." : {
 
+    },
+    "Not paired" : {
+      "comment" : "Settings > Pairing"
+    },
+    "Not paired yet. Installing Apparition from a computer pairs it; for the copy already here, run apparition pair, then apparition pairing hand-off." : {
+
+    },
+    "Not paired yet: installs, refreshes and JIT need the pairing from a computer (steps 1 and 2)." : {
+
+    },
+    "Not reachable" : {
+      "comment" : "The Mac can't reach the device now"
+    },
+    "Not set" : {
+      "comment" : "Settings > Connection summary: no connection chosen yet"
+    },
+    "Not signed in" : {
+      "comment" : "Settings > Apple ID row"
+    },
+    "Not signed yet" : {
+
+    },
+    "Nothing found for %@." : {
+      "comment" : "Location search found no place; the argument is what was searched for"
+    },
+    "Nothing is due." : {
+      "comment" : "Result of the Refresh Apps shortcut"
+    },
+    "Nothing is due. %@ expires next, on %@." : {
+      "comment" : "Result of the Refresh Apps shortcut; the arguments are the app's name and a short date like Oct 18",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Nothing is due. %1$@ expires next, on %2$@."
+          }
+        }
+      }
     },
     "Nothing yet" : {
 
@@ -1556,8 +3099,14 @@
     "OK" : {
 
     },
+    "Off" : {
+      "comment" : "Settings: Debugging from a Computer is off"
+    },
     "Off, a connected computer gets what a released app gives: Apparition's own log, where private values are always left out, and the parts of its state that hold nothing personal. On adds the system's log of Apparition, debug-level lines, screenshots and the screen's text (each still asked for), and full snapshots of its state. A debug command a computer calls by name answers in full either way, so pair only computers you trust. Tools on the computer may send what they read to a cloud model. Problem reports you send are redacted whatever this says." : {
 
+    },
+    "On" : {
+      "comment" : "Settings: Debugging from a Computer is on"
     },
     "On a computer that this %@ trusts, run apparition pair --usb, then apparition pairing hand-off (or install Apparition again from the Apparition desktop app). Wi-Fi is enough: a cable is only needed while the %@ doesn't trust the computer yet." : {
       "localizations" : {
@@ -1571,6 +3120,12 @@
     },
     "On a computer, in Apparition: Signing > Send to a Nearby Device. Or in a terminal:" : {
 
+    },
+    "On a free account Apple may refuse this; an App ID frees its slot by itself 7 days after it was made." : {
+
+    },
+    "On for an hour" : {
+      "comment" : "Settings: Debugging from a Computer is on and turns itself off after an hour"
     },
     "On the Device That Has It" : {
 
@@ -1620,22 +3175,43 @@
     "Opens Apparition." : {
 
     },
+    "Other Apps" : {
+
+    },
     "Other Ways" : {
 
     },
+    "Overview" : {
+      "comment" : "Project page segment: install and status"
+    },
     "Pair" : {
-
+      "comment" : "Button: pair with this device using the code typed\nDiagnostics: button that pairs with this service"
     },
     "Pair Again" : {
 
     },
+    "Pair Apparition with this device in Setup to install here." : {
+      "comment" : "Why a project's build can't install through Apparition here"
+    },
     "Pair Companion" : {
 
+    },
+    "Pair This %@" : {
+      "comment" : "Setup step 2 title; the argument is iPhone, iPad, Apple TV or Headset"
     },
     "Pair This Device" : {
 
     },
+    "Pair a Computer" : {
+      "comment" : "Screen title: pairing a computer for debugging"
+    },
     "Pair a Computer…" : {
+
+    },
+    "Pair again using Find Companion to grant Apple connection relay access." : {
+      "comment" : "Sign-in error: the paired companion computer doesn't let this device relay Apple connections yet. Find Companion is a button"
+    },
+    "Pair an Apple sign-in companion in the Connection step first." : {
 
     },
     "Pair and Use" : {
@@ -1651,9 +3227,12 @@
 
     },
     "Paired %@" : {
-
+      "comment" : "A paired computer's row: when it was paired (a date and time)"
     },
     "Paired Computers" : {
+
+    },
+    "Paired companion selected. After updating an older companion, pair again to enable Apple connection relay access." : {
 
     },
     "Paired computers connect on port" : {
@@ -1662,8 +3241,17 @@
     "Paired with %@" : {
 
     },
-    "Pairing" : {
+    "Paired with %@." : {
 
+    },
+    "Paired with this %@." : {
+
+    },
+    "Pairing" : {
+      "comment" : "Settings: the device pairing row"
+    },
+    "Pairing failed: %@" : {
+      "comment" : "The argument is the error message"
     },
     "Pairing file saved" : {
 
@@ -1671,8 +3259,20 @@
     "Pairing file saved, but the device turned it down" : {
 
     },
+    "Pairing in progress…" : {
+
+    },
     "Pairing shows six digits here and on the computer. If they match, you allow it here, and that computer gets a key of its own." : {
 
+    },
+    "Pairing succeeded." : {
+
+    },
+    "Pairing succeeded: %@." : {
+      "comment" : "The argument is the device's name"
+    },
+    "Pairing…" : {
+      "comment" : "Activity bar: pairing with this device"
     },
     "Password" : {
 
@@ -1686,18 +3286,26 @@
     "Pause" : {
 
     },
-    "Port %lld · %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Port %1$lld · %2$@"
-          }
-        }
-      }
+    "Per-process connections, traffic, retransmits, and latency data." : {
+
+    },
+    "Personal" : {
+      "comment" : "Name shown for a free personal developer team"
+    },
+    "Personal team" : {
+      "comment" : "Name of an Apple ID's free developer team when Apple gives none"
+    },
+    "Port %@ · Remote XPC" : {
+      "comment" : "Developer services: a service's port and that it speaks Remote XPC"
+    },
+    "Port %@ · socket" : {
+      "comment" : "Developer services: a service's port and that it's a plain socket"
     },
     "Privacy" : {
 
+    },
+    "Process" : {
+      "comment" : "Network monitor: a connection's process whose name isn't known"
     },
     "Process, bundle ID or pid" : {
 
@@ -1706,24 +3314,59 @@
 
     },
     "Profile" : {
-
+      "comment" : "A provisioning profile of unknown kind, in a profile's details"
     },
     "Profile: %@" : {
 
+    },
+    "Profiles for this %@: %lld" : {
+      "comment" : "Under a certificate: how many imported profiles let it sign for this device (iPhone, iPad, Apple TV, headset)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Profiles for this %1$@: %2$lld"
+          }
+        }
+      }
     },
     "Project" : {
 
     },
     "Projects" : {
-
+      "comment" : "Developer screen segment: the build service's projects"
     },
     "Provisioning Profiles" : {
 
     },
+    "Queued build #%@, then re-sign #%@." : {
+      "comment" : "Build service status; arguments: the build's and the re-sign job's numbers",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Queued build #%1$@, then re-sign #%2$@."
+          }
+        }
+      }
+    },
+    "Queued build #%@." : {
+      "comment" : "Build service status; the argument is the build's number"
+    },
+    "Queued check #%@." : {
+      "comment" : "Build service status: a re-sign check was queued; the argument is its number"
+    },
+    "Queued re-sign #%@." : {
+      "comment" : "Build service status: a re-sign was queued; the argument is its number"
+    },
+    "Queued." : {
+      "comment" : "Build service status: a job was queued"
+    },
     "Queueing the build…" : {
-
+      "comment" : "Progress before the Mac starts the build"
     },
     "RTT %llu · retransmits %llu" : {
+      "comment" : "Network monitor: a connection's round-trip time (RTT) and how many packets it resent (retransmits)",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1737,7 +3380,7 @@
 
     },
     "Re-sign" : {
-
+      "comment" : "Kind of a build service job, shown before its number (\"<kind> #12\") on the Developer tab\nTitle of the sheet that code-signs a Mac-built app with another provisioning profile"
     },
     "Re-sign %@ on %@?" : {
       "localizations" : {
@@ -1758,6 +3401,12 @@
     "Re-sign and reinstall the apps with 3 days or less left. Each app's own Refresh button refreshes it whatever it has left." : {
 
     },
+    "Re-sign check" : {
+      "comment" : "Kind of a build service job, shown before its number (\"<kind> #12\") on the Developer tab"
+    },
+    "Re-sign from the Mac" : {
+      "comment" : "Who installed a project's app"
+    },
     "Re-sign with another profile…" : {
 
     },
@@ -1769,6 +3418,9 @@
     },
     "Reachability" : {
 
+    },
+    "Reachable" : {
+      "comment" : "The Mac can reach the device now"
     },
     "Read %@" : {
 
@@ -1792,7 +3444,7 @@
 
     },
     "Recent" : {
-
+      "comment" : "Developer screen, Activity: header of the recently finished builds\nLocation tool: header of the recently simulated places"
     },
     "Recent builds" : {
 
@@ -1801,7 +3453,7 @@
 
     },
     "Refresh" : {
-
+      "comment" : "Button: re-sign and reinstall the app so it doesn't expire"
     },
     "Refresh Apparition now?" : {
 
@@ -1836,11 +3488,58 @@
     "Refresh the process list or start monitoring." : {
 
     },
+    "Refreshed %@" : {
+
+    },
+    "Refreshed %@ with %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Refreshed %1$@ with %2$@"
+          }
+        }
+      }
+    },
+    "Refreshed %@." : {
+      "comment" : "Library status after a refresh; the argument is the app's name\nResult of the Refresh Apps shortcut; the argument lists the apps, like “UTM, expiring Oct 18 and Kodi, expiring Oct 19”"
+    },
+    "Refreshed Apparition." : {
+      "comment" : "Library status after Apparition's own refresh"
+    },
+    "Refreshed itself %@" : {
+
+    },
+    "Refreshed itself %@ with %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Refreshed itself %1$@ with %2$@"
+          }
+        }
+      }
+    },
+    "Refreshes are waiting for you: Apple asked for a two-factor code when Apparition last signed in on its own. Sign in with the remembered password to enter one." : {
+
+    },
     "Refreshes itself with %@ once due, after the other apps. It never looks for a newer Apparition on its own: Check for Update asks, and so does the Refresh Apps shortcut's Check for Updates option. The update applies the next time Apparition closes." : {
+
+    },
+    "Refreshing %@…" : {
+      "comment" : "Library status while an app is re-signed and reinstalled; the argument is the app's name"
+    },
+    "Refreshing Apparition…" : {
+      "comment" : "Library status while Apparition re-signs itself"
+    },
+    "Reinstall" : {
 
     },
     "Release asset" : {
 
+    },
+    "Reload" : {
+      "comment" : "Button: reload this list"
     },
     "Reload Sources" : {
 
@@ -1858,10 +3557,10 @@
 
     },
     "Remove" : {
-
+      "comment" : "Button: remove a paired computer\nButton: remove an imported certificate or profile"
     },
     "Remove %@?" : {
-
+      "comment" : "Confirmation title; the argument is a paired computer's name"
     },
     "Remove App" : {
 
@@ -1881,14 +3580,55 @@
     "Remove from Library" : {
 
     },
+    "Remove this computer?" : {
+
+    },
     "Remove this source" : {
 
+    },
+    "Removed %@." : {
+      "comment" : "Library status after deleting an app from the device; the argument is the app's name"
+    },
+    "Removed certificate" : {
+      "comment" : "Signer name for an app whose signing certificate was deleted"
+    },
+    "Removing %@…" : {
+      "comment" : "Library status while an app is deleted from the device; the argument is the app's name"
     },
     "Removing a computer takes its key away at once. The others keep working." : {
 
     },
+    "Report a Problem…" : {
+      "comment" : "Settings button: opens the problem report"
+    },
+    "Reports" : {
+      "comment" : "Developer screen segment: crash logs and traces"
+    },
     "Reports · %@" : {
 
+    },
+    "Reports · %lld" : {
+      "comment" : "Developer screen segment with how many crash logs and traces there are",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Reports · %lld"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Reports · %lld"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Restore App Data Backup…" : {
 
@@ -1898,6 +3638,29 @@
     },
     "Restore this app's data?" : {
 
+    },
+    "Restored %lld files" : {
+      "comment" : "Tools > App Data: after restoring a backup",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Restored %lld file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Restored %lld files"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Restoring app data…" : {
 
@@ -1911,13 +3674,37 @@
     "Reuse an ID already registered with your Apple account, or use this app's ID. The chosen identity stays assigned for updates and refreshes. Assignments are stored on this device." : {
 
     },
+    "Review %@" : {
+      "comment" : "Heading of the install review; the argument is the app's name"
+    },
+    "Review Install" : {
+      "comment" : "Title of the screen shown before an app is signed and installed"
+    },
     "Review Install Options" : {
 
+    },
+    "Review Install Options before refreshing with a different signer." : {
+      "comment" : "Error on an app's card after its signer changed; Install Options is the app's review screen"
     },
     "Revoke" : {
 
     },
+    "Revoke %@?" : {
+      "comment" : "Confirmation title; the argument is a certificate's name"
+    },
     "Revoke Certificate" : {
+
+    },
+    "Revoke this certificate?" : {
+
+    },
+    "Revoking %@…" : {
+      "comment" : "Progress; the argument is a certificate's name"
+    },
+    "Revoking a certificate stops the apps it signed. If one of the two is Apparition's on another device, get its key instead and this %@ signs with that one." : {
+
+    },
+    "Revoking the certificate…" : {
 
     },
     "Run Setup Again" : {
@@ -1932,6 +3719,9 @@
     "Sampling every second" : {
 
     },
+    "Saved" : {
+      "comment" : "Settings > Pairing: a pairing is saved"
+    },
     "Scan all candidates" : {
 
     },
@@ -1941,10 +3731,16 @@
     "Search" : {
 
     },
+    "Search failed: %@" : {
+      "comment" : "Location search failed; the argument is the system's error"
+    },
     "Searching…" : {
 
     },
     "Section" : {
+
+    },
+    "See which device services this pairing currently exposes." : {
 
     },
     "Send" : {
@@ -1962,17 +3758,35 @@
     "Sent. Waiting for %@ to confirm the code…" : {
 
     },
+    "Service" : {
+      "comment" : "Developer screen segment: the connection to the Mac's build service"
+    },
     "Service password" : {
+
+    },
+    "Serving JIT until the app closes. Stop it here or from Apparition's notification." : {
 
     },
     "Set Up in Developer" : {
 
+    },
+    "Set up your computer" : {
+
+    },
+    "Settings" : {
+      "comment" : "Screen title\nTab title"
+    },
+    "Setup" : {
+      "comment" : "Screen title: first-run setup\nTab title: first-run setup steps"
     },
     "Share Certificate File…" : {
 
     },
     "Share Key File…" : {
 
+    },
+    "Share Signing" : {
+      "comment" : "Screen title: share the signing certificate key with another device"
     },
     "Share Signing with Another Device…" : {
 
@@ -1990,7 +3804,26 @@
 
     },
     "Show %lld older" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Show %lld older"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Show %lld older"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Show Diagnostics tab" : {
 
@@ -2005,7 +3838,7 @@
 
     },
     "Sign" : {
-
+      "comment" : "Diagnostics: button that code-signs a downloaded IPA"
     },
     "Sign Apps With" : {
 
@@ -2026,7 +3859,7 @@
 
     },
     "Sign With" : {
-
+      "comment" : "Section header: choose what code-signs the app (Apple ID or certificate)"
     },
     "Sign an IPA" : {
 
@@ -2040,6 +3873,15 @@
     "Sign in" : {
 
     },
+    "Sign in and choose a signing team before reviewing App IDs." : {
+      "comment" : "Install error"
+    },
+    "Sign in with an Apple ID or import a certificate to install here." : {
+      "comment" : "Why a project's build can't install through Apparition here"
+    },
+    "Sign in with your Apple ID first (Settings), then export again." : {
+
+    },
     "Sign in with your Apple ID to see the certificates and App IDs it uses." : {
 
     },
@@ -2048,6 +3890,26 @@
     },
     "Sign with" : {
 
+    },
+    "Signed and kept refreshed by Apparition." : {
+
+    },
+    "Signed in" : {
+      "comment" : "Settings > Apple ID row when the address isn't known"
+    },
+    "Signed in as %@, team %@." : {
+      "comment" : "Setup > Apple ID; the arguments are the Apple ID and the team's name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Signed in as %1$@, team %2$@."
+          }
+        }
+      }
+    },
+    "Signed in, team %@." : {
+      "comment" : "Setup > Apple ID; the argument is the team's name"
     },
     "Signed in: team %@ (%@)" : {
       "localizations" : {
@@ -2062,8 +3924,40 @@
     "Signed with" : {
 
     },
+    "Signing" : {
+      "comment" : "Project page segment: how the app is code-signed on this device\nScreen title: your own certificates and provisioning profiles"
+    },
+    "Signing Files" : {
+      "comment" : "Screen title: signing files that were imported"
+    },
+    "Signing failed." : {
+      "comment" : "Error on an app's card when the signer gave no reason"
+    },
+    "Signing failed: %@" : {
+      "comment" : "Error on an app's card; the argument is the signer's reason"
+    },
+    "Signing gave %@ (team %@) instead of %@ (team %@), which would install a second copy, so it wasn't installed." : {
+      "comment" : "Error on Apparition's card; the arguments are a bundle ID, a team ID, Apparition's bundle ID and its team ID",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Signing gave %1$@ (team %2$@) instead of %3$@ (team %4$@), which would install a second copy, so it wasn't installed."
+          }
+        }
+      }
+    },
+    "Signing in…" : {
+      "comment" : "Activity bar"
+    },
+    "Signs on this %@" : {
+
+    },
     "Signs the app with another of the Mac's provisioning profiles and installs it over the copy on %@." : {
 
+    },
+    "Signs with %@" : {
+      "comment" : "Under a profile: the certificates it signs with, as a list (\"A or B\")"
     },
     "Simulate %@" : {
 
@@ -2080,11 +3974,28 @@
     "Skip" : {
 
     },
+    "Some app files could not be read; the backup is incomplete." : {
+      "comment" : "Tools > App Data: backup failure"
+    },
+    "Some frames are address-only because this report doesn't identify them as symbols from the app binary. The Apparition Store has symbols for kept builds, but they can't resolve frames the crash log attributes to other binaries." : {
+
+    },
     "Some monitors, location simulation, and connection profiles require Apple's developer services. Have Xcode prepare this device; a restart may unmount its developer image." : {
 
     },
+    "Some of %@'s data didn't copy, so the old copy (%@) is still installed." : {
+      "comment" : "Note after installing an app over a copy signed by another team; the arguments are the app's name and the old copy's bundle ID",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Some of %1$@'s data didn't copy, so the old copy (%2$@) is still installed."
+          }
+        }
+      }
+    },
     "Source" : {
-
+      "comment" : "Add Source sheet: header of the field for the source's URL (an app source, as in AltStore)\nName of an app source that gives none of its own"
     },
     "Source URL or github:owner/repo" : {
 
@@ -2110,6 +4021,9 @@
     "Starting at %@…" : {
 
     },
+    "Starting…" : {
+      "comment" : "Settings: Debugging from a Computer is starting"
+    },
     "Status" : {
 
     },
@@ -2117,7 +4031,7 @@
 
     },
     "Stop" : {
-
+      "comment" : "Button that ends the refresh or install under way\nButton that stops a running activity (JIT session, monitoring, simulated location)\nNotification action while Apparition is an app's JIT debugger: ends the JIT session, the app keeps running"
     },
     "Stop Condition" : {
 
@@ -2134,14 +4048,20 @@
     "Stop and Use the Real Location" : {
 
     },
+    "Stopped before it finished." : {
+      "comment" : "Library status after Stop ended an install or refresh"
+    },
+    "Stopped listening: %@" : {
+      "comment" : "Error waiting for a nearby device's certificate key; the argument is the network error"
+    },
     "Stopping…" : {
-
+      "comment" : "Library status after Stop is tapped, until the install or refresh ends\nStop button while the refresh or install is ending"
     },
     "Stops" : {
-
+      "comment" : "Debugging from a Computer: when it turns itself off"
     },
     "Stops in" : {
-
+      "comment" : "Debugging from a Computer: time left before it turns itself off, followed by a duration"
     },
     "Submit" : {
 
@@ -2155,41 +4075,102 @@
     "Sysdiagnose" : {
 
     },
+    "System" : {
+
+    },
     "System CPU fields" : {
 
     },
     "Takes effect at the next sign-in." : {
 
     },
+    "Talking to the %@…" : {
+      "comment" : "Activity bar: Apparition is working with this device's services; the argument is iPhone, iPad, Apple TV or headset"
+    },
+    "Tap Trust on %@ to let Apparition install there." : {
+      "comment" : "Library status while a watch app installs; the argument is the Apple Watch's name"
+    },
+    "Tap Trust on the Watch to let Apparition remove %@ there." : {
+      "comment" : "Library status while removing an app's watch app; the argument is the app's name"
+    },
     "Target" : {
 
     },
     "Team" : {
-
+      "comment" : "Settings > Apple ID: the developer team row"
+    },
+    "Team %@" : {
+      "comment" : "A certificate's team; the argument is the team ID\nA signing team ID, e.g. 'Team ABCDE12345'"
     },
     "Tell them to whoever opens the file; don't send them with it. Anyone with both can sign as this Apple ID." : {
 
     },
     "Text Again" : {
-
+      "comment" : "Two-factor: button that sends the SMS code again"
     },
     "Text a Code To…" : {
+
+    },
+    "That app isn't installed through Apparition any more." : {
+      "comment" : "Error of the Launch with JIT shortcut"
+    },
+    "The %@ ended the log stream." : {
+      "comment" : "Tools > Console: the whole device's log stopped; the argument is this device (iPhone, iPad, Apple TV, headset)"
+    },
+    "The %@'s log as it's written, one app's or everything." : {
+
+    },
+    "The Apple ID adds its team ID to the app's bundle ID, so this copy has data of its own, next to a copy signed by another team." : {
 
     },
     "The Developer tools work with Apparition Store, an open-source build service you run on your own Mac. It builds your Xcode projects with your developer certificate, installs them on devices paired with the Mac, keeps every signed build, and collects crash logs and debug traces. From here you can start builds, install kept builds on this %@, re-sign apps with another profile and read their reports." : {
 
     },
     "The Five Words" : {
+      "comment" : "Section header: the five-word passphrase that opens the key file"
+    },
+    "The ID for this extension is assigned to another app. Deselect it or choose another App ID." : {
 
+    },
+    "The Mac" : {
+      "comment" : "Who installed a project's app"
+    },
+    "The Mac builds and keeps the app; Apparition downloads it from the build service and signs it with this %@'s own identity. It doesn't need the Mac to reach %@, so it works away from home, and with a free Apple ID." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The Mac builds and keeps the app; Apparition downloads it from the build service and signs it with this %1$@'s own identity. It doesn't need the Mac to reach %2$@, so it works away from home, and with a free Apple ID."
+          }
+        }
+      }
     },
     "The Mac can't reach %@ right now, and re-signing replaces the app in place through the Xcode tunnel." : {
 
+    },
+    "The Mac can't reach %@ right now." : {
+      "comment" : "Why the Mac can't install a project's build through the Xcode tunnel; the argument is the device's name"
+    },
+    "The Mac finished build #%@ but did not keep it." : {
+      "comment" : "Developer tab; the argument is the build's number"
+    },
+    "The Mac installs it through Xcode's tunnel with its own certificate. Quick for updates, and the only route that can launch the app from here, but the Mac has to reach %@ and Apparition isn't involved." : {
+
+    },
+    "The Mac kept no build of this app, so it builds %@ from its current checkout first, without installing it, and re-signs that build." : {
+      "comment" : "Re-sign sheet: where the app comes from; the argument is a project's name"
     },
     "The OS grants access only to this app's data container. Caches, saved state, symlinks, and system files are excluded." : {
 
     },
     "The Password" : {
-
+      "comment" : "Section header: the password of the exported .p12 certificate file"
+    },
+    "The anisette server at %@ didn't give Apple's sign-in what it needs. If this is a paired-only Apparition companion, open Connection and choose Pair and Use, then approve the matching code on that computer. Otherwise, check that the server is an up-to-date anisette v3 server." : {
+      "comment" : "Sign-in error; the argument is host:port. Keep the word 'anisette': Apparition looks for it in saved errors. Connection and Pair and Use are a screen and its button"
+    },
+    "The app was removed from the device, but not from the library: %@" : {
+      "comment" : "Error on the app-limit card; the argument is the reason"
     },
     "The app's data is not backed up and may be lost." : {
 
@@ -2197,14 +4178,93 @@
     "The build service has no projects yet. Register one from Apparition on the Mac, or add it to Apparition Store's config.json." : {
 
     },
+    "The build service isn't answering right now (HTTP %@)." : {
+      "comment" : "Build service error; the argument is an HTTP status code"
+    },
+    "The build the Mac kept: %@." : {
+      "comment" : "Re-sign sheet: where the app comes from; the argument is a build number"
+    },
+    "The chosen profile is no longer available." : {
+      "comment" : "Install error"
+    },
+    "The chosen signer is no longer available. Review Install Options before refreshing." : {
+      "comment" : "Error on an app's card; Install Options is the app's review screen"
+    },
+    "The chosen signing plan is no longer available." : {
+      "comment" : "Install error after the install review"
+    },
+    "The companion connection was cancelled." : {
+      "comment" : "Sign-in error about the paired companion computer"
+    },
+    "The connection changed; try again." : {
+      "comment" : "Build service error"
+    },
+    "The connection to this %@ dropped, so it's back at its real location. Start it again to go on." : {
+      "comment" : "Tools > Location: the simulated location ended; the argument is this device (iPhone, iPad, Apple TV, headset)"
+    },
+    "The device connection dropped. Apparition asked it to clear the condition; check the target app if the effect remains." : {
+      "comment" : "Tools > Connection Conditions: the simulated network condition's session ended because the connection dropped"
+    },
+    "The device could not open its local companion adapter." : {
+      "comment" : "Sign-in error: a local network listener for the companion connection failed to start"
+    },
+    "The device did not confirm that it cleared the condition." : {
+      "comment" : "Tools > Connection Conditions: a simulated network condition may still be active"
+    },
+    "The device ended its activity stream." : {
+      "comment" : "Tools: the CPU and memory monitor stopped because the device ended it"
+    },
+    "The device ended its network stream." : {
+      "comment" : "Tools: the network connection monitor stopped because the device ended it"
+    },
+    "The download from %@ is damaged (%@)." : {
+      "comment" : "Developer Disk Image download failure; %1$@ is the host (GitHub), %2$@ the reason",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The download from %1$@ is damaged (%2$@)."
+          }
+        }
+      }
+    },
+    "The downloaded app says it's version %@, not %@." : {
+      "comment" : "Error updating Apparition; the arguments are version numbers",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The downloaded app says it's version %1$@, not %2$@."
+          }
+        }
+      }
+    },
+    "The encrypted companion channel could not authenticate this device." : {
+      "comment" : "Sign-in error about the paired companion computer"
+    },
     "The file holds your certificate and its private key. With its password, anyone can sign apps as your Apple ID. Only give it to an app you trust." : {
 
+    },
+    "The installed copy belongs to another signing team. Choose Start with empty data to delete it before installing." : {
+
+    },
+    "The log stream ended: %@ may have quit." : {
+      "comment" : "Tools > Console: one process's log stopped; the argument is the app or process name"
     },
     "The newest release with an .ipa whose name contains this text is used; the shortest match wins, so \"visionOS\" picks UTM-visionOS.ipa over UTM-Remote-visionOS.ipa. A name ending in .ipa matches exactly. A release with only a .deb package (how Kodi is published) is unpacked, and its app installed." : {
 
     },
     "The old one stops working at once, and every computer you allowed with it is asked again." : {
 
+    },
+    "The other device closed the connection." : {
+      "comment" : "Error handing a certificate key between nearby devices"
+    },
+    "The other device didn't answer." : {
+      "comment" : "Error handing a certificate key to a nearby device"
+    },
+    "The other device sent too much." : {
+      "comment" : "Error handing a certificate key between nearby devices: a message was too large"
     },
     "The password as a QR code" : {
 
@@ -2215,17 +4275,86 @@
     "The profile this app's build was made for, or the one chosen for it before." : {
 
     },
+    "The provisioning profile now uses a different App ID. Review Install Options before installing." : {
+      "comment" : "Error on an app's card; Install Options is the app's review screen"
+    },
+    "The refreshed copy is ready. Close Apparition to apply it, then open it again." : {
+
+    },
+    "The reinstall didn't take: this is still the copy from before." : {
+      "comment" : "Error on Apparition's card after a self-refresh or update didn't apply"
+    },
+    "The release site gave no answer." : {
+      "comment" : "Error checking for or downloading an Apparition update"
+    },
     "The remembered password is deleted too, so refreshes stop until you sign in again." : {
 
+    },
+    "The saved companion address or credential is invalid. Pair again using Find Companion." : {
+      "comment" : "Sign-in error about the paired companion computer. Find Companion is a button"
+    },
+    "The server refused %@'s download (HTTP %lld). The source may need its own app or account." : {
+      "comment" : "Install error; the arguments are the app's name and an HTTP status code",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The server refused %1$@'s download (HTTP %2$lld). The source may need its own app or account."
+          }
+        }
+      }
     },
     "The service list is what this device advertises to the current pairing. It is a capability snapshot, not a guarantee that every Instruments channel or app container will accept access." : {
 
     },
+    "The service refused the request (HTTP %@)." : {
+      "comment" : "Build service error; the argument is an HTTP status code"
+    },
+    "The service returned an unsupported or oversized response." : {
+      "comment" : "Build service error"
+    },
     "The simulated location holds while Apparition runs (it stays running in the background meanwhile) and goes back to the real one when you stop it, or when the connection drops. It needs the developer disk image, which Xcode mounts and a restart removes." : {
 
     },
+    "The site's latest release is %@, which isn't newer than this copy (%@)." : {
+      "comment" : "Error on Apparition's card; the arguments are version numbers",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The site's latest release is %1$@, which isn't newer than this copy (%2$@)."
+          }
+        }
+      }
+    },
+    "The source's download link for %@ isn't a valid address." : {
+      "comment" : "Install error; the argument is the app's name"
+    },
+    "The two-factor code wasn't entered. Sign in again when you're ready; refreshes wait until then." : {
+      "comment" : "Sign-in error: the person left the two-factor prompt unanswered"
+    },
+    "The update is ready. Close Apparition to install it." : {
+      "comment" : "Library status: the update is signed and waits for Apparition to close"
+    },
     "The update is waiting in %@ and applies as soon as Apparition closes. Open Apparition again afterwards." : {
 
+    },
+    "The watch app didn't install on %@: %@" : {
+      "comment" : "Note after installing an app with a watch app; the arguments are the Apple Watch's name and the reason",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The watch app didn't install on %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "The watch app didn't install on the Apple Watch." : {
+      "comment" : "Error on an app's card"
+    },
+    "The watch app is installed on %@." : {
+      "comment" : "Note after installing an app with a watch app; the argument is the Apple Watch's name"
     },
     "The words %@ shows with this file. They open it once on this %@ and aren't stored. Apps signed with that Apple ID here then use the same certificate, rather than another of the account's two." : {
       "localizations" : {
@@ -2244,7 +4373,51 @@
 
     },
     "This %@" : {
-
+      "comment" : "Settings section header about this device; the argument is iPhone, iPad, Apple TV or Headset"
+    },
+    "This %@ already has %@ signed by team %@, and %@ won't replace it with a copy from team %@. Sign with team %@'s certificate, or delete the app first (its data goes with it)." : {
+      "comment" : "Arguments: device kind (iPhone, iPad, Apple TV, headset), bundle ID, team ID, OS name (iOS, visionOS…), team ID, team ID",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This %1$@ already has %2$@ signed by team %3$@, and %4$@ won't replace it with a copy from team %5$@. Sign with team %6$@'s certificate, or delete the app first (its data goes with it)."
+          }
+        }
+      }
+    },
+    "This %@ already has %@ signed by team %@, and %@ won't replace it with a copy signed by team %@. Sign it with team %@'s certificate, or delete the app from the %@ first (its data goes with it)." : {
+      "comment" : "Error on an app's card; the arguments are the device (iPhone, iPad, Apple TV or headset), a bundle ID, the installed copy's team ID, the OS name, the new team ID, the installed team ID again and the Home Screen's name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This %1$@ already has %2$@ signed by team %3$@, and %4$@ won't replace it with a copy signed by team %5$@. Sign it with team %6$@'s certificate, or delete the app from the %7$@ first (its data goes with it)."
+          }
+        }
+      }
+    },
+    "This %@ already has as many apps signed by free Apple IDs as %@ allows. Remove one, then try again." : {
+      "comment" : "Error when installd's limit of three free-profile apps is reached; the arguments are the device (iPhone, iPad, Apple TV or headset) and the OS name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This %1$@ already has as many apps signed by free Apple IDs as %2$@ allows. Remove one, then try again."
+          }
+        }
+      }
+    },
+    "This %@ already has as many apps signed by free Apple IDs as %@ allows: %@" : {
+      "comment" : "Error when installd's limit of three free-profile apps is reached; the arguments are the device (iPhone, iPad, Apple TV or headset), the OS name and the bundle IDs holding the slots",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This %1$@ already has as many apps signed by free Apple IDs as %2$@ allows: %3$@"
+          }
+        }
+      }
     },
     "This %@ hasn't installed it from here yet. When it does, Apparition keeps it signed and refreshed like its other apps." : {
 
@@ -2259,6 +4432,9 @@
         }
       }
     },
+    "This %@ no longer trusts Apparition's pairing, so installs, refreshes and JIT fail until you pair again." : {
+
+    },
     "This %@ reports its real location." : {
 
     },
@@ -2268,17 +4444,38 @@
     "This %@'s free-account app limit is reached" : {
 
     },
+    "This App ID is assigned to another team. Review the install with the selected Apple ID first." : {
+      "comment" : "Error on an app's card"
+    },
+    "This ID is assigned to %@. Installing replaces that assignment and stops refreshing the previous app." : {
+
+    },
+    "This ID is reserved for Apparition, an extension, or a pending data transfer." : {
+
+    },
     "This OS build may not expose Instruments' connection-condition service." : {
+
+    },
+    "This app" : {
 
     },
     "This app has no extensions." : {
 
+    },
+    "This build service is too old to hand builds to the device." : {
+      "comment" : "Why a project's build can't install through Apparition here"
     },
     "This changes network or thermal conditions system-wide for as long as this session remains active." : {
 
     },
     "This collects full device diagnostics and writes the archive into Apparition's temporary storage." : {
 
+    },
+    "This companion doesn't offer the encrypted anisette channel. Update Apparition on that computer, then try again." : {
+      "comment" : "Companion pairing error: the desktop app is too old"
+    },
+    "This copy of Apparition has no provisioning profile to renew." : {
+      "comment" : "Error on Apparition's card"
     },
     "This copy was built by an Apparition Store, so a debug trace of this run (its log, breadcrumbs and app state) goes back to that Store, where you can read it next to the build. Copies from the release site don't offer this." : {
 
@@ -2289,14 +4486,53 @@
     "This device" : {
 
     },
+    "This device couldn't save the companion credential in Keychain." : {
+      "comment" : "Companion pairing error"
+    },
+    "This device is offline. Connect to the internet and try again." : {
+      "comment" : "Developer Disk Image download failure"
+    },
+    "This extension's ID does not belong to the app." : {
+
+    },
     "This fetches Xcode's disk image from a public GitHub mirror (doronz88/DeveloperDiskImage). Apple's servers still personalize it for this device before it mounts, so a changed file is refused. Nothing else is sent." : {
 
     },
     "This folder is empty or the OS didn't vend it." : {
 
     },
-    "This lists what your Apple ID has registered with Apple, so Apparition asks Apple only when you press the button%@. Signing with your own certificate never needs this screen." : {
+    "This installs over %@ (%@). Keeping data lets the replacement app access that copy's files. Starting empty deletes that copy and its data before installing." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This installs over %1$@ (%2$@). Keeping data lets the replacement app access that copy's files. Starting empty deletes that copy and its data before installing."
+          }
+        }
+      }
+    },
+    "This is an AltStore PAL source: its apps install only through the EU App Marketplace, not by sideloading, so Apparition can't install them." : {
 
+    },
+    "This isn't an AltStore source: it lists no apps." : {
+      "comment" : "Error loading an app source"
+    },
+    "This lists what your Apple ID has registered with Apple, so Apparition asks Apple only when you press the button, and signs in with the remembered password to do it. Signing with your own certificate never needs this screen." : {
+
+    },
+    "This lists what your Apple ID has registered with Apple, so Apparition asks Apple only when you press the button. Signing with your own certificate never needs this screen." : {
+
+    },
+    "This selection needs more new App IDs (%lld) than your account has available (%lld). Remove extensions or reuse another ID." : {
+      "comment" : "Install review: the first number is the App IDs the selection needs, the second those the account may still register this week",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This selection needs more new App IDs (%1$lld) than your account has available (%2$lld). Remove extensions or reuse another ID."
+          }
+        }
+      }
     },
     "This source lists no apps" : {
 
@@ -2304,24 +4540,14 @@
     "This uses Instruments' device service. CPU and physical memory fields vary by OS; a dash means the device did not report that value." : {
 
     },
+    "To do" : {
+      "comment" : "Setup step status: not done yet"
+    },
     "Tools" : {
-
-    },
-    "Tools/debugtrace-mcp pair" : {
-
-    },
-    "Tools/debugtrace-mcp pair --host %@%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Tools/debugtrace-mcp pair --host %1$@%2$@"
-          }
-        }
-      }
+      "comment" : "Tab title: device tools (processes, console, location)"
     },
     "Trace · %@" : {
-
+      "comment" : "A debug trace in the reports list, with its build"
     },
     "Troubleshooting" : {
 
@@ -2330,10 +4556,19 @@
 
     },
     "Tunnel" : {
+      "comment" : "Diagnostics: button that opens a tunnel to this service"
+    },
+    "Turn LocalDevVPN on whenever Apparition installs, refreshes or enables JIT." : {
 
     },
     "Two-Factor Code" : {
 
+    },
+    "Type the address and port the other device shows, like 192.168.1.20:52144" : {
+      "comment" : "Error for a mistyped receiver address when sharing a certificate key"
+    },
+    "Type the companion's address as ip:port, not %@." : {
+      "comment" : "Error for a mistyped companion address; the argument is what was typed"
     },
     "UDID" : {
 
@@ -2344,6 +4579,9 @@
     "Unattended refreshes need Remember password on and the companion reachable." : {
 
     },
+    "Unknown process" : {
+      "comment" : "Network monitor: a connection with no process"
+    },
     "Unlink from %@" : {
 
     },
@@ -2351,13 +4589,25 @@
 
     },
     "Up" : {
+      "comment" : "App Data toolbar: go to the parent folder"
+    },
+    "Up to date" : {
+      "comment" : "Project target badge: the installed build is the checkout's commit"
+    },
+    "Update" : {
 
+    },
+    "Update Apparition on that computer to pair over the encrypted channel." : {
+      "comment" : "Companion pairing error: the desktop app is too old"
+    },
+    "Update Apparition on that computer, then pair again to enable Apple connection relay access." : {
+      "comment" : "Companion pairing error: the desktop app didn't grant relaying Apple connections"
     },
     "Update Apparition to %@?" : {
 
     },
     "Update available" : {
-
+      "comment" : "Notification title when one app or Apparition has an update"
     },
     "Update ready · %@" : {
 
@@ -2365,11 +4615,35 @@
     "Update to %@" : {
 
     },
+    "Updated Apparition." : {
+      "comment" : "Library status after Apparition's own update"
+    },
+    "Updates: %@" : {
+      "comment" : "Update check result in Shortcuts; the argument lists apps with their new versions, like “UTM 4.6 and Kodi 21”"
+    },
+    "Updating Apparition…" : {
+      "comment" : "Library status while Apparition downloads and installs its own update"
+    },
     "Use" : {
-
+      "comment" : "Button: use this companion\nLocation tool: simulate the typed coordinates"
+    },
+    "Use %@" : {
+      "comment" : "Button: switch the connection to the companion computer named in the argument"
+    },
+    "Use Companion" : {
+      "comment" : "Button: switch the connection to the companion"
+    },
+    "Use Find Companion and pair with your computer before signing in." : {
+      "comment" : "Sign-in error: no companion computer is paired yet"
+    },
+    "Use LocalDevVPN" : {
+      "comment" : "Button: switch the connection to LocalDevVPN"
     },
     "Use My Devices" : {
 
+    },
+    "Use Shared Signing" : {
+      "comment" : "Screen title: a shared signing key file arrived"
     },
     "Use This Key" : {
 
@@ -2377,14 +4651,29 @@
     "Use a Companion's Server" : {
 
     },
+    "Use an HTTPS service address, or HTTP on localhost. Do not include credentials, a path or query." : {
+      "comment" : "Build service error: the typed address isn't allowed"
+    },
     "Use as relay" : {
 
+    },
+    "Use github:owner/repo, not github:%@." : {
+      "comment" : "Error adding a GitHub source; the argument is what was entered after github:"
     },
     "Use the HTTPS address the Mac is reachable at (for example through Tailscale) and the password set with node server.js set-password. Remembered passwords stay in this device's Keychain; Disconnect forgets it." : {
 
     },
-    "Using %@'s server" : {
+    "Used by %@" : {
 
+    },
+    "Using %@'s server" : {
+      "comment" : "Anisette menu: the argument is the companion computer's name"
+    },
+    "Using %@, and it answered." : {
+      "comment" : "Connection: the companion in use (its name or address) answered a check"
+    },
+    "Using %@." : {
+      "comment" : "Connection: the companion in use, by name or address"
     },
     "Using Your Own Developer Account" : {
 
@@ -2396,7 +4685,13 @@
 
     },
     "Version %@" : {
-
+      "comment" : "An app's version, e.g. 'Version 1.2.0'"
+    },
+    "Waited for a refresh already running." : {
+      "comment" : "Result of the Refresh Apps shortcut, before what the refresh did"
+    },
+    "Waiting" : {
+      "comment" : "Setup step status: waits for an earlier step"
     },
     "Waiting as “%@”…" : {
 
@@ -2407,10 +4702,25 @@
     "Waiting for a computer…" : {
 
     },
+    "Waiting for a provisioning profile for this certificate that lists this %@. Share or open the .mobileprovision next." : {
+      "comment" : "Import sheet: a certificate arrived without its profile; the argument is the device (iPhone, iPad, Apple TV, headset)"
+    },
     "Waiting for lines…" : {
 
     },
     "Waiting for network activity…" : {
+
+    },
+    "Waiting for the 2FA code" : {
+      "comment" : "Activity bar during sign-in"
+    },
+    "Waiting for the certificate this profile was made for. Share or open its .p12 next." : {
+      "comment" : "Import sheet: a profile arrived without its certificate"
+    },
+    "Waiting for the pairing code" : {
+      "comment" : "Activity bar while pairing with the device"
+    },
+    "What runs on this %@, and ending it." : {
 
     },
     "When Instruments Is Missing" : {
@@ -2422,29 +4732,91 @@
     "When the Mac keeps a newer build, Apparition downloads it, signs it with this %@'s own identity and installs it, using the signing plan you chose the first time." : {
 
     },
+    "When you turn it off" : {
+      "comment" : "Debugging from a Computer: it runs until turned off"
+    },
     "Which app?" : {
 
     },
     "Working…" : {
+      "comment" : "Activity bar: Apparition is busy"
+    },
+    "You can come back to Setup at any time." : {
 
     },
     "Your Apple ID is verified. Developer access can be retried for 15 minutes without entering your password or another code." : {
 
     },
+    "Your Apple ID signs for 7 days at a time and needs the anisette server. A free account has two certificates and ten App IDs a week. Each app can choose otherwise in its menu in the Library." : {
+
+    },
     "Your Certificates" : {
+
+    },
+    "Your Projects" : {
+
+    },
+    "Your certificate keeps the app's bundle ID." : {
 
     },
     "Your companion, %@, is remembered: choose Companion to switch back." : {
 
     },
+    "Your computer didn't answer at its home address or over Tailscale. Away from home, check that Tailscale is connected on this %@ and on your computer, and that Apparition is running there, then try again." : {
+      "comment" : "JIT or install failure: the companion computer can't be reached. The argument is this device (iPhone, iPad, Apple TV, headset)"
+    },
     "Your other devices and computers can sign with this %@'s certificate too, rather than each making its own." : {
 
     },
-    "^[%lld app](inflect: true)" : {
+    "Your own certificate signs offline, without signing in or contacting Apple, for as long as its profile lasts (usually a year). Each app can choose otherwise in its menu in the Library; the change applies at its next refresh." : {
 
     },
-    "^[%lld app](inflect: true) due for refresh" : {
+    "Your password is remembered on this %@, so refreshes sign in on their own. Sign in now to check it." : {
 
+    },
+    "^[%lld app](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld app"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld apps"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "^[%lld app](inflect: true) due for refresh" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld app due for refresh"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld apps due for refresh"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "^[%lld app](inflect: true), %lld under Your Projects" : {
       "localizations" : {
@@ -2457,41 +4829,250 @@
       }
     },
     "^[%lld app](inflect: true), under Your Projects" : {
-
-    },
-    "apparition signing hand-off --apple-id %@" : {
-
-    },
-    "expires %@" : {
-
-    },
-    "https://example.com/source.json or github:owner/repo" : {
-
-    },
-    "https://your-mac.example.com" : {
-
-    },
-    "next expiry %@" : {
-
-    },
-    "one has expired" : {
-
-    },
-    "peer: %@ %@" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "peer: %1$@ %2$@"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld app, under Your Projects"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld apps, under Your Projects"
+                }
+              }
+            }
           }
         }
       }
     },
-    "pid %lld" : {
+    "a build" : {
+      "comment" : "What is installed, when its commit or build number isn't known"
+    },
+    "about 18 MB" : {
+      "comment" : "Size of the Developer Disk Image download, inserted in \"Download (about 18 MB)\" and mid-sentence"
+    },
+    "app lookup failed" : {
+      "comment" : "Listing the apps on this device failed and the device gave no reason"
+    },
+    "by Apparition on the device" : {
+      "comment" : "Install summary fragment: Apparition on the device did the install"
+    },
+    "checkout at %@" : {
+      "comment" : "Install summary fragment: the checkout's newer commit"
+    },
+    "couldn't back up this app" : {
+      "comment" : "Tools > App Data: backing up an app's data failed and the device gave no reason"
+    },
+    "couldn't browse this app's data" : {
+      "comment" : "Tools > App Data: listing an app's files failed and the device gave no reason"
+    },
+    "couldn't end the process" : {
+      "comment" : "Tools > Processes: ending a process failed and the device gave no reason"
+    },
+    "couldn't export this file" : {
+      "comment" : "Tools > App Data: exporting a file failed and the device gave no reason"
+    },
+    "couldn't list the processes" : {
+      "comment" : "Tools > Processes: listing failed and the device gave no reason"
+    },
+    "couldn't read connection conditions" : {
+      "comment" : "Tools > Connection Conditions: listing the network conditions the device can simulate failed"
+    },
+    "couldn't read device services" : {
+      "comment" : "Tools > Developer Services: listing failed and the device gave no reason"
+    },
+    "couldn't restore this app backup" : {
+      "comment" : "Tools > App Data: restoring an app's data failed and the device gave no reason"
+    },
+    "data copy failed" : {
+      "comment" : "Copying an app's data to its new copy failed and the device gave no reason"
+    },
+    "debuggable (JIT works)" : {
+      "comment" : "A provisioning profile's details: apps it signs can use JIT"
+    },
+    "expired" : {
+      "comment" : "Why an imported certificate can't sign; completes \"<certificate> isn't offered: expired.\""
+    },
+    "expires %@" : {
+      "comment" : "A provisioning profile's details: its expiry date"
+    },
+    "extended virtual addressing" : {
+      "comment" : "An entitlement a provisioning profile grants"
+    },
+    "for %@" : {
+      "comment" : "A build sent from another computer: the device it was built for, in a list joined by ·"
+    },
+    "from %@" : {
+      "comment" : "A build sent from another computer: which computer, in a list joined by ·"
+    },
+    "grants %@" : {
+      "comment" : "A provisioning profile's details: the entitlements it grants, as a list"
+    },
+    "headset" : {
+      "comment" : "What Apparition calls the Apple Vision Pro it runs on, lowercase, inserted mid-sentence as in \"this headset\" (on iPhone this is \"iPhone\", on Apple TV \"Apple TV\")"
+    },
+    "https://example.com/source.json or github:owner/repo" : {
+      "comment" : "Placeholder of the source field: keep the URL and github:owner/repo as they are"
+    },
+    "iPad app" : {
+      "comment" : "Library: what kind of app a project build is"
+    },
+    "iPad app · compatibility mode" : {
+      "comment" : "Library: an iPad app that runs on this device in compatibility mode"
+    },
+    "iPad-compatible app" : {
+      "comment" : "Library: an app that runs on iPad, kind unknown"
+    },
+    "iPhone app" : {
+      "comment" : "Library: what kind of app a project build is"
+    },
+    "iPhone app · compatibility mode" : {
+      "comment" : "Library: an iPhone app that runs on this device in compatibility mode"
+    },
+    "increased debugging memory limit" : {
+      "comment" : "An entitlement a provisioning profile grants"
+    },
+    "increased memory limit" : {
+      "comment" : "An entitlement a provisioning profile grants"
+    },
+    "install failed" : {
+      "comment" : "Installing an app failed and the device gave no reason; shown after the app name"
+    },
+    "installed %@" : {
+      "comment" : "Install summary fragment: the commit or build number installed"
+    },
+    "installed a build" : {
+      "comment" : "Install summary fragment, when the build isn't known"
+    },
+    "it doesn't match its manifest" : {
+      "comment" : "Why a Developer Disk Image download is damaged, inserted in parentheses"
+    },
+    "less than a minute" : {
+      "comment" : "Debugging from a Computer: time left before it stops"
+    },
+    "location simulation failed" : {
+      "comment" : "Tools > Location: simulating a location failed and the device gave no reason"
+    },
+    "made on %@" : {
+      "comment" : "A certificate's details, in a list joined by ·: the computer or device it was made on"
+    },
+    "needs %@+" : {
+      "comment" : "An app's details, in a list joined by ·: the lowest OS version it runs on, e.g. 'needs 17.0+'"
+    },
+    "next expiry %@" : {
+
+    },
+    "no profile for this %@" : {
+      "comment" : "Why an imported certificate can't sign; completes \"<certificate> isn't offered: …\". The argument is the device (iPhone, iPad, Apple TV, headset)"
+    },
+    "not debuggable" : {
+      "comment" : "A provisioning profile's details: apps it signs can't use JIT"
+    },
+    "not installed from the Mac yet" : {
+      "comment" : "A project target's install summary"
+    },
+    "not reachable" : {
+      "comment" : "A device the Mac can install to isn't reachable now"
+    },
+    "not signed in (sign in, or turn on Remember password for unattended refreshes)" : {
+      "comment" : "Why a refresh or install couldn't sign; Remember password is a toggle on the sign-in screen"
+    },
+    "not signed in: Apple asked for a two-factor code, so sign in again to continue" : {
+      "comment" : "Why a refresh or install couldn't sign; shown on the app's card and in Shortcuts results"
+    },
+    "not signed yet" : {
+      "comment" : "Project page, Signing: the app hasn't been signed yet"
+    },
+    "offered as a download" : {
+      "comment" : "Install summary fragment: the build was offered to the device to download"
+    },
+    "one has expired" : {
 
     },
     "process unavailable" : {
-
+      "comment" : "Network monitor: the connection's process isn't known"
+    },
+    "re-signed with %@" : {
+      "comment" : "Install summary fragment: the profile or identity it was re-signed with"
+    },
+    "reachable" : {
+      "comment" : "A device the Mac can install to is reachable now"
+    },
+    "running…" : {
+      "comment" : "Diagnostics: an attempt that hasn't finished"
+    },
+    "sign-in failed: %@" : {
+      "comment" : "Why a refresh or install couldn't sign; the argument is the sign-in error"
+    },
+    "sysdiagnose capture failed" : {
+      "comment" : "Tools > Sysdiagnose: capturing failed and the device gave no reason. Keep \"sysdiagnose\" (Apple's tool name)"
+    },
+    "the activity monitor failed" : {
+      "comment" : "Tools: the CPU and memory monitor failed and the device gave no reason"
+    },
+    "the device refused this condition" : {
+      "comment" : "Tools > Connection Conditions: the device would not simulate the chosen network condition"
+    },
+    "the log stream failed" : {
+      "comment" : "Tools > Console: the device log stream failed and the device gave no reason"
+    },
+    "the network monitor failed" : {
+      "comment" : "Tools: the network connection monitor failed and the device gave no reason"
+    },
+    "the other device" : {
+      "comment" : "Stands in for a nearby device's name when it sent none, mid-sentence"
+    },
+    "tvOS app" : {
+      "comment" : "Library: what kind of app a project build is, on Apple TV"
+    },
+    "uncommitted changes" : {
+      "comment" : "A project's checkout has uncommitted changes"
+    },
+    "uncommitted: %@" : {
+      "comment" : "A project's checkout: its one uncommitted file"
+    },
+    "uncommitted: %@ and %lld more" : {
+      "comment" : "A project's checkout: the first uncommitted file and how many others",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "uncommitted: %1$@ and %2$lld more"
+          }
+        }
+      }
+    },
+    "uninstall failed" : {
+      "comment" : "Deleting an app from this device failed and the device gave no reason"
+    },
+    "unknown" : {
+      "comment" : "A git branch or checkout that isn't known"
+    },
+    "unknown build" : {
+      "comment" : "A report's build, when it isn't known"
+    },
+    "unknown team" : {
+      "comment" : "Signer choice: an imported certificate whose developer team isn't known"
+    },
+    "up to date" : {
+      "comment" : "Install summary fragment: the installed commit is the checkout's"
+    },
+    "visionOS app" : {
+      "comment" : "Library: what kind of app a project build is, on Apple Vision Pro"
+    },
+    "watch install failed" : {
+      "comment" : "Installing an app on the Apple Watch failed and the device gave no reason"
+    },
+    "watch lookup failed" : {
+      "comment" : "Reading the Apple Watches paired with the iPhone failed and the device gave no reason"
+    },
+    "watch removal failed" : {
+      "comment" : "Removing an app from the Apple Watch failed and the device gave no reason"
     },
     "·" : {
 

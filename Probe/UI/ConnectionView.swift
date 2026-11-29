@@ -4,8 +4,8 @@ import SwiftUI
 extension ProbeModel.ConnectionMode {
     var title: String {
         switch self {
-        case .companion: "Companion"
-        case .localVPN: "Local VPN"
+        case .companion: String(localized: "Companion", comment: "Connection mode: Apparition on a computer connects back to this device")
+        case .localVPN: String(localized: "Local VPN", comment: "Connection mode: LocalDevVPN loops the connection back on this device")
         }
     }
 
@@ -19,12 +19,12 @@ extension ProbeModel.ConnectionMode {
     var summary: String {
         switch self {
         case .companion:
-            "Apparition on your Mac or PC connects back to this \(ThisDevice.noun) for you, over your local network or Tailscale. Leaves the VPN slot free."
+            String(localized: "Apparition on your Mac or PC connects back to this \(ThisDevice.noun) for you, over your local network or Tailscale. Leaves the VPN slot free.")
         case .localVPN:
             #if os(visionOS)
-            "LocalDevVPN loops the connection back on this \(ThisDevice.noun), with no computer. It takes the device's only VPN slot, and the headset may reset these connections: if installs fail, use a companion."
+            String(localized: "LocalDevVPN loops the connection back on this \(ThisDevice.noun), with no computer. It takes the device's only VPN slot, and the headset may reset these connections: if installs fail, use a companion.")
             #else
-            "LocalDevVPN loops the connection back on this \(ThisDevice.noun), with no computer. It takes the device's only VPN slot."
+            String(localized: "LocalDevVPN loops the connection back on this \(ThisDevice.noun), with no computer. It takes the device's only VPN slot.")
             #endif
         }
     }
@@ -95,9 +95,11 @@ struct ConnectionView: View {
             if let relay = model.relay {
                 HStack(spacing: 12) {
                     let answered = companions.found.contains { $0.relay == relay }
-                    Note(text: "Using \(model.companionName ?? relay)" + (answered ? ", and it answered." : "."),
+                    let name = model.companionName ?? relay
+                    Note(text: answered ? Text("Using \(name), and it answered.", comment: "Connection: the companion in use (its name or address) answered a check")
+                                        : Text("Using \(name).", comment: "Connection: the companion in use, by name or address"),
                          kind: answered ? .success : .info)
-                    Button("Check") {
+                    Button(String(localized: "Check", comment: "Button: checks that the companion in use answers")) {
                         checking = true
                         Task { _ = await companions.check(relay: relay); checking = false }
                     }
@@ -115,7 +117,7 @@ struct ConnectionView: View {
 
             Expander("Advanced: enter an address") {
                 VStack(alignment: .leading, spacing: 8) {
-                    TextField("192.168.1.20:49160 or 100.x.y.z:49160", text: $draft)
+                    TextField(String(localized: "192.168.1.20:49160 or 100.x.y.z:49160", comment: "Placeholder for a companion's address and port; keep the addresses as they are"), text: $draft)
                         .keyboardType(.URL)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
@@ -148,9 +150,9 @@ struct ConnectionView: View {
             }
             Spacer(minLength: 0)
             if model.relay == companion.relay {
-                StatusPill(text: "In use", systemImage: "checkmark", tint: .green)
+                StatusPill(text: Text("In use", comment: "Badge on the companion Apparition uses now"), systemImage: "checkmark", tint: .green)
             } else {
-                Button("Use") {
+                Button(String(localized: "Use", comment: "Button: use this companion")) {
                     model.useCompanion(companion.relay, name: companion.name)
                     draft = companion.relay
                 }
@@ -212,8 +214,15 @@ struct ConnectionView: View {
                     Button(companion.name) { useAnisette(of: companion) }
                 }
             } label: {
-                let current = offered.first { inUse($0) }
-                Label(current.map { "Using \($0.name)'s server" } ?? "Use a Companion's Server", systemImage: "desktopcomputer")
+                Label {
+                    if let current = offered.first(where: { inUse($0) }) {
+                        Text("Using \(current.name)'s server", comment: "Anisette menu: the argument is the companion computer's name")
+                    } else {
+                        Text("Use a Companion's Server")
+                    }
+                } icon: {
+                    Image(systemName: "desktopcomputer")
+                }
             }
             .focusRow()
         }
@@ -222,11 +231,11 @@ struct ConnectionView: View {
             if companion.anisetteURL != nil {
                 HStack(spacing: 12) {
                     Image(systemName: "desktopcomputer")
-                    Text("\(companion.name) runs one")
+                    Text("\(companion.name) runs one", comment: "Apple Sign-In Companion list: this computer (its name) runs an anisette server")
                         .font(.callout)
                     Spacer(minLength: 0)
                     if inUse(companion) {
-                        StatusPill(text: "In use", systemImage: "checkmark", tint: .green)
+                        StatusPill(text: Text("In use", comment: "Badge on the companion Apparition uses now"), systemImage: "checkmark", tint: .green)
                     } else {
                         Button("Pair and Use") { useAnisette(of: companion) }
                             .buttonStyle(.bordered)
@@ -274,7 +283,7 @@ private struct CompanionAnisettePairingSheet: View {
                 case .confirming(let name, let code):
                     Text(code)
                         .font(.system(size: 48, weight: .semibold, design: .rounded).monospacedDigit())
-                        .accessibilityLabel("Code \(code)")
+                        .accessibilityLabel(Text("Code \(code)", comment: "VoiceOver label for the pairing code; the argument is the digits"))
                         .frame(maxWidth: .infinity)
                     Text("Check that Apparition on \(name) shows the same code, then choose Allow there.")
                         .foregroundStyle(.secondary)
@@ -306,11 +315,11 @@ private struct CompanionAnisettePairingSheet: View {
 /// list row made the whole row one tap target, so touching anywhere in the section moved it.
 /// On tvOS it's `Disclosure`, which opens a page of its own.
 private struct Expander<Content: View>: View {
-    let title: String
+    let title: LocalizedStringKey
     @ViewBuilder let content: () -> Content
     @State private var open = false
 
-    init(_ title: String, @ViewBuilder content: @escaping () -> Content) {
+    init(_ title: LocalizedStringKey, @ViewBuilder content: @escaping () -> Content) {
         self.title = title
         self.content = content
     }

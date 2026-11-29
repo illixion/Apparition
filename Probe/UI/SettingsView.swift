@@ -29,7 +29,7 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                RAVEScreenHeading("Settings")
+                RAVEScreenHeading(String(localized: "Settings", comment: "Screen title"))
                 companionSection
                 certificatesSection
                 accountSection
@@ -49,7 +49,7 @@ struct SettingsView: View {
                 Section { RAVESupportCard(RAVESupportConfig(appName: "Apparition", appID: "com.illixion.apparition")) }
                 aboutSection
             }
-            .raveScreenTitle("Settings")
+            .raveScreenTitle(String(localized: "Settings", comment: "Screen title"))
         }
     }
 
@@ -66,7 +66,7 @@ struct SettingsView: View {
                         .frame(maxWidth: 720, alignment: .leading)
                         .frame(maxWidth: .infinity)
                 }
-                .raveScreenTitle("Connection")
+                .raveScreenTitle(String(localized: "Connection", comment: "Screen title: how Apparition reaches the device's services"))
             } label: {
                 LabeledContent {
                     Text(connectionSummary)
@@ -81,9 +81,11 @@ struct SettingsView: View {
 
     private var connectionSummary: String {
         switch model.connectionMode {
-        case .companion: model.companionName ?? (model.relay == nil ? "Companion" : "Companion (address)")
-        case .localVPN: "Local VPN"
-        case nil: "Not set"
+        case .companion: model.companionName ?? (model.relay == nil
+            ? String(localized: "Companion", comment: "Settings > Connection summary: connected through the companion app on a computer")
+            : String(localized: "Companion (address)", comment: "Settings > Connection summary: a companion reached by a typed address"))
+        case .localVPN: String(localized: "Local VPN", comment: "Settings > Connection summary: connected through LocalDevVPN")
+        case nil: String(localized: "Not set", comment: "Settings > Connection summary: no connection chosen yet")
         }
     }
 
@@ -115,9 +117,9 @@ struct SettingsView: View {
         return Section {
             LabeledContent("Developer Disk Image") {
                 switch DeveloperDiskImage.availability {
-                case .handedOver: Text("From Xcode on your Mac")
-                case .downloaded: Text("Downloaded")
-                case .none: Text("Not available")
+                case .handedOver: Text("From Xcode on your Mac", comment: "Developer Disk Image: where this device's copy came from")
+                case .downloaded: Text("Downloaded", comment: "Developer Disk Image: a copy was downloaded")
+                case .none: Text("Not available", comment: "Developer Disk Image: this device has no copy")
                 }
             }
             // Like Mail's flag: the row stays and only its state changes, so these are plain colored
@@ -125,7 +127,7 @@ struct SettingsView: View {
             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                 if DeveloperDiskImage.availability == .downloaded {
                     Button { model.removeDownloadedDiskImage() } label: {
-                        Label("Delete", systemImage: "trash")
+                        Label { Text("Delete", comment: "Swipe action: delete the downloaded Developer Disk Image") } icon: { Image(systemName: "trash") }
                     }
                     .tint(.red)
                 }
@@ -134,7 +136,7 @@ struct SettingsView: View {
                 // Asks first, like the button below: a swipe is not the consent.
                 if DeveloperDiskImage.availability != .handedOver, model.diskImageDownload != .downloading {
                     Button { confirmDiskImageDownload = true } label: {
-                        Label("Download", systemImage: "arrow.down.circle")
+                        Label { Text("Download", comment: "Swipe action: download the Developer Disk Image") } icon: { Image(systemName: "arrow.down.circle") }
                     }
                     .tint(.blue)
                 }
@@ -171,8 +173,9 @@ struct SettingsView: View {
     private var accountSection: some View {
         Section {
             if let team = account.team {
-                LabeledContent("Apple ID", value: account.email ?? "Signed in")
-                LabeledContent("Team", value: "\(team.name ?? "Personal") (\(team.id))")
+                LabeledContent("Apple ID", value: account.email ?? String(localized: "Signed in", comment: "Settings > Apple ID row when the address isn't known"))
+                LabeledContent(String(localized: "Team", comment: "Settings > Apple ID: the developer team row"),
+                               value: "\(team.name ?? String(localized: "Personal", comment: "Name shown for a free personal developer team")) (\(team.id))")
                 Button("Sign Out", role: .destructive) { confirmSignOut = true }
                     .disabled(account.busy)
                     .confirmationDialog("Sign out?", isPresented: $confirmSignOut, titleVisibility: .visible) {
@@ -181,7 +184,7 @@ struct SettingsView: View {
                         Text("The remembered password is deleted too, so refreshes stop until you sign in again.")
                     }
             } else {
-                LabeledContent("Apple ID", value: account.lastAppleID ?? "Not signed in")
+                LabeledContent("Apple ID", value: account.lastAppleID ?? String(localized: "Not signed in", comment: "Settings > Apple ID row"))
                 Button("Sign In…", action: onSetup)
                 if account.lastAppleID != nil && Keychain.hasPassword {
                     Button("Forget Apple ID", role: .destructive) { account.signOut() }
@@ -223,7 +226,10 @@ struct SettingsView: View {
 
     private var pairingSection: some View {
         Section {
-            LabeledContent("Pairing", value: model.pairingProblem == .rejected ? "No longer trusted" : model.hasPairingFile ? "Saved" : "Not paired")
+            LabeledContent(String(localized: "Pairing", comment: "Settings: the device pairing row"),
+                           value: model.pairingProblem == .rejected ? String(localized: "No longer trusted", comment: "Settings > Pairing: the device rejected the pairing")
+                               : model.hasPairingFile ? String(localized: "Saved", comment: "Settings > Pairing: a pairing is saved")
+                               : String(localized: "Not paired", comment: "Settings > Pairing"))
             if let problem = model.pairingProblem {
                 Text(PairingRecord.message(problem))
                     .font(.callout)
@@ -247,7 +253,7 @@ struct SettingsView: View {
                 Button("Pair in Setup…", action: onSetup)
             }
         } header: {
-            Text("This \(ThisDevice.title)")
+            Text("This \(ThisDevice.title)", comment: "Settings section header about this device; the argument is iPhone, iPad, Apple TV or Headset")
         }
     }
 
@@ -323,7 +329,7 @@ struct SettingsView: View {
     /// be attached to a public issue (docs/design/PUBLIC_DEBUGGING_PLAN.md, section 1).
     private var reportSection: some View {
         Section {
-            DebugTraceReportButton("Report a Problem…", configuration: ProblemReport.configuration)
+            DebugTraceReportButton(String(localized: "Report a Problem…", comment: "Settings button: opens the problem report"), configuration: ProblemReport.configuration)
         } footer: {
             Text("Collects Apparition's recent log, what it was doing and its state, with personal details left out, and shows you every file before anything leaves this \(ThisDevice.noun). You choose what stays in. The report is encrypted so that only Apparition's maintainer can open it, even attached to a public issue on GitHub. Nothing is sent on its own.")
         }
@@ -350,10 +356,11 @@ struct SettingsView: View {
 
     private var debugAccessSummary: String {
         switch debugAccess.status {
-        case .off: "Off"
-        case .starting: "Starting…"
-        case .failed: "Couldn't start"
-        case .on(let until): until == nil ? "On" : "On for an hour"
+        case .off: String(localized: "Off", comment: "Settings: Debugging from a Computer is off")
+        case .starting: String(localized: "Starting…", comment: "Settings: Debugging from a Computer is starting")
+        case .failed: String(localized: "Couldn't start", comment: "Settings: Debugging from a Computer failed to start")
+        case .on(let until): until == nil ? String(localized: "On", comment: "Settings: Debugging from a Computer is on")
+            : String(localized: "On for an hour", comment: "Settings: Debugging from a Computer is on and turns itself off after an hour")
         }
     }
 

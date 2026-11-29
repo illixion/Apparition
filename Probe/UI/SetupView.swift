@@ -57,16 +57,16 @@ struct SetupView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    RAVEScreenHeading("Setup")
+                    RAVEScreenHeading(String(localized: "Setup", comment: "Screen title: first-run setup"))
                     intro(status)
-                    StepPanel(number: 1, title: "Connection", systemImage: "macbook.and.visionpro", done: status.connection) {
+                    StepPanel(number: 1, title: Text("Connection", comment: "Setup step 1 title: how Apparition reaches the device's services"), systemImage: "macbook.and.visionpro", done: status.connection) {
                         ConnectionView(model: model, account: account, companions: companions)
                     }
-                    StepPanel(number: 2, title: "Pair This \(ThisDevice.title)", systemImage: "link", done: status.paired,
+                    StepPanel(number: 2, title: Text("Pair This \(ThisDevice.title)", comment: "Setup step 2 title; the argument is iPhone, iPad, Apple TV or Headset"), systemImage: "link", done: status.paired,
                               blocked: status.companion ? nil : "Choose how Apparition connects first: pairing goes through it.") {
                         PairStep(model: model)
                     }
-                    StepPanel(number: 3, title: "Apple ID", systemImage: "person.crop.circle", done: status.account,
+                    StepPanel(number: 3, title: Text("Apple ID"), systemImage: "person.crop.circle", done: status.account,
                               blocked: status.anisette ? nil : "Pair an Apple sign-in companion in the Connection step first.") {
                         AppleIDStep(account: account)
                     }
@@ -76,7 +76,7 @@ struct SetupView: View {
                 .frame(maxWidth: 960)
                 .frame(maxWidth: .infinity)
             }
-            .raveScreenTitle("Setup")
+            .raveScreenTitle(String(localized: "Setup", comment: "Screen title: first-run setup"))
         }
     }
 
@@ -130,10 +130,10 @@ private struct PanelTitleStyle: LabelStyle {
 /// One numbered step: a header with its status, then its content.
 private struct StepPanel<Content: View>: View {
     let number: Int
-    let title: String
+    let title: Text
     let systemImage: String
     let done: Bool
-    var blocked: String? = nil
+    var blocked: LocalizedStringKey? = nil
     @ViewBuilder let content: Content
     @Environment(\.horizontalSizeClass) private var sizeClass
 
@@ -150,18 +150,18 @@ private struct StepPanel<Content: View>: View {
                         }
                     }
                     .frame(width: 40, height: 40)
-                    Label(title, systemImage: systemImage)
+                    Label { title } icon: { Image(systemName: systemImage) }
                         .font(.title2.weight(.semibold))
                         // On a phone the icon leaves the title a few letters a line.
                         .labelStyle(PanelTitleStyle(iconless: sizeClass == .compact))
                         .lineLimit(2)
                     Spacer(minLength: 0)
                     if done {
-                        StatusPill(text: "Done", systemImage: "checkmark.circle.fill", tint: .green)
+                        StatusPill(text: Text("Done", comment: "Setup step status: finished"), systemImage: "checkmark.circle.fill", tint: .green)
                     } else if blocked != nil {
-                        StatusPill(text: "Waiting", systemImage: "hourglass", tint: .secondary)
+                        StatusPill(text: Text("Waiting", comment: "Setup step status: waits for an earlier step"), systemImage: "hourglass", tint: .secondary)
                     } else {
-                        StatusPill(text: "To do", systemImage: "circle.dashed", tint: .orange)
+                        StatusPill(text: Text("To do", comment: "Setup step status: not done yet"), systemImage: "circle.dashed", tint: .orange)
                     }
                 }
                 if let blocked, !done {
@@ -186,7 +186,11 @@ struct PairStep: View {
             if model.pairingProblem == .rejected {
                 Note(text: "This \(ThisDevice.noun) no longer trusts Apparition's pairing, so installs, refreshes and JIT fail until you pair again.", kind: .warning)
             } else if model.hasPairingFile, pairedUDID != nil {
-                Note(text: "Paired with \(pairedName ?? "this \(ThisDevice.noun)").", kind: .success)
+                if let pairedName {
+                    Note(text: "Paired with \(pairedName).", kind: .success)
+                } else {
+                    Note(text: "Paired with this \(ThisDevice.noun).", kind: .success)
+                }
             }
             #if os(visionOS)
             VStack(alignment: .leading, spacing: 8) {
@@ -254,8 +258,8 @@ struct PairStep: View {
             }
             .focusRow()
 
-            attemptNote("pair", label: "Pairing")
-            attemptNote("identify", label: "Identity check")
+            attemptNote("pair")
+            attemptNote("identify")
         }
         .onAppear {
             if model.advertised.isEmpty { model.startBrowsing() }
@@ -277,12 +281,22 @@ struct PairStep: View {
     }
 
     @ViewBuilder
-    private func attemptNote(_ action: String, label: String) -> some View {
+    private func attemptNote(_ action: String) -> some View {
         if let attempt = model.latestAttempt(action) {
+            let pairing = action == "pair"
             switch attempt.outcome {
-            case nil: Note(text: "\(label) in progress…")
-            case "ok": Note(text: "\(label) succeeded\(attempt.peer.map { ": \($0.name)" } ?? "").", kind: .success)
-            case let outcome?: Note(text: "\(label) failed: \(outcome)", kind: .error)
+            case nil:
+                Note(text: pairing ? Text("Pairing in progress…") : Text("Identity check in progress…"))
+            case "ok":
+                if let peer = attempt.peer {
+                    Note(text: pairing ? Text("Pairing succeeded: \(peer.name).", comment: "The argument is the device's name")
+                         : Text("Identity check succeeded: \(peer.name).", comment: "The argument is the device's name"), kind: .success)
+                } else {
+                    Note(text: pairing ? Text("Pairing succeeded.") : Text("Identity check succeeded."), kind: .success)
+                }
+            case let outcome?:
+                Note(text: pairing ? Text("Pairing failed: \(outcome)", comment: "The argument is the error message")
+                     : Text("Identity check failed: \(outcome)", comment: "The argument is the error message"), kind: .error)
             }
         }
     }
@@ -299,7 +313,11 @@ struct AppleIDStep: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             if let team = account.team {
-                Note(text: "Signed in\(account.email.map { " as \($0)" } ?? ""), team \(team.name ?? team.id).", kind: .success)
+                if let email = account.email {
+                    Note(text: Text("Signed in as \(email), team \(team.name ?? team.id).", comment: "Setup > Apple ID; the arguments are the Apple ID and the team's name"), kind: .success)
+                } else {
+                    Note(text: Text("Signed in, team \(team.name ?? team.id).", comment: "Setup > Apple ID; the argument is the team's name"), kind: .success)
+                }
             } else {
                 if account.rememberPassword && Keychain.hasPassword {
                     if account.autoSignInPaused {
@@ -321,7 +339,7 @@ struct AppleIDStep: View {
             if account.busy && account.twoFactor == nil {
                 HStack(spacing: 12) {
                     ProgressView()
-                    Text(account.downloadProgress ?? "Signing in…").foregroundStyle(.secondary)
+                    Text(account.downloadProgress ?? String(localized: "Signing in…", comment: "Activity bar")).foregroundStyle(.secondary)
                 }
             }
             if let error = account.lastError {

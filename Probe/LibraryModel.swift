@@ -69,7 +69,10 @@ final class LibraryModel {
         /// Only a preference (the installed copy's App ID): the core falls back to its best match.
         var soft: Bool?
         var json: String? { (try? JSONEncoder().encode(self)).flatMap { String(data: $0, encoding: .utf8) } }
-        var label: String { [name, appIdPattern.map { "App ID \($0)" }].compactMap { $0 }.joined(separator: " · ") }
+        var label: String {
+            [name, appIdPattern.map { String(localized: "App ID \($0)", comment: "A provisioning profile's App ID pattern, as in a profile's description; the argument is like com.example.*") }]
+                .compactMap { $0 }.joined(separator: " · ")
+        }
     }
 
     /// Apparition's own refreshes: it re-signs and reinstalls itself (`refreshSelf`).
@@ -151,7 +154,14 @@ final class LibraryModel {
     /// wait once per app, with no way to stop the run).
     private var runSignInFailure: String?
     private var inRefreshRun = false
+    /// What the Library shows about the install or refresh under way or just finished, in the person's language.
     private(set) var status: String?
+    /// Whether `status` reports a failure.
+    private(set) var statusIsError = false
+    /// The app a refresh run is re-signing now (its library id), for Shortcuts' progress.
+    private(set) var refreshingId: String?
+    /// What the run under way has to say besides its result (data moved, the watch app), as sentences.
+    private var runNotes: [String] = []
     private(set) var refreshRuns: [RefreshRun] = []
     private(set) var selfRecord = SelfRecord()
     private(set) var updateCheck = UpdateCheck()
@@ -211,10 +221,24 @@ final class LibraryModel {
     }
 
     /// The address an anisette error names ("…the anisette server at host:port, which…").
+    /// The message is localized, so the text around the address is read from the message itself, in
+    /// the language it is shown in now; the English words still match errors saved in English.
     nonisolated static func anisetteHost(in error: String) -> String? {
-        guard let marker = error.range(of: "anisette server at ") else { return nil }
-        let host = error[marker.upperBound...].prefix { !$0.isWhitespace && $0 != "," }
-        return host.isEmpty ? nil : String(host)
+        let placeholder = "\u{1}"
+        var markers: [(before: String, after: String)] = [("anisette server at ", "")]
+        for unreachable in [true, false] {
+            let template = AccountModel.AnisetteProblem(url: placeholder, unreachable: unreachable).message
+            guard let at = template.range(of: placeholder) else { continue }
+            markers.append((String(template[..<at.lowerBound].suffix(24)), String(template[at.upperBound...].prefix(3))))
+        }
+        for marker in markers where !marker.before.isEmpty {
+            guard let start = error.range(of: marker.before) else { continue }
+            let rest = error[start.upperBound...]
+            let end = marker.after.isEmpty ? nil : rest.range(of: marker.after)?.lowerBound
+            let host = (end.map { rest[..<$0] } ?? rest).prefix { !$0.isWhitespace && !",，、。)）".contains($0) }
+            if !host.isEmpty { return String(host) }
+        }
+        return nil
     }
 
     /// A saved failure that blamed an anisette server stops being true once the address changes,
@@ -371,10 +395,14 @@ final class LibraryModel {
 
         var summary: String {
             var parts: [String] = []
-            if let apparition { parts.append("Apparition \(apparition) is available") }
-            if !sourceUpdates.isEmpty { parts.append("Updates: " + sourceUpdates.joined(separator: ", ")) }
+            if let apparition {
+                parts.append(String(localized: "Apparition \(apparition) is available.", comment: "Update check result in Shortcuts; the argument is a version number"))
+            }
+            if !sourceUpdates.isEmpty {
+                parts.append(String(localized: "Updates: \(sourceUpdates.formatted(.list(type: .and)))", comment: "Update check result in Shortcuts; the argument lists apps with their new versions, like “UTM 4.6 and Kodi 21”"))
+            }
             parts += failures
-            return parts.isEmpty ? "No updates found" : parts.joined(separator: ". ")
+            return parts.isEmpty ? String(localized: "No updates found.", comment: "Update check result in Shortcuts") : ShortcutActions.sentences(parts)
         }
     }
 
@@ -395,7 +423,9 @@ final class LibraryModel {
         if let version = found.apparition {
             found.announcements.append(.init(key: "apparition|\(version)", title: "Apparition \(version)"))
         }
-        if let error = updateCheck.error { found.failures.append("Couldn't check for a new Apparition: \(error)") }
+        if let error = updateCheck.error {
+            found.failures.append(String(localized: "Couldn't check for a new Apparition: \(error)", comment: "Update check result in Shortcuts; the argument is the reason"))
+        }
         for source in sources where ids.contains(source.id) {
             if let error = source.error { found.failures.append("\(source.name ?? source.id): \(error)") }
             for record in installed where record.source == source.id {
@@ -417,21 +447,16 @@ final class LibraryModel {
     /// from now on, and a copy under another bundle ID whose data it takes over.
     func install(sourceId: String, appId: String, stripExtensions: Bool, signer: String? = nil, takeOver: String? = nil) async {
         guard let app = sources.first(where: { $0.id == sourceId })?.apps.first(where: { $0.id == appId }) else {
-            status = "no app \(appId) in \(sourceId)"
+            showMissingApp(appId, in: sourceId)
             return
         }
         guard app.marketplace != true else {
-            status = "error: \(app.name) is an EU App Marketplace (AltStore PAL) listing, not an IPA, so it can't be sideloaded"
+            status = String(localized: "\(app.name) is an EU App Marketplace (AltStore PAL) listing, not an IPA, so it can't be sideloaded.", comment: "Library status when Install is tapped on an EU marketplace listing; the argument is the app's name")
+            statusIsError = true
             return
         }
         installErrors[app.id] = nil
-        defer {
-            let failed = "install \(app.name): error: "
-            if appLimit == nil, certificateChoice == nil, let status, status.hasPrefix(failed) {
-                installErrors[app.id] = String(status.dropFirst(failed.count))
-            }
-        }
-        await exclusive("install \(app.name)") {
+        let result = await exclusive(.install(app.name)) {
             let file = try await self.download(app)
             let previousFile = self.installed.first { $0.id == app.id }?.ipaFile
             var record = self.installed.first { $0.id == app.id }
@@ -450,6 +475,19 @@ final class LibraryModel {
             self.upsert(record)
             return outcome
         }
+        noteInstallError(result, for: app.id)
+    }
+
+    /// Keeps an install's failure for the app's row in Browse, unless a card (the app limit,
+    /// another device's certificate) says it instead.
+    private func noteInstallError(_ result: String?, for id: String) {
+        guard appLimit == nil, certificateChoice == nil, let result, result.hasPrefix("error: ") else { return }
+        installErrors[id] = String(result.dropFirst(7))
+    }
+
+    private func showMissingApp(_ appId: String, in sourceId: String) {
+        status = String(localized: "\(sourceId) no longer lists \(appId). Reload the source and try again.", comment: "Library status when the app to install is gone from its source; the arguments are the source's address and the app's ID")
+        statusIsError = true
     }
 
     // MARK: Choosing the signer at install time
@@ -483,7 +521,7 @@ final class LibraryModel {
     /// already in the library keeps its signer (its menu changes it), and one way to sign it needs no asking.
     func requestInstall(sourceId: String, appId: String, stripExtensions: Bool) {
         guard let app = sources.first(where: { $0.id == sourceId })?.apps.first(where: { $0.id == appId }) else {
-            status = "no app \(appId) in \(sourceId)"
+            showMissingApp(appId, in: sourceId)
             return
         }
         let choices = signing.signerOptions(account: account).filter { $0.unusable == nil }
@@ -594,7 +632,7 @@ final class LibraryModel {
     func receiveAppFile(_ url: URL) async {
         let fileName = url.lastPathComponent
         guard !busy else {
-            incoming = .failed(file: fileName, message: "Apparition is busy with another install. Open the file again when it finishes.")
+            incoming = .failed(file: fileName, message: String(localized: "Apparition is busy with another install. Open the file again when it finishes.", comment: "Error when an app file is opened during an install"))
             return
         }
         discardIncoming()
@@ -624,11 +662,12 @@ final class LibraryModel {
         try await Task.detached {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try FileManager.default.copyItem(at: url, to: part)
-            try await Self.keepAsIPA(part, to: kept, subject: fileName)
+            try await Self.keepAsIPA(part, to: kept, subject: .file(fileName))
         }.value
         let info = await Task.detached { AccountModel.call(apparition_app_info(kept.path)) }.value
         guard info["ok"] as? Bool == true, let bundleId = info["bundleId"] as? String else {
-            throw IDevice.ProbeError("\(fileName): \(info["error"] as? String ?? "no app in it")")
+            if let error = info["error"] as? String { throw IDevice.ProbeError("\(fileName): \(error)") }
+            throw IDevice.ProbeError(String(localized: "\(fileName) has no app in it.", comment: "Error reading an app file someone opened; the argument is the file's name"))
         }
         let name = info["name"] as? String ?? bundleId
         let version = info["version"] as? String ?? ""
@@ -663,13 +702,7 @@ final class LibraryModel {
     private func installKept(_ app: IncomingApp, source: String, buildId: String?, signer: String?, takeOver: String?, reviewing: Review,
                              signing: ProfileHint? = nil) async -> String? {
         installErrors[app.bundleId] = nil
-        defer {
-            let failed = "install \(app.name): error: "
-            if appLimit == nil, certificateChoice == nil, let status, status.hasPrefix(failed) {
-                installErrors[app.bundleId] = String(status.dropFirst(failed.count))
-            }
-        }
-        return await exclusive("install \(app.name)") {
+        let result = await exclusive(.install(app.name)) {
             // The same app from a source keeps its source; a file just replaces the kept copy.
             let existing = self.installed.first { $0.id == app.bundleId }
             var record = existing ?? InstalledApp(id: app.bundleId, source: source, name: app.name, version: app.version,
@@ -696,6 +729,8 @@ final class LibraryModel {
             self.account.refreshDownloads()
             return outcome
         }
+        noteInstallError(result, for: app.bundleId)
+        return result
     }
 
     // MARK: Builds from an Apparition Store project
@@ -716,14 +751,14 @@ final class LibraryModel {
     /// for an app that is already planned. `buildId` is the kept build, remembered so a newer one
     /// reads as an update.
     func installProjectBuild(_ file: URL, project: String, buildId: String, signing: ProfileHint? = nil) async -> ProjectInstall {
-        guard !busy else { return .failed("Apparition is busy with another install.") }
+        guard !busy else { return .failed(String(localized: "Apparition is busy with another install.", comment: "Error installing a project's build while another install runs")) }
         let app: IncomingApp
         do { app = try await keepAppFile(file, fileName: file.lastPathComponent) }
         catch { return .failed("\(error)") }
         account.refreshDownloads()
         guard let outcome = await installKept(app, source: Self.projectSource(project), buildId: buildId,
                                               signer: nil, takeOver: nil, reviewing: .unlessPlanned, signing: signing) else {
-            return .failed("Apparition is busy with another install.")
+            return .failed(String(localized: "Apparition is busy with another install.", comment: "Error installing a project's build while another install runs"))
         }
         if outcome.hasPrefix("ok") { return .installed(app.name) }
         if outcome == "cancelled" { return .cancelled }
@@ -763,17 +798,21 @@ final class LibraryModel {
                     run.results[record.id] = Self.stoppedResult
                     continue
                 }
-                status = "refreshing \(record.name)"
+                status = Work.refresh(record.name).progress
+                statusIsError = false
+                refreshingId = record.id
                 run.results[record.id] = await signAndInstall(&record)
                 upsert(record)
             }
             if selfDue && !stopping {
                 // Last: its update waits in installd until Apparition closes.
-                status = "refreshing Apparition"
+                status = Work.refreshSelf.progress
+                refreshingId = Self.selfResultKey
                 run.results[Self.selfResultKey] = await signAndInstallSelf(runStartedAt: run.startedAt)
             }
             busy = false
             status = nil
+            refreshingId = nil
         }
         run.finishedAt = DebugTime.iso(Date())
         if let index = refreshRuns.firstIndex(where: { $0.startedAt == run.startedAt && $0.trigger == trigger }) {
@@ -811,7 +850,7 @@ final class LibraryModel {
         guard let found = installed.first(where: { $0.id == appId }) else { return }
         var record = found
         var run = RefreshRun(startedAt: DebugTime.iso(Date()), trigger: "app")
-        await exclusive("refresh \(record.name)") {
+        await exclusive(.refresh(record.name)) {
             let outcome = await self.signAndInstall(&record)
             self.upsert(record)
             run.results[record.id] = outcome
@@ -874,7 +913,7 @@ final class LibraryModel {
         guard let limit = appLimit, bundleId != Bundle.main.bundleIdentifier, !busy else { return }
         appLimit?.removalError = nil
         var outcome = "busy"
-        await exclusive("remove \(displayName(of: bundleId))") {
+        await exclusive(.remove(displayName(of: bundleId))) {
             outcome = await self.probe.uninstall(host: self.probe.defaultTunnelHost, port: self.probe.defaultTunnelPort,
                                                  bundleId: bundleId)
             return outcome
@@ -891,7 +930,7 @@ final class LibraryModel {
             do {
                 try removeInstalled(managed.id)
             } catch {
-                appLimit?.removalError = "The app was removed from the device, but not from the library: \(error.localizedDescription)"
+                appLimit?.removalError = String(localized: "The app was removed from the device, but not from the library: \(error.localizedDescription)", comment: "Error on the app-limit card; the argument is the reason")
                 log.error("could not remove an app from the library: \(String(describing: error), privacy: .private)")
                 return
             }
@@ -914,7 +953,7 @@ final class LibraryModel {
         let retry: AppLimit.Retry
     }
 
-    nonisolated static let sharedCertificateMessage = "Apparition on another device already has this Apple ID's certificate: get its key from there (Settings > Get Signing from Another Device), or make a new certificate here"
+    nonisolated static let sharedCertificateMessage = String(localized: "Apparition on another device already has this Apple ID's certificate. Get its key from there (Settings > Get Signing from Another Device), or make a new certificate here.", comment: "Error when signing stopped rather than make a second certificate for the Apple ID")
 
     func dismissCertificateChoice() {
         certificateChoice = nil
@@ -995,7 +1034,7 @@ final class LibraryModel {
         sources.first { $0.id == app.source }?.apps.first { $0.id == app.id }
     }
 
-    private static let noUDID = "can't read this device's UDID (paired, and LocalDevVPN or the companion up?)"
+    private static let noUDID = String(localized: "Can't read this device's UDID. Is it paired, and is LocalDevVPN connected or the companion running?", comment: "Error when Apparition can't identify the device it installs on")
 
     /// Why nothing can be installed right now, when there's no pairing: checked before signing,
     /// so an install or refresh says so at once instead of after signing.
@@ -1022,14 +1061,18 @@ final class LibraryModel {
         let watchId = app.watchAppId, watchUDIDs = app.watchUDIDs ?? []
         let bundleId = app.installedBundleId
         let missing = isMissingFromDevice(app)
-        let ran = await exclusive("remove \(app.name)") {
+        let ran = await exclusive(.remove(app.name)) {
             if let watchId {
                 for udid in watchUDIDs {
                     let outcome = await self.probe.uninstallWatchApp(host: self.probe.defaultTunnelHost, port: self.probe.defaultTunnelPort,
                                                                      watchUDID: udid, bundleId: watchId) { [weak self] in
-                        Task { @MainActor in self?.status = "Tap Trust on the Watch to let Apparition remove \(app.name) there" }
+                        Task { @MainActor in
+                            self?.status = String(localized: "Tap Trust on the Watch to let Apparition remove \(app.name) there.", comment: "Library status while removing an app's watch app; the argument is the app's name")
+                        }
                     }
-                    if outcome != "ok" { problems.append("the Watch copy: \(Self.installFailure(outcome))") }
+                    if outcome != "ok" {
+                        problems.append(String(localized: "\(app.name) is still on the Apple Watch: \(Self.installFailure(outcome))", comment: "Part of the message after removing an app; the arguments are the app's name and the reason"))
+                    }
                 }
             }
             if let bundleId, bundleId != Bundle.main.bundleIdentifier, !missing {
@@ -1038,19 +1081,20 @@ final class LibraryModel {
                     self.assignments.remove(target: bundleId)
                     self.save()
                 } else {
-                    problems.append("\(ThisDevice.noun): \(Self.installFailure(outcome))")
+                    problems.append(String(localized: "\(app.name) is still on this \(ThisDevice.noun): \(Self.installFailure(outcome))", comment: "Part of the message after removing an app; the arguments are the app's name, the device (iPhone, iPad, Apple TV or headset) and the reason"))
                 }
             }
             return problems.isEmpty ? "ok" : "partial"
         }
-        if ran == nil { return "Apparition is busy; try again in a moment" }
+        if ran == nil { return String(localized: "Apparition is busy. Try again in a moment.", comment: "Error removing an app while an install or refresh runs") }
         do {
             try removeInstalled(id)
         } catch {
-            problems.append("the library couldn't be saved: \(error.localizedDescription)")
+            problems.append(String(localized: "\(app.name) couldn't be taken out of the library: \(error.localizedDescription)", comment: "Part of the message after removing an app; the arguments are the app's name and the reason"))
         }
         if !problems.isEmpty { log.error("removal left \(problems.count, privacy: .public) parts behind") }
-        return problems.isEmpty ? nil : "Removed from the library, but not from " + problems.joined(separator: "; ") + ". Delete what is left by hand."
+        return problems.isEmpty ? nil
+            : ShortcutActions.sentences(problems + [String(localized: "Delete what is left by hand.", comment: "Ends the message after removing an app left parts of it behind")])
     }
 
     /// Whether the IPA or app at `path` carries a watch app, by the install inventory.
@@ -1086,15 +1130,19 @@ final class LibraryModel {
         for watch in watches {
             guard let udid = watch["udid"] as? String else { continue }
             let name = watch["name"] as? String ?? "Apple Watch"
-            status = "Installing \(appName) on \(name)…"
+            status = String(localized: "Installing \(appName) on \(name)…", comment: "Library status while a watch app installs; the arguments are the app's name and the Apple Watch's name")
             let outcome = await probe.installWatchApp(host: probe.defaultTunnelHost, port: probe.defaultTunnelPort,
                                                       watchUDID: udid, appPath: app.path) { [weak self] in
-                Task { @MainActor in self?.status = "Tap Trust on \(name) to let Apparition install there" }
+                Task { @MainActor in
+                    self?.status = String(localized: "Tap Trust on \(name) to let Apparition install there.", comment: "Library status while a watch app installs; the argument is the Apple Watch's name")
+                }
             }
             if outcome == "ok" { installedOn.append(udid) }
-            notes.append(outcome == "ok" ? "installed on \(name)" : "not installed on \(name): \(Self.installFailure(outcome))")
+            notes.append(outcome == "ok"
+                ? String(localized: "The watch app is installed on \(name).", comment: "Note after installing an app with a watch app; the argument is the Apple Watch's name")
+                : String(localized: "The watch app didn't install on \(name): \(Self.installFailure(outcome))", comment: "Note after installing an app with a watch app; the arguments are the Apple Watch's name and the reason"))
         }
-        return notes.joined(separator: "; ")
+        return ShortcutActions.sentences(notes)
     }
 
     private func deviceUDID() async -> String? {
@@ -1110,7 +1158,7 @@ final class LibraryModel {
     func stop() {
         guard busy, !stopping else { return }
         stopping = true
-        status = "stopping…"
+        status = String(localized: "Stopping…", comment: "Library status after Stop is tapped, until the install or refresh ends")
         if account.twoFactor != nil { account.answerTwoFactor("abort") }
         downloading?.cancel()
         finishInstallReview(nil)
@@ -1133,7 +1181,7 @@ final class LibraryModel {
 
     private func signAndInstall(_ record: inout InstalledApp) async -> String {
         if removedWhileBusy.contains(record.id) { return Self.stoppedResult }
-        if record.needsInstallReview == true { return fail(&record, "Review Install Options before refreshing with a different signer") }
+        if record.needsInstallReview == true { return fail(&record, String(localized: "Review Install Options before refreshing with a different signer.", comment: "Error on an app's card after its signer changed; Install Options is the app's review screen")) }
         if let missingPairing { return fail(&record, missingPairing) }
         // Before signing: an anisette server on the companion moves with it.
         await probe.prepareRoute(host: probe.defaultTunnelHost)
@@ -1148,19 +1196,19 @@ final class LibraryModel {
             guard reply["ok"] as? Bool == true, let raw = reply["inventory"],
                   let data = try? JSONSerialization.data(withJSONObject: raw),
                   let inventory = try? JSONDecoder().decode(InstallInventory.self, from: data) else {
-                return fail(&record, reply["error"] as? String ?? "Could not inspect extensions")
+                return fail(&record, reply["error"] as? String ?? String(localized: "Couldn't inspect the app's extensions.", comment: "Error on an app's card"))
             }
             let retained = selection.filter { id in inventory.extensions.contains { $0.id == id } }
             let json = String(data: (try? JSONEncoder().encode(retained)) ?? Data(), encoding: .utf8) ?? "[]"
             let prepared = await Task.detached { AccountModel.call(apparition_select_extensions(path, json)) }.value
             guard prepared["ok"] as? Bool == true, let selectedPath = prepared["path"] as? String else {
-                return fail(&record, prepared["error"] as? String ?? "Could not prepare extensions")
+                return fail(&record, prepared["error"] as? String ?? String(localized: "Couldn't prepare the app's extensions.", comment: "Error on an app's card"))
             }
             signingPath = selectedPath
         }
         let signer = signing.signer(for: record)
         if record.selectedExtensions != nil, let chosen = record.signWith, chosen != signer {
-            return fail(&record, "The chosen signer is no longer available. Review Install Options before refreshing.")
+            return fail(&record, String(localized: "The chosen signer is no longer available. Review Install Options before refreshing.", comment: "Error on an app's card; Install Options is the app's review screen"))
         }
         // The copy whose data this install takes over: the one chosen at install time, else the one
         // the library installed before, when the signer changed.
@@ -1172,11 +1220,11 @@ final class LibraryModel {
             if let reason = await signInFailure() { return fail(&record, reason) }
             // A watch app needs the paired Watch registered on the team; only the iPhone can say which.
             if ThisDevice.noun == "iPhone", Self.hasWatchApp(signingPath) {
-                status = "Asking \(ThisDevice.name) about its Apple Watch…"
+                status = String(localized: "Asking \(ThisDevice.name) about its Apple Watch…", comment: "Library status before signing an app with a watch app; the argument is the iPhone's name")
                 _ = await probe.pairedWatches(host: probe.defaultTunnelHost, port: probe.defaultTunnelPort)
             }
             if let target = record.assignedBundleId {
-                guard record.assignedTeam == account.team?.id else { return fail(&record, "This App ID is assigned to another team. Review the install with the selected Apple ID first.") }
+                guard record.assignedTeam == account.team?.id else { return fail(&record, String(localized: "This App ID is assigned to another team. Review the install with the selected Apple ID first.", comment: "Error on an app's card")) }
                 let selectedPath = signingPath
                 signed = await Task.detached { AccountModel.call(apparition_sign_assigned(selectedPath, udid, name, target)) }.value
             } else {
@@ -1192,7 +1240,7 @@ final class LibraryModel {
                 certificateChoice = CertificateChoice(appName: record.name, retry: .app(id: record.id))
                 return fail(&record, Self.sharedCertificateMessage, logged: "stopped before making a second certificate")
             }
-            return fail(&record, "sign failed: \(signed["error"] as? String ?? "unknown")")
+            return fail(&record, Self.signFailure(signed))
         }
         if signer == SigningStore.appleID { certificateChoice = nil }
         let main = AccountModel.inspect(URL(fileURLWithPath: signedPath), udid: udid).first
@@ -1200,20 +1248,20 @@ final class LibraryModel {
         if record.discardDestinationData != true, let bundleId = main?.bundleId, let team = main?.profileTeam,
            let other = await conflictingTeam(bundleId: bundleId, team: team) {
             try? FileManager.default.removeItem(atPath: signedPath)
-            return fail(&record, "this \(ThisDevice.noun) already has \(bundleId) signed by team \(other), and \(ThisDevice.os) won't replace it with a copy signed by team \(team). Sign it with team \(other)'s certificate, or delete the app from the \(ThisDevice.home) first (its data goes with it).",
+            return fail(&record, String(localized: "This \(ThisDevice.noun) already has \(bundleId) signed by team \(other), and \(ThisDevice.os) won't replace it with a copy signed by team \(team). Sign it with team \(other)'s certificate, or delete the app from the \(ThisDevice.home) first (its data goes with it).", comment: "Error on an app's card; the arguments are the device (iPhone, iPad, Apple TV or headset), a bundle ID, the installed copy's team ID, the OS name, the new team ID, the installed team ID again and the Home Screen's name"),
                         logged: "installed copy belongs to another team")
         }
         if let expected = record.reviewedBundleId, main?.bundleId != expected {
             try? FileManager.default.removeItem(atPath: signedPath)
-            return fail(&record, "The provisioning profile now uses a different App ID. Review Install Options before installing.")
+            return fail(&record, String(localized: "The provisioning profile now uses a different App ID. Review Install Options before installing.", comment: "Error on an app's card; Install Options is the app's review screen"))
         }
         if record.discardDestinationData == true, let target = main?.bundleId {
-            guard target != Bundle.main.bundleIdentifier else { return fail(&record, "Apparition cannot replace itself with another app") }
+            guard target != Bundle.main.bundleIdentifier else { return fail(&record, String(localized: "Apparition can't replace itself with another app.", comment: "Error on an app's card")) }
             let listing = await probe.listApps(host: probe.defaultTunnelHost, port: probe.defaultTunnelPort)
-            guard listing == "ok" else { return fail(&record, "Could not check the destination before deleting data: \(listing)") }
+            guard listing == "ok" else { return fail(&record, String(localized: "Couldn't check the app on the device before deleting its data: \(listing)", comment: "Error on an app's card; the argument is the reason")) }
             if installedOnDevice(target) != nil {
                 let removed = await probe.uninstall(host: probe.defaultTunnelHost, port: probe.defaultTunnelPort, bundleId: target)
-                guard removed == "ok" else { return fail(&record, "Could not discard destination data: \(removed)") }
+                guard removed == "ok" else { return fail(&record, String(localized: "Couldn't delete the data of the app on the device: \(removed)", comment: "Error on an app's card; the argument is the reason")) }
             }
             record.discardDestinationData = nil
             upsert(record)
@@ -1236,7 +1284,8 @@ final class LibraryModel {
             return fail(&record, Self.installFailure(outcome))
         }
         if watchOnly, lastWatchInstall == nil {
-            return fail(&record, "The watch app didn't install on the Apple Watch" + (watchNote.map { ": " + $0 } ?? ""))
+            return fail(&record, watchNote.flatMap { $0.isEmpty ? nil : $0 }
+                        ?? String(localized: "The watch app didn't install on the Apple Watch.", comment: "Error on an app's card"))
         }
         if let target = main?.bundleId, let team = main?.profileTeam {
             assignments.complete(target: target, team: team)
@@ -1257,15 +1306,17 @@ final class LibraryModel {
         record.expiresAt = main?.profileExpires
         record.signedWith = signing.signerName(signer)
         record.lastError = nil
-        var moved = ""
+        var notes: [String] = []
         if let previousId, let newId = main?.bundleId, previousId != newId {
             let transfer = await moveData(from: previousId, to: newId)
-            moved = transfer.message
+            if !transfer.message.isEmpty { notes.append(transfer.message) }
             if transfer.complete { record.takeOver = nil }
         } else {
             record.takeOver = nil
         }
-        return "ok, expires \(record.expiresAt ?? "?")" + moved + (watchNote.map { "; " + $0 } ?? "")
+        if let watchNote, !watchNote.isEmpty { notes.append(watchNote) }
+        runNotes += notes
+        return "ok, expires \(record.expiresAt ?? "?")" + notes.map { "; " + $0 }.joined()
     }
 
     /// Copies the data of `previousId`, the app's copy under another bundle ID, to the copy just
@@ -1277,30 +1328,37 @@ final class LibraryModel {
         let own = Bundle.main.bundleIdentifier
         guard previousId != own, newId != own else { return ("", true) }
         let listing = await probe.listApps(host: probe.defaultTunnelHost, port: probe.defaultTunnelPort)
-        guard listing == "ok" else { return ("; couldn't check the previous copy: \(listing). Data transfer is pending.", false) }
+        guard listing == "ok" else {
+            return (String(localized: "Couldn't check the previous copy (\(listing)), so its data hasn't moved yet.", comment: "Note after installing an app over a copy signed by another team; the argument is the reason"), false)
+        }
         guard let old = probe.deviceApps.first(where: { $0.bundleId == previousId }) else { return ("", true) }
         let name = displayName(of: previousId)
         guard old.debuggable else {
             log.notice("old copy isn't development-signed; data left")
-            return ("; \(name)'s data stayed in the old copy (\(previousId)): it isn't development-signed, so its data can't be read", false)
+            return (String(localized: "\(name)'s data stayed in the old copy (\(previousId)): it isn't development-signed, so its data can't be read.", comment: "Note after installing an app over a copy signed by another team; the arguments are the app's name and the old copy's bundle ID"), false)
         }
         let host = probe.defaultTunnelHost, port = probe.defaultTunnelPort
         let (outcome, move) = await probe.migrateData(host: host, port: port, from: previousId, to: newId)
         guard outcome == "ok", let move else {
             log.error("data move failed")
-            return ("; \(name)'s data didn't move: \(outcome.hasPrefix("error: ") ? String(outcome.dropFirst(7)) : outcome). The old copy (\(previousId)) is still installed", false)
+            let reason = outcome.hasPrefix("error: ") ? String(outcome.dropFirst(7)) : outcome
+            return (String(localized: "\(name)'s data didn't move: \(reason). The old copy (\(previousId)) is still installed.", comment: "Note after installing an app over a copy signed by another team; the arguments are the app's name, the reason and the old copy's bundle ID"), false)
         }
         guard move.complete else {
             log.error("data move incomplete: \(move.failed.count, privacy: .public) files")
-            return ("; \(move.failed.count) files of \(name)'s data didn't copy (\(move.failed.first ?? "")). The old copy (\(previousId)) is still installed", false)
+            return (ShortcutActions.sentences([
+                String(localized: "Some of \(name)'s data didn't copy, so the old copy (\(previousId)) is still installed.", comment: "Note after installing an app over a copy signed by another team; the arguments are the app's name and the old copy's bundle ID"),
+                String(localized: "\(move.failed.count) files didn't copy.", comment: "Note after moving an app's data to its new copy; the argument is a number of files"),
+            ]), false)
         }
         let removed = await probe.uninstall(host: host, port: port, bundleId: previousId)
         log.info("moved \(move.summary, privacy: .public) of data to the new copy")
+        let size = ByteCountFormatter.string(fromByteCount: Int64(move.bytes), countStyle: .file)
         if removed == "ok" {
             assignments.remove(target: previousId)
-            return ("; moved \(move.summary) of data from the copy signed by team \(old.teamId ?? "?") and removed it", true)
+            return (String(localized: "Moved \(size) of data from the copy signed by team \(old.teamId ?? "?") and removed that copy.", comment: "Note after installing an app over a copy signed by another team; the arguments are a size like 12 MB and a team ID"), true)
         }
-        return ("; moved \(move.summary) of data, but couldn't remove the old copy (\(previousId)): delete it from the \(ThisDevice.home)", false)
+        return (String(localized: "Moved \(size) of data, but couldn't remove the old copy (\(previousId)). Delete it from the \(ThisDevice.home).", comment: "Note after installing an app over a copy signed by another team; the arguments are a size like 12 MB, the old copy's bundle ID and the Home Screen's name (Home View on Vision Pro)"), false)
     }
 
 
@@ -1347,16 +1405,16 @@ final class LibraryModel {
     /// Downloads the latest release, signs it like a self-refresh and installs it over this copy,
     /// keeping its data. It applies when Apparition next closes.
     func updateSelf() async {
-        await runSelf(trigger: "update", label: "update Apparition") { runStartedAt in
+        await runSelf(trigger: "update", work: .updateSelf) { runStartedAt in
             let downloaded: SelfUpdate.Downloaded
             do {
                 downloaded = try await SelfUpdate.download()
             } catch {
-                return self.selfFail("couldn't download the update: \(error)")
+                return self.selfFail(String(localized: "Couldn't download the update: \(String(describing: error))", comment: "Error on Apparition's card; the argument is the reason"))
             }
             defer { SelfUpdate.cleanUp() }
             guard SelfUpdate.isNewer(downloaded.version, than: SelfUpdate.currentVersion) else {
-                return self.selfFail("the site's latest release is \(downloaded.version), not newer than this copy (\(SelfUpdate.currentVersion))")
+                return self.selfFail(String(localized: "The site's latest release is \(downloaded.version), which isn't newer than this copy (\(SelfUpdate.currentVersion)).", comment: "Error on Apparition's card; the arguments are version numbers"))
             }
             return await self.signAndInstallSelf(runStartedAt: runStartedAt, update: downloaded)
         }
@@ -1364,16 +1422,16 @@ final class LibraryModel {
 
     /// Re-signs Apparition now, due or not; the update applies when the app next closes.
     func refreshSelf() async {
-        await runSelf(trigger: "self", label: "refresh Apparition") { runStartedAt in
+        await runSelf(trigger: "self", work: .refreshSelf) { runStartedAt in
             await self.signAndInstallSelf(runStartedAt: runStartedAt)
         }
     }
 
-    private func runSelf(trigger: String, label: String, _ body: @escaping (String) async -> String) async {
+    private func runSelf(trigger: String, work: Work, _ body: @escaping (String) async -> String) async {
         var run = RefreshRun(startedAt: DebugTime.iso(Date()), trigger: trigger)
         refreshRuns.insert(run, at: 0)
         save()
-        await exclusive(label) {
+        await exclusive(work) {
             let outcome = await body(run.startedAt)
             run.results[Self.selfResultKey] = outcome
             return outcome
@@ -1392,7 +1450,7 @@ final class LibraryModel {
     private func signAndInstallSelf(runStartedAt: String?, update: SelfUpdate.Downloaded? = nil) async -> String {
         await probe.prepareRoute(host: probe.defaultTunnelHost)
         guard let me = selfApp, let team = me.teamId else {
-            return selfFail("this copy of Apparition has no provisioning profile to renew")
+            return selfFail(String(localized: "This copy of Apparition has no provisioning profile to renew.", comment: "Error on Apparition's card"))
         }
         if let missingPairing { return selfFail(missingPairing) }
         guard let udid = await deviceUDID() else { return selfFail(noUDIDReason) }
@@ -1402,11 +1460,11 @@ final class LibraryModel {
         if signer == SigningStore.appleID {
             if let reason = await signInFailure() { return selfFail(reason) }
             guard account.team?.id == team else {
-                return selfFail("Apparition was installed by team \(team), but the Apple ID signs for team \(account.team?.id ?? "?"), so it would install as a second copy. Sign in with the Apple ID that installed it, or import the certificate that signed it.")
+                return selfFail(String(localized: "Apparition was installed by team \(team), but the Apple ID signs for team \(account.team?.id ?? "?"), so it would install as a second copy. Sign in with the Apple ID that installed it, or import the certificate that signed it.", comment: "Error on Apparition's card; the arguments are team IDs"))
             }
             // isideload appends the team ID itself.
             guard let base = me.appleIDBaseBundleId(team: team) else {
-                return selfFail("Apparition's bundle ID (\(me.bundleId)) doesn't end in its team ID, so the Apple ID would rename it. Import the certificate that signed it.")
+                return selfFail(String(localized: "Apparition's bundle ID (\(me.bundleId)) doesn't end in its team ID, so the Apple ID would rename it. Import the certificate that signed it.", comment: "Error on Apparition's card; the argument is a bundle ID"))
             }
             signingId = base
         }
@@ -1420,7 +1478,7 @@ final class LibraryModel {
                 try SelfApp.copyBundle(bundleId: signingId)
             }
         } catch {
-            return selfFail("couldn't copy Apparition for signing: \(error)")
+            return selfFail(String(localized: "Couldn't copy Apparition for signing: \(String(describing: error))", comment: "Error on Apparition's card; the argument is the reason"))
         }
         defer { try? FileManager.default.removeItem(at: copy.deletingLastPathComponent()) }
         let signed: [String: Any] = if signer == SigningStore.appleID {
@@ -1435,12 +1493,12 @@ final class LibraryModel {
                 certificateChoice = CertificateChoice(appName: "Apparition", retry: update == nil ? .selfRefresh : .selfUpdate)
                 return selfFail(Self.sharedCertificateMessage, logged: "stopped before making a second certificate")
             }
-            return selfFail("sign failed: \(signed["error"] as? String ?? "unknown")")
+            return selfFail(Self.signFailure(signed))
         }
         if signer == SigningStore.appleID { certificateChoice = nil }
         let main = AccountModel.inspect(URL(fileURLWithPath: signedPath), udid: udid).first
         guard main?.bundleId == me.bundleId, main?.profileTeam == team else {
-            return selfFail("signing gave \(main?.bundleId ?? "?") (team \(main?.profileTeam ?? "?")), not \(me.bundleId) (team \(team)), which would install a second copy; not installed")
+            return selfFail(String(localized: "Signing gave \(main?.bundleId ?? "?") (team \(main?.profileTeam ?? "?")) instead of \(me.bundleId) (team \(team)), which would install a second copy, so it wasn't installed.", comment: "Error on Apparition's card; the arguments are a bundle ID, a team ID, Apparition's bundle ID and its team ID"))
         }
 
         let signedWith = signing.signerName(signer)
@@ -1522,7 +1580,7 @@ final class LibraryModel {
             selfRecord.lastError = nil
             outcome = (pending.version == nil ? "ok" : "ok, updated to \(SelfUpdate.currentVersion)") + ", expires \(DebugTime.iso(expires))"
         } else {
-            selfRecord.lastError = "the reinstall didn't take: this is still the copy from before"
+            selfRecord.lastError = String(localized: "The reinstall didn't take: this is still the copy from before.", comment: "Error on Apparition's card after a self-refresh or update didn't apply")
             outcome = "error: \(selfRecord.lastError!)"
         }
         if let index = refreshRuns.firstIndex(where: { $0.startedAt == pending.runStartedAt }) {
@@ -1547,12 +1605,23 @@ final class LibraryModel {
         let reason = outcome.hasPrefix("error: ") ? String(outcome.dropFirst(7)) : outcome
         // No pairing, or one the device turned down: the message says what to do.
         if PairingRecord.problem(in: outcome) != nil { return reason }
-        return ProbeModel.isUnreachable(reason) ? "install failed (LocalDevVPN connected, or the companion running?): \(reason)" : "install failed: \(reason)"
+        return ProbeModel.isUnreachable(reason)
+            ? String(localized: "Install failed (is LocalDevVPN connected, or the companion running?): \(reason)", comment: "Error when the device couldn't be reached to install; the argument is the reason")
+            : String(localized: "Install failed: \(reason)", comment: "Error when the device refused an install; the argument is its reason")
+    }
+
+    /// The signer's failure, as an app's card shows it.
+    private static func signFailure(_ signed: [String: Any]) -> String {
+        guard let error = signed["error"] as? String else {
+            return String(localized: "Signing failed.", comment: "Error on an app's card when the signer gave no reason")
+        }
+        return String(localized: "Signing failed: \(error)", comment: "Error on an app's card; the argument is the signer's reason")
     }
 
     private static func appLimitMessage(_ blocking: [String]) -> String {
-        "this \(ThisDevice.noun) already has \(blocking.isEmpty ? "the most" : "\(blocking.count)") apps signed by free Apple IDs that \(ThisDevice.os) allows: "
-            + (blocking.isEmpty ? "remove one, then try again" : blocking.joined(separator: ", "))
+        blocking.isEmpty
+            ? String(localized: "This \(ThisDevice.noun) already has as many apps signed by free Apple IDs as \(ThisDevice.os) allows. Remove one, then try again.", comment: "Error when installd's limit of three free-profile apps is reached; the arguments are the device (iPhone, iPad, Apple TV or headset) and the OS name")
+            : String(localized: "This \(ThisDevice.noun) already has as many apps signed by free Apple IDs as \(ThisDevice.os) allows: \(blocking.joined(separator: ", "))", comment: "Error when installd's limit of three free-profile apps is reached; the arguments are the device (iPhone, iPad, Apple TV or headset), the OS name and the bundle IDs holding the slots")
     }
 
     private func download(_ app: Sources.App) async throws -> String {
@@ -1560,9 +1629,13 @@ final class LibraryModel {
         let file = "\(safe)-\(app.version).ipa"
         let destination = AccountModel.appsDir.appendingPathComponent(file)
         if FileManager.default.fileExists(atPath: destination.path) { return file }
-        guard let url = URL(string: app.downloadURL) else { throw IDevice.ProbeError("bad download URL") }
-        guard url.scheme == "https" else { throw IDevice.ProbeError("\(app.name)'s download isn't over https://, so anyone on the way could change it; Apparition doesn't take it") }
-        status = "downloading \(app.name) \(app.version)"
+        guard let url = URL(string: app.downloadURL) else {
+            throw IDevice.ProbeError(String(localized: "The source's download link for \(app.name) isn't a valid address.", comment: "Install error; the argument is the app's name"))
+        }
+        guard url.scheme == "https" else {
+            throw IDevice.ProbeError(String(localized: "\(app.name)'s download isn't over https://, so anyone on the way could change it. Apparition doesn't take it.", comment: "Install error; the argument is the app's name"))
+        }
+        status = String(localized: "Downloading \(app.name) \(app.version)…", comment: "Library status; the arguments are the app's name and version")
         // Held so Stop can cancel it: the core's stop doesn't reach URLSession.
         let fetch = Task { try await SafeSession.download(from: url) }
         downloading = fetch
@@ -1572,14 +1645,14 @@ final class LibraryModel {
         guard code == 200 else {
             switch code {
             case 404, 410:
-                throw IDevice.ProbeError("\(app.name)'s download is gone (HTTP \(code)): the source still lists a file its developer removed. Try another source for it.")
+                throw IDevice.ProbeError(String(localized: "\(app.name)'s download is gone (HTTP \(code)): the source still lists a file its developer removed. Try another source for it.", comment: "Install error; the arguments are the app's name and an HTTP status code"))
             case 401, 403:
-                throw IDevice.ProbeError("the server refused \(app.name)'s download (HTTP \(code)); the source may need its own app or account.")
+                throw IDevice.ProbeError(String(localized: "The server refused \(app.name)'s download (HTTP \(code)). The source may need its own app or account.", comment: "Install error; the arguments are the app's name and an HTTP status code"))
             default:
-                throw IDevice.ProbeError("HTTP \(code) downloading \(app.name)")
+                throw IDevice.ProbeError(String(localized: "Downloading \(app.name) failed (HTTP \(code)).", comment: "Install error; the arguments are the app's name and an HTTP status code"))
             }
         }
-        try await Self.keepAsIPA(temporary, to: destination, subject: "\(app.name)'s download")
+        try await Self.keepAsIPA(temporary, to: destination, subject: .download(app.name))
         account.refreshDownloads()
         return file
     }
@@ -1588,7 +1661,38 @@ final class LibraryModel {
     /// (Kodi and many older apps are published that way): it's repacked as an IPA, so signing and
     /// refreshing work as for any app. Anything else: say what a source linked instead, rather than
     /// the signer's zip error.
-    private static func keepAsIPA(_ file: URL, to destination: URL, subject: String) async throws {
+    /// What `keepAsIPA` is keeping, for its errors: a file someone opened, or an app's download.
+    private enum KeptFile {
+        case file(String)
+        case download(String)
+
+        var noApp: String {
+            switch self {
+            case .file(let name): String(localized: "\(name) is a package with no app Apparition can unpack", comment: "Error reading an opened .deb file; the argument is the file's name; a reason follows")
+            case .download(let app): String(localized: "\(app)'s download is a package with no app Apparition can unpack", comment: "Install error for a .deb download; the argument is the app's name; a reason follows")
+            }
+        }
+        var marketplace: String {
+            switch self {
+            case .file(let name): String(localized: "\(name) is an EU App Marketplace (AltStore PAL) package manifest, not an IPA, so it can't be sideloaded.", comment: "Error reading an opened file; the argument is the file's name")
+            case .download(let app): String(localized: "\(app)'s download is an EU App Marketplace (AltStore PAL) package manifest, not an IPA, so it can't be sideloaded.", comment: "Install error; the argument is the app's name")
+            }
+        }
+        var webPage: String {
+            switch self {
+            case .file(let name): String(localized: "\(name) is a web page, not an IPA: the link behind it needs a browser.", comment: "Error reading an opened file; the argument is the file's name")
+            case .download(let app): String(localized: "\(app)'s download is a web page, not an IPA: the link behind it needs a browser.", comment: "Install error; the argument is the app's name")
+            }
+        }
+        var unknown: String {
+            switch self {
+            case .file(let name): String(localized: "\(name) isn't an IPA or a .deb package.", comment: "Error reading an opened file; the argument is the file's name")
+            case .download(let app): String(localized: "\(app)'s download isn't an IPA or a .deb package.", comment: "Install error; the argument is the app's name")
+            }
+        }
+    }
+
+    private static func keepAsIPA(_ file: URL, to destination: URL, subject: KeptFile) async throws {
         let handle = try FileHandle(forReadingFrom: file)
         let head = (try? handle.read(upToCount: 512)) ?? Data()
         try? handle.close()
@@ -1600,18 +1704,18 @@ final class LibraryModel {
             let reply = await Task.detached { AccountModel.call(apparition_convert_package(file.path, destination.path)) }.value
             try? FileManager.default.removeItem(at: file)
             guard reply["ok"] as? Bool == true else {
-                throw IDevice.ProbeError("\(subject) is a package with no app Apparition can unpack: \(reply["error"] as? String ?? "unknown")")
+                throw IDevice.ProbeError("\(subject.noApp): \(reply["error"] as? String ?? "?")")
             }
             return
         }
         let text = String(decoding: head, as: UTF8.self).lowercased()
         if text.contains("manifestschemaversion") || text.contains("distributionpackage") {
-            throw IDevice.ProbeError("\(subject) is an EU App Marketplace (AltStore PAL) package manifest, not an IPA, so it can't be sideloaded.")
+            throw IDevice.ProbeError(subject.marketplace)
         }
         if text.contains("<html") || text.contains("<!doctype") {
-            throw IDevice.ProbeError("\(subject) is a web page, not an IPA: the link behind it needs a browser.")
+            throw IDevice.ProbeError(subject.webPage)
         }
-        throw IDevice.ProbeError("\(subject) isn't an IPA or a .deb package.")
+        throw IDevice.ProbeError(subject.unknown)
     }
 
     private func upsert(_ record: InstalledApp) {
@@ -1627,10 +1731,16 @@ final class LibraryModel {
     /// Runs one install or refresh at a time. Returns what it ended with (also kept in `status`), or
     /// nil when another was already running and nothing ran.
     @discardableResult
-    private func exclusive(_ label: String, _ body: () async throws -> String) async -> String? {
-        guard !busy else { status = "busy"; return nil }
+    private func exclusive(_ work: Work, _ body: () async throws -> String) async -> String? {
+        guard !busy else {
+            status = String(localized: "Apparition is busy with another install or refresh.", comment: "Library status when an install or refresh is asked for while another runs")
+            statusIsError = false
+            return nil
+        }
         busy = true
-        status = label
+        status = work.progress
+        statusIsError = false
+        runNotes = []
         defer { busy = false }
         let result: String
         do {
@@ -1638,9 +1748,80 @@ final class LibraryModel {
         } catch {
             result = stopping ? Self.stoppedResult : "error: \(error)"
         }
-        status = "\(label): \(result)"
-        log.info("\(LogScrub.text(self.status ?? ""), privacy: .public)")
+        status = work.finished(result, notes: runNotes)
+        statusIsError = result.hasPrefix("error")
+        log.info("\(work.logLabel, privacy: .public): \(LogScrub.text(result), privacy: .public)")
         return result
+    }
+
+    /// What a run under `exclusive` does: its words for the status line (localized) and the log (English).
+    private enum Work {
+        case install(String)
+        case refresh(String)
+        case remove(String)
+        case updateSelf
+        case refreshSelf
+
+        var logLabel: String {
+            switch self {
+            case .install(let name): "install \(name)"
+            case .refresh(let name): "refresh \(name)"
+            case .remove(let name): "remove \(name)"
+            case .updateSelf: "update Apparition"
+            case .refreshSelf: "refresh Apparition"
+            }
+        }
+
+        var progress: String {
+            switch self {
+            case .install(let name): String(localized: "Installing \(name)…", comment: "Library status while an app installs; the argument is the app's name")
+            case .refresh(let name): String(localized: "Refreshing \(name)…", comment: "Library status while an app is re-signed and reinstalled; the argument is the app's name")
+            case .remove(let name): String(localized: "Removing \(name)…", comment: "Library status while an app is deleted from the device; the argument is the app's name")
+            case .updateSelf: String(localized: "Updating Apparition…", comment: "Library status while Apparition downloads and installs its own update")
+            case .refreshSelf: String(localized: "Refreshing Apparition…", comment: "Library status while Apparition re-signs itself")
+            }
+        }
+
+        /// The status line once the run ended with `result` (an internal result: "ok…", "error: …").
+        func finished(_ result: String, notes: [String]) -> String {
+            if result.hasPrefix("error") {
+                let reason = result.hasPrefix("error: ") ? String(result.dropFirst(7)) : result
+                switch self {
+                case .install(let name): return String(localized: "Couldn't install \(name): \(reason)", comment: "Library status after an install failed; the arguments are the app's name and the reason")
+                case .refresh(let name): return String(localized: "Couldn't refresh \(name): \(reason)", comment: "Library status after a refresh failed; the arguments are the app's name and the reason")
+                case .remove(let name): return String(localized: "Couldn't remove \(name): \(reason)", comment: "Library status after deleting an app from the device failed; the arguments are the app's name and the reason")
+                case .updateSelf: return String(localized: "Couldn't update Apparition: \(reason)", comment: "Library status after Apparition's own update failed; the argument is the reason")
+                case .refreshSelf: return String(localized: "Couldn't refresh Apparition: \(reason)", comment: "Library status after Apparition's own refresh failed; the argument is the reason")
+                }
+            }
+            if result == LibraryModel.stoppedResult {
+                return String(localized: "Stopped before it finished.", comment: "Library status after Stop ended an install or refresh")
+            }
+            if result == "cancelled" {
+                switch self {
+                case .install(let name): return String(localized: "Installing \(name) was cancelled.", comment: "Library status after the install review was cancelled; the argument is the app's name")
+                default: return String(localized: "Cancelled.", comment: "Library status after a run was cancelled")
+                }
+            }
+            if result == "partial", case .remove(let name) = self {
+                return String(localized: "Not all of \(name) came off the device.", comment: "Library status when removing an app left part of it (its watch app, say) behind; the argument is the app's name")
+            }
+            let done: String
+            switch self {
+            case .install(let name): done = String(localized: "Installed \(name).", comment: "Library status after an install; the argument is the app's name")
+            case .refresh(let name): done = String(localized: "Refreshed \(name).", comment: "Library status after a refresh; the argument is the app's name")
+            case .remove(let name): done = String(localized: "Removed \(name).", comment: "Library status after deleting an app from the device; the argument is the app's name")
+            case .updateSelf:
+                done = result.contains("closing") ? String(localized: "Closing Apparition to install the update.", comment: "Library status: the update is signed and waits for Apparition to close, which it does now")
+                    : result.contains("waiting") ? String(localized: "The update is ready. Close Apparition to install it.", comment: "Library status: the update is signed and waits for Apparition to close")
+                    : String(localized: "Updated Apparition.", comment: "Library status after Apparition's own update")
+            case .refreshSelf:
+                done = result.contains("closing") ? String(localized: "Closing Apparition to apply its refresh.", comment: "Library status: the refresh is signed and waits for Apparition to close, which it does now")
+                    : result.contains("waiting") ? String(localized: "Apparition is re-signed. Close it to apply the refresh.", comment: "Library status: the refresh is signed and waits for Apparition to close")
+                    : String(localized: "Refreshed Apparition.", comment: "Library status after Apparition's own refresh")
+            }
+            return ShortcutActions.sentences([done] + notes)
+        }
     }
 
     // MARK: Background refresh
@@ -1718,6 +1899,7 @@ extension LibraryModel {
     func seedForTests(installed: [InstalledApp], status: String?) {
         self.installed = installed
         self.status = status
+        self.statusIsError = status != nil
     }
 }
 #endif
@@ -1795,11 +1977,11 @@ extension LibraryModel {
         let path = AccountModel.appsDir.appendingPathComponent(record.ipaFile).path
         let reply = await Task.detached { AccountModel.call(apparition_install_inventory(path)) }.value
         guard reply["ok"] as? Bool == true, let raw = reply["inventory"] else {
-            throw IDevice.ProbeError(reply["error"] as? String ?? "Could not inspect app")
+            throw IDevice.ProbeError(reply["error"] as? String ?? String(localized: "Couldn't inspect the app.", comment: "Install error"))
         }
         let inventory = try JSONDecoder().decode(InstallInventory.self, from: JSONSerialization.data(withJSONObject: raw))
         let team = reply["team"] as? String ?? ""
-        if appleID && team.isEmpty { throw IDevice.ProbeError("Sign in and choose a signing team before reviewing App IDs") }
+        if appleID && team.isEmpty { throw IDevice.ProbeError(String(localized: "Sign in and choose a signing team before reviewing App IDs.", comment: "Install error")) }
         let ids = appleID ? try await DeveloperSlots.appIDs() : nil
         var certificatePlan: [String: Any] = [:]
         if !appleID {
@@ -1807,11 +1989,11 @@ extension LibraryModel {
             let data = AccountModel.dataDir.path
             let hint = await profileHint(for: record)?.json
             certificatePlan = await Task.detached { AccountModel.call(apparition_offline_install_plan(data, path, signer, udid, hint)) }.value
-            guard certificatePlan["ok"] as? Bool == true else { throw IDevice.ProbeError(certificatePlan["error"] as? String ?? "Could not resolve provisioning profile") }
+            guard certificatePlan["ok"] as? Bool == true else { throw IDevice.ProbeError(certificatePlan["error"] as? String ?? String(localized: "Couldn't find a provisioning profile for this app.", comment: "Install error")) }
         }
         let signingTeam = appleID ? team : certificatePlan["team"] as? String ?? ""
         let listing = await probe.listApps(host: probe.defaultTunnelHost, port: probe.defaultTunnelPort)
-        guard listing == "ok" else { throw IDevice.ProbeError("Could not check installed apps before review: \(listing)") }
+        guard listing == "ok" else { throw IDevice.ProbeError(String(localized: "Couldn't check the installed apps before the review: \(listing)", comment: "Install error; the argument is the reason")) }
         let managedTargets = Set(installed.flatMap { [$0.assignedBundleId, $0.reviewedBundleId, $0.installedBundleId, $0.takeOver].compactMap { $0 } })
         assignments.reconcile(installed: Set(probe.deviceApps.map(\.bundleId)), managed: managedTargets)
         save()
@@ -1876,23 +2058,23 @@ extension LibraryModel {
         guard let decision, !removedWhileBusy.contains(record.id) else { return false }
         // A certificate's plan is the chosen profile's: its bundle ID and the extensions it covers.
         let option = appleID ? nil : profiles.first { $0.uuid == decision.profile }
-        if !appleID, option == nil { throw IDevice.ProbeError("The chosen profile is no longer available") }
+        if !appleID, option == nil { throw IDevice.ProbeError(String(localized: "The chosen profile is no longer available.", comment: "Install error")) }
         let allowed = option.map { choice in Set(inventory.extensions.map(\.id).filter { choice.supportedExtensions.contains($0) }) }
         guard !reserved.contains(decision.target),
               (decision.target == (option?.target ?? target) || (appleID && ids?.appIds.contains(where: { $0.identifier == decision.target }) == true)),
               decision.extensions.allSatisfy({ id in inventory.extensions.contains { $0.id == id } && (allowed.map { $0.contains(id) } ?? !unsupported.contains(id)) }) else {
-            throw IDevice.ProbeError("The chosen signing plan is no longer available")
+            throw IDevice.ProbeError(String(localized: "The chosen signing plan is no longer available.", comment: "Install error after the install review"))
         }
         for child in decision.extensions {
-            guard child.hasPrefix(inventory.id + ".") else { throw IDevice.ProbeError("Extension ID does not belong to this app") }
+            guard child.hasPrefix(inventory.id + ".") else { throw IDevice.ProbeError(String(localized: "An extension ID doesn't belong to this app.", comment: "Install error after the install review")) }
             let assigned = decision.target + child.dropFirst(inventory.id.count)
-            guard (!reserved.contains(assigned) || extensionOwners[assigned] == decision.target), owners[assigned] == nil else { throw IDevice.ProbeError("An extension ID is assigned to another app") }
+            guard (!reserved.contains(assigned) || extensionOwners[assigned] == decision.target), owners[assigned] == nil else { throw IDevice.ProbeError(String(localized: "An extension ID is assigned to another app.", comment: "Install error after the install review")) }
         }
         if appleID, let available = ids?.availableQuantity {
             let registered = Set(ids?.appIds.map(\.identifier) ?? [])
             let requested = [decision.target] + decision.extensions.map { decision.target + $0.dropFirst(inventory.id.count) }
             guard requested.filter({ !registered.contains($0) }).count <= available else {
-                throw IDevice.ProbeError("Not enough available App IDs. Remove extensions or reuse registered IDs.")
+                throw IDevice.ProbeError(String(localized: "Not enough available App IDs. Remove extensions or reuse registered IDs.", comment: "Install error after the install review"))
             }
         }
         // Claim before signing: failed portal operations can still allocate IDs. An app whose
@@ -1930,7 +2112,7 @@ extension LibraryModel {
         // The assignment must reach disk before any IDs are allocated or an installed copy changes.
         let stored = Stored(sources: sources, installed: installed, refreshRuns: Array(refreshRuns.prefix(20)), selfRecord: selfRecord, assignments: assignments)
         try JSONEncoder().encode(stored).write(to: Self.stateURL, options: .atomic)
-        guard StateVault.sync().failed.isEmpty else { throw IDevice.ProbeError("Could not preserve the App ID assignment in the device vault") }
+        guard StateVault.sync().failed.isEmpty else { throw IDevice.ProbeError(String(localized: "Couldn't keep the App ID assignment in the device vault.", comment: "Install error; the device vault is Apparition's Keychain backup of its state")) }
         return true
     }
 
@@ -1953,7 +2135,7 @@ extension LibraryModel {
 
     func reviewInstalledApp(_ id: String) async {
         guard var record = installed.first(where: { $0.id == id }) else { return }
-        await exclusive("install \(record.name)") {
+        await exclusive(.install(record.name)) {
             guard try await self.reviewInstall(&record) else { return "cancelled" }
             let outcome = await self.signAndInstall(&record)
             self.upsert(record)

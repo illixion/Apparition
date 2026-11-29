@@ -16,7 +16,7 @@ struct IncomingAppSheet: View {
         NavigationStack {
             if let review = library.installReview {
                 InstallReviewView(library: library, review: review, embedded: true)
-                    .raveScreenTitle("Review Install")
+                    .raveScreenTitle(String(localized: "Review Install", comment: "Title of the screen shown before an app is signed and installed"))
             } else {
                 incomingForm
                     .raveScreenTitle(title)
@@ -102,9 +102,9 @@ struct IncomingAppSheet: View {
 
     private var title: String {
         switch library.incoming {
-        case .ready: "Install App"
-        case .failed: "Couldn't Read the File"
-        default: "App File"
+        case .ready: String(localized: "Install App", comment: "Title of the sheet for an .ipa or .deb file that was opened in Apparition")
+        case .failed: String(localized: "Couldn't Read the File", comment: "Title of the sheet when an opened .ipa or .deb file can't be read")
+        default: String(localized: "App File", comment: "Title of the sheet while an opened .ipa or .deb file is read")
         }
     }
 }

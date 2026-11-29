@@ -27,7 +27,7 @@ struct ShareSigningSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                RAVEScreenHeading("Share Signing")
+                RAVEScreenHeading(String(localized: "Share Signing", comment: "Screen title: share the signing certificate key with another device"))
                 Section {
                     Text("Another iPhone, iPad, Vision Pro, Apple TV or computer signing with \(email) can use this \(ThisDevice.noun)'s certificate instead of making its own. A free Apple ID holds two, and each one past that means revoking one, which stops the apps it signed.")
                         .focusableText()
@@ -38,7 +38,7 @@ struct ShareSigningSheet: View {
                 CertificateFileSection(signing: signing, account: account, sharing: $sharing)
                 #endif
             }
-            .raveScreenTitle("Share Signing")
+            .raveScreenTitle(String(localized: "Share Signing", comment: "Screen title: share the signing certificate key with another device"))
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done", action: onDone)
@@ -84,7 +84,7 @@ private struct KeyFileSection: View {
                         .textSelection(.enabled)
                         .padding(.vertical, 6)
                 } header: {
-                    Text("The Five Words")
+                    Text("The Five Words", comment: "Section header: the five-word passphrase that opens the key file")
                 } footer: {
                     Text("Tell them to whoever opens the file; don't send them with it. Anyone with both can sign as this Apple ID.")
                 }
@@ -103,7 +103,7 @@ private struct KeyFileSection: View {
                         .disabled(sealing)
                     if let error { Note(text: error, kind: .error) }
                 } header: {
-                    Text("Key File")
+                    Text("Key File", comment: "Section header: the signing key as a sealed file")
                 } footer: {
                     Text("For a device that isn't on this network: a file only the five words shown with it open.")
                 }
@@ -152,10 +152,14 @@ private struct CertificateFileSection: View {
                     Button {
                         copy(exported.password)
                     } label: {
-                        Label(copied ? "Copied" : "Copy Password", systemImage: copied ? "checkmark" : "doc.on.doc")
+                        Label {
+                            copied ? Text("Copied", comment: "Shown briefly after the password was copied") : Text("Copy Password")
+                        } icon: {
+                            Image(systemName: copied ? "checkmark" : "doc.on.doc")
+                        }
                     }
                 } header: {
-                    Text("The Password")
+                    Text("The Password", comment: "Section header: the password of the exported .p12 certificate file")
                 } footer: {
                     Text("Copying keeps it on this device's clipboard for two minutes, and not on your other devices. Send it apart from the file, over something other than where the file went.")
                 }
@@ -205,9 +209,14 @@ private struct CertificateFileSection: View {
             defer { working = false }
             if account.team == nil, !(await account.signInWithRememberedPassword(byPerson: true)) {
                 if account.rememberPassword && Keychain.hasPassword {
-                    error = "Couldn't sign in" + (account.lastError.map { ": \($0)" } ?? "") + ". Sign in from Settings, then export again."
+                    if let reason = account.lastError {
+                        error = String(localized: "Couldn't sign in: \(reason). Sign in from Settings, then export again.",
+                                       comment: "Certificate export; the argument is the sign-in error")
+                    } else {
+                        error = String(localized: "Couldn't sign in. Sign in from Settings, then export again.")
+                    }
                 } else {
-                    error = "Sign in with your Apple ID first (Settings), then export again."
+                    error = String(localized: "Sign in with your Apple ID first (Settings), then export again.")
                 }
                 return
             }

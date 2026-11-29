@@ -8,6 +8,16 @@ enum ProjectTab: String, CaseIterable, Identifiable {
     case reports = "Reports"
     case signing = "Signing"
     var id: String { rawValue }
+
+    /// The tab's title as shown; `rawValue` stays English.
+    var localizedTitle: LocalizedStringResource {
+        switch self {
+        case .overview: LocalizedStringResource("Overview", comment: "Project page segment: install and status")
+        case .builds: LocalizedStringResource("Builds", comment: "Project page segment: build options, recent and kept builds")
+        case .reports: LocalizedStringResource("Reports", comment: "Developer screen segment: crash logs and traces")
+        case .signing: LocalizedStringResource("Signing", comment: "Project page segment: how the app is code-signed on this device")
+        }
+    }
 }
 
 /// One project: a header saying where its target stands, then tabs for installing it, building it,
@@ -52,15 +62,17 @@ struct ProjectDetailView: View {
         [.overview, .builds, .reports, .signing]
     }
 
-    private func title(_ item: ProjectTab, _ project: BuildService.Project) -> String {
+    private func title(_ item: ProjectTab, _ project: BuildService.Project) -> Text {
         switch item {
         case .builds:
             let running = service.jobs(for: project).filter(\.active).count
-            return running > 0 ? "Builds · \(running)" : item.rawValue
+            return running > 0 ? Text("Builds · \(running)", comment: "Project page segment with how many builds are running") : Text(item.localizedTitle)
         case .reports:
             let count = service.reportCount(for: project)
-            return count.crashes + count.traces > 0 ? "Reports · \(count.crashes + count.traces)" : item.rawValue
-        default: return item.rawValue
+            return count.crashes + count.traces > 0
+                ? Text("Reports · \(count.crashes + count.traces)", comment: "Developer screen segment with how many crash logs and traces there are")
+                : Text(item.localizedTitle)
+        default: return Text(item.localizedTitle)
         }
     }
 
@@ -72,7 +84,7 @@ struct ProjectDetailView: View {
             VStack(spacing: 0) {
                 header(project, target)
                 Picker("Section", selection: Binding(get: { current }, set: { tab = $0 })) {
-                    ForEach(shown) { Text(title($0, project)).tag($0) }
+                    ForEach(shown) { title($0, project).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .padding(.horizontal, 24)
@@ -110,7 +122,9 @@ struct ProjectDetailView: View {
                 Spacer(minLength: 0)
             }
             Text(service.installSummary(project: project, target: target)).font(.callout).foregroundStyle(.secondary)
-            if let label = project.gitLabel { Text("Checkout \(label)").font(.caption.monospaced()).foregroundStyle(.tertiary) }
+            if let label = project.gitLabel {
+                Text("Checkout \(label)", comment: "A project's git checkout: branch@commit and uncommitted changes").font(.caption.monospaced()).foregroundStyle(.tertiary)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 24)
@@ -126,7 +140,7 @@ struct ProjectDetailView: View {
         Section {
             if (project.branches ?? []).filter({ $0 != "current" }).count > 0 {
                 Picker("Build branch", selection: $options.branch) {
-                    Text("Current checkout · \(project.git?.branch ?? "unknown")").tag("current")
+                    Text("Current checkout · \(project.git?.branch ?? String(localized: "unknown", comment: "A git branch or checkout that isn't known"))").tag("current")
                     ForEach((project.branches ?? []).filter { $0 != "current" }, id: \.self) { Text($0).tag($0) }
                 }
                 .accessibilityIdentifier("developerInstallBranch")
@@ -166,18 +180,28 @@ struct ProjectDetailView: View {
             Text("Install on \(target.device)")
         }
         Section("Installed") {
-            LabeledContent("Checkout") { Text(project.gitLabel ?? "unknown").font(.callout.monospaced()) }
+            LabeledContent("Checkout") {
+                Text(project.gitLabel ?? String(localized: "unknown", comment: "A git branch or checkout that isn't known")).font(.callout.monospaced())
+            }
             if let install = service.install(for: target) {
-                LabeledContent("Installed", value: install.commit ?? install.buildNo ?? install.buildId ?? "a build")
-                LabeledContent("By", value: install.via == "apparition" ? "Apparition on the device" : install.resigned != nil ? "Re-sign from the Mac" : "The Mac")
+                LabeledContent("Installed", value: install.commit ?? install.buildNo ?? install.buildId
+                               ?? String(localized: "a build", comment: "What is installed, when its commit or build number isn't known"))
+                LabeledContent {
+                    Text(install.via == "apparition" ? String(localized: "Apparition on the device", comment: "Who installed a project's app")
+                         : install.resigned != nil ? String(localized: "Re-sign from the Mac", comment: "Who installed a project's app")
+                         : String(localized: "The Mac", comment: "Who installed a project's app"))
+                } label: {
+                    Text("By", comment: "Project page, Installed section: who installed the app (the Mac, Apparition, a re-sign)")
+                }
             }
             if let device = service.device(named: target.device) {
-                LabeledContent("Mac to device", value: device.reachable ? "Reachable" : "Not reachable")
+                LabeledContent("Mac to device", value: device.reachable ? String(localized: "Reachable", comment: "The Mac can reach the device now")
+                               : String(localized: "Not reachable", comment: "The Mac can't reach the device now"))
             }
         }
     }
 
-    private func title(_ route: InstallRoute, _ target: BuildService.Target) -> String {
+    private func title(_ route: InstallRoute, _ target: BuildService.Target) -> LocalizedStringKey {
         switch route {
         case .thisDevice: "Build & Install on this \(ThisDevice.noun)"
         case .xcodeTunnel: "Build & Install on \(target.device) via Xcode tunnel"
@@ -188,7 +212,7 @@ struct ProjectDetailView: View {
         route == .thisDevice ? "arrow.down.app" : "laptopcomputer.and.arrow.down"
     }
 
-    private func explanation(_ route: InstallRoute, _ target: BuildService.Target) -> String {
+    private func explanation(_ route: InstallRoute, _ target: BuildService.Target) -> LocalizedStringKey {
         switch route {
         case .thisDevice:
             "The Mac builds and keeps the app; Apparition downloads it from the build service and signs it with this \(ThisDevice.noun)'s own identity. It doesn't need the Mac to reach \(target.device), so it works away from home, and with a free Apple ID."
@@ -214,11 +238,11 @@ struct ProjectDetailView: View {
                           _ choices: InstallOptions) -> some View {
         switch phase {
         case .building(let job):
-            ProgressView(job == 0 ? "Queueing the build…" : "Building #\(job)…")
+            ProgressView(job == 0 ? String(localized: "Queueing the build…", comment: "Progress before the Mac starts the build") : String(localized: "Building #\(String(job))…", comment: "Progress while the Mac builds; the argument is the build number"))
         case .downloading:
             ProgressView("Downloading the build…")
         case .installing:
-            ProgressView(library.status ?? "Installing…")
+            ProgressView(library.status ?? String(localized: "Installing…"))
         case .done(let text):
             Note(text: text, kind: .success)
             Button("Dismiss") { developer.dismissPhase(project, target) }.buttonStyle(.bordered)
@@ -232,7 +256,7 @@ struct ProjectDetailView: View {
     }
 
     private func keptBuildButton(_ artifact: BuildService.Artifact, project: BuildService.Project,
-                                 target: BuildService.Target, title: String) -> some View {
+                                 target: BuildService.Target, title: LocalizedStringKey) -> some View {
         Button {
             Task { await developer.install(artifact, project: project, target: target, launch: options.launch) }
         } label: {
@@ -321,7 +345,7 @@ struct ProjectDetailView: View {
         let record = target.bundleId.flatMap { id in library.installed.first { $0.id == id } }
         Section {
             if let record {
-                LabeledContent("Signed with", value: record.signedWith ?? "not signed yet")
+                LabeledContent("Signed with", value: record.signedWith ?? String(localized: "not signed yet", comment: "Project page, Signing: the app hasn't been signed yet"))
                 if let expires = LibraryModel.expiryDate(record) { LabeledContent("Expires", value: expires.relativeToNowRoundedDays) }
                 if let error = record.lastError { Note(text: error, kind: .error) }
                 Button("Refresh now") { Task { await library.refresh(appId: record.id) } }
@@ -357,10 +381,14 @@ struct ProjectDetailView: View {
 extension BuildService {
     /// Where a target stands against its checkout, as a badge.
     func badge(project: Project, target: Target) -> (text: String, symbol: String, tint: Color) {
-        guard let install = install(for: target) else { return ("Not installed", "circle.dashed", .secondary) }
-        if let head = project.git?.commit, let commit = install.commit, install.branch == project.git?.branch {
-            return commit == head ? ("Up to date", "checkmark.circle.fill", .green) : ("Behind checkout", "arrow.triangle.2.circlepath", .orange)
+        guard let install = install(for: target) else {
+            return (String(localized: "Not installed", comment: "Project target badge"), "circle.dashed", .secondary)
         }
-        return ("Installed", "checkmark.circle", .blue)
+        if let head = project.git?.commit, let commit = install.commit, install.branch == project.git?.branch {
+            return commit == head
+                ? (String(localized: "Up to date", comment: "Project target badge: the installed build is the checkout's commit"), "checkmark.circle.fill", .green)
+                : (String(localized: "Behind checkout", comment: "Project target badge: the checkout has a newer commit than installed"), "arrow.triangle.2.circlepath", .orange)
+        }
+        return (String(localized: "Installed", comment: "Project target badge"), "checkmark.circle", .blue)
     }
 }

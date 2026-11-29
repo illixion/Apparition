@@ -69,7 +69,7 @@ struct LibraryView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    RAVEScreenHeading("Library")
+                    RAVEScreenHeading(String(localized: "Library", comment: "Screen title of the Library tab"))
                     #if os(tvOS)
                     // tvOS's toolbar squeezes its title ("Ref…h All") and is far from the focus: here it's the first thing.
                     refreshAllButton
@@ -94,7 +94,7 @@ struct LibraryView: View {
                 Self.listedThisLaunch = true
                 await model.listApps(host: model.defaultTunnelHost, port: model.defaultTunnelPort)
             }
-            .raveScreenTitle("Library")
+            .raveScreenTitle(String(localized: "Library", comment: "Screen title of the Library tab"))
             #if !os(tvOS)
             .toolbar {
                 ToolbarItem(placement: .primaryAction) { installFromFileButton }
@@ -179,7 +179,7 @@ struct LibraryView: View {
 
     // MARK: Groups
 
-    private func groupHeader(_ title: String, subtitle: String) -> some View {
+    private func groupHeader(_ title: LocalizedStringKey, subtitle: LocalizedStringKey) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.title.weight(.semibold))
             Text(subtitle).font(.callout).foregroundStyle(.secondary)
@@ -256,7 +256,7 @@ struct LibraryView: View {
         }
         .focusRow()
         if let attempt = model.latestAttempt("apps"), let outcome = attempt.outcome, outcome.hasPrefix("error") {
-            Note(text: "Couldn't list this \(ThisDevice.noun)'s apps: \(outcome.dropFirst(7))", kind: .warning)
+            Note(text: "Couldn't list this \(ThisDevice.noun)'s apps: \(String(outcome.dropFirst(7)))", kind: .warning)
         }
         if otherApps.isEmpty {
             Text(model.deviceAppsFetchedAt == nil ? "Not checked yet." : "No other debuggable apps on this \(ThisDevice.noun).")
@@ -270,9 +270,16 @@ struct LibraryView: View {
         }
         let others = model.deviceApps.filter { !$0.debuggable }.count
         if let fetched = Date.iso(model.deviceAppsFetchedAt) {
-            Text("Checked \(fetched.relativeToNow)" + (others > 0 ? ". \(others) more app\(others == 1 ? " isn't" : "s aren't") debuggable (App Store or distribution signed), so JIT can't attach to \(others == 1 ? "it" : "them")." : "."))
-                .font(.footnote)
-                .foregroundStyle(.tertiary)
+            Group {
+                if others > 0 {
+                    Text("Checked \(fetched.relativeToNow). \(others) more apps aren't debuggable (App Store or distribution signed), so JIT can't attach to them.",
+                         comment: "Under Other Apps: when the device's apps were last listed (a relative time such as '5 minutes ago'), and how many were left out")
+                } else {
+                    Text("Checked \(fetched.relativeToNow).", comment: "Under Other Apps: when the device's apps were last listed, a relative time such as '5 minutes ago'")
+                }
+            }
+            .font(.footnote)
+            .foregroundStyle(.tertiary)
         }
     }
 
@@ -348,8 +355,14 @@ struct LibraryView: View {
                         }
                         Text("\(project.name) · \(ThisDevice.appCompatibilityLabel(deviceFamily: app.deviceFamily))")
                             .font(.callout).foregroundStyle(.secondary)
-                        Text("\(link?.chosen == true ? "Linked to" : "Built on the Mac for") \(target.device) · \(target.platform)")
-                            .font(.caption).foregroundStyle(.secondary)
+                        Group {
+                            if link?.chosen == true {
+                                Text("Linked to \(target.device) · \(target.platform)", comment: "A project app's card: the project target it was linked to by hand, its device and platform")
+                            } else {
+                                Text("Built on the Mac for \(target.device) · \(target.platform)", comment: "A project app's card: the project target's device and platform")
+                            }
+                        }
+                        .font(.caption).foregroundStyle(.secondary)
                         if let version = app.version, !version.isEmpty {
                             Text("Version \(version)").font(.callout).foregroundStyle(.secondary)
                         }
@@ -357,8 +370,14 @@ struct LibraryView: View {
                             Text("Installed build \(build)").font(.caption).foregroundStyle(.secondary)
                         }
                         if let artifact {
-                            Text("\(artifact.app.build == app.build ? "Kept build" : "Latest kept build") \(artifact.app.build ?? artifact.buildId)")
-                                .font(.caption).foregroundStyle(.secondary)
+                            Group {
+                                if artifact.app.build == app.build {
+                                    Text("Kept build \(artifact.app.build ?? artifact.buildId)", comment: "The Mac keeps this build of the installed app; the argument is its build number")
+                                } else {
+                                    Text("Latest kept build \(artifact.app.build ?? artifact.buildId)", comment: "The newest build the Mac keeps for this app; the argument is its build number")
+                                }
+                            }
+                            .font(.caption).foregroundStyle(.secondary)
                         }
                         Text(app.bundleId).font(.caption.monospaced()).foregroundStyle(.tertiary).lineLimit(1).selectableText()
                     }
@@ -376,8 +395,11 @@ struct LibraryView: View {
                     }
                     if !traces.isEmpty || !crashes.isEmpty {
                         Button { onOpenProject(project.name, .reports) } label: {
-                            Label("\(crashes.count) crash\(crashes.count == 1 ? "" : "es"), \(traces.count) trace\(traces.count == 1 ? "" : "s")",
-                                  systemImage: "exclamationmark.triangle")
+                            Label {
+                                Text("\(Text("\(crashes.count) crashes", comment: "Button on a project app's card: how many crash logs the Mac has for it")), \(Text("\(traces.count) traces", comment: "Button on a project app's card: how many debug traces the Mac has for it"))")
+                            } icon: {
+                                Image(systemName: "exclamationmark.triangle")
+                            }
                         }
                     }
                     Menu {
@@ -420,7 +442,7 @@ struct LibraryView: View {
                 switch phase {
                 case .building: ProgressView("Building…")
                 case .downloading: ProgressView("Downloading kept build…")
-                default: ProgressView(library.status ?? "Installing…")
+                default: ProgressView(library.status ?? String(localized: "Installing…"))
                 }
             } else if case .failed(let reason, _)? = phase {
                 Note(text: reason, kind: .error).lineLimit(4)
@@ -485,7 +507,7 @@ struct LibraryView: View {
             if library.busy {
                 HStack(spacing: 12) {
                     ProgressView()
-                    Text(library.status ?? "Working…")
+                    Text(library.status ?? String(localized: "Working…"))
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
@@ -518,11 +540,13 @@ struct LibraryView: View {
         let failed = run.results.values.filter { $0.hasPrefix("error") }.count
         let ok = run.results.values.filter { $0.hasPrefix("ok") }.count
         let stopped = run.results.values.contains(LibraryModel.stoppedResult)
-        let text: String
+        let text: LocalizedStringKey
         if run.results["-"] == "nothing due" {
             text = "Last check \(finished.relativeToNow): nothing was due"
+        } else if stopped && failed > 0 {
+            text = "Last refresh \(finished.relativeToNow): stopped, \(ok) refreshed, \(failed) failed"
         } else if stopped {
-            text = "Last refresh \(finished.relativeToNow): stopped, \(ok) refreshed" + (failed > 0 ? ", \(failed) failed" : "")
+            text = "Last refresh \(finished.relativeToNow): stopped, \(ok) refreshed"
         } else if failed > 0 {
             text = "Last refresh \(finished.relativeToNow): \(ok) refreshed, \(failed) failed"
         } else {
@@ -561,7 +585,10 @@ struct LibraryView: View {
                                 .font(.title3.weight(.semibold))
                             StatusPill(text: "This app", systemImage: "sparkles", tint: .accentColor)
                         }
-                        Text(["Version \(SelfUpdate.currentVersion)", me.teamName, me.teamId.map { "Team \($0)" }].compactMap { $0 }.joined(separator: " · "))
+                        Text([String(localized: "Version \(SelfUpdate.currentVersion)", comment: "An app's version, e.g. 'Version 1.2.0'"),
+                              me.teamName,
+                              me.teamId.map { String(localized: "Team \($0)", comment: "A signing team ID, e.g. 'Team ABCDE12345'") }]
+                            .compactMap { $0 }.joined(separator: " · "))
                             .font(.callout)
                             .foregroundStyle(.secondary)
                         TimelineView(.periodic(from: .now, by: 60)) { _ in
@@ -576,7 +603,11 @@ struct LibraryView: View {
                     Note(text: error, kind: .error).lineLimit(4)
                     FailureAge(at: library.selfRecord.lastErrorAt)
                 } else if let signed = Date.iso(library.selfRecord.signedAt) {
-                    Note(text: "Refreshed itself \(signed.relativeToNow)" + (library.selfRecord.signedWith.map { " with \($0)" } ?? ""), kind: .success)
+                    if let signer = library.selfRecord.signedWith {
+                        Note(text: "Refreshed itself \(signed.relativeToNow) with \(signer)", kind: .success)
+                    } else {
+                        Note(text: "Refreshed itself \(signed.relativeToNow)", kind: .success)
+                    }
                 }
                 if let update = library.availableUpdate {
                     VStack(alignment: .leading, spacing: 8) {
@@ -624,7 +655,7 @@ struct LibraryView: View {
                     Button {
                         confirmingSelfRefresh = true
                     } label: {
-                        Label("Refresh", systemImage: "arrow.clockwise")
+                        Label { Text("Refresh", comment: "Button: re-sign and reinstall the app so it doesn't expire") } icon: { Image(systemName: "arrow.clockwise") }
                     }
                     .buttonStyle(.bordered)
                     .disabled(library.busy || model.busy)
@@ -702,7 +733,11 @@ struct LibraryView: View {
                 }
             }
         } else if let signed = Date.iso(app.signedAt) {
-            Note(text: "Refreshed \(signed.relativeToNow)" + (app.signedWith.map { " with \($0)" } ?? ""), kind: .success)
+            if let signer = app.signedWith {
+                Note(text: "Refreshed \(signed.relativeToNow) with \(signer)", kind: .success)
+            } else {
+                Note(text: "Refreshed \(signed.relativeToNow)", kind: .success)
+            }
         }
     }
 
@@ -752,7 +787,9 @@ struct LibraryView: View {
         guard let attempt = model.latestAttempt("jit") else { return nil }
         switch attempt.outcome {
         case nil: return Note(text: "Serving JIT until the app closes. Stop it here or from Apparition's notification.", kind: .info)
-        case "ok": return Note(text: "JIT session finished: \(attempt.detail ?? "ok")", kind: .success)
+        case "ok":
+            if let detail = attempt.detail { return Note(text: "JIT session finished: \(detail)", kind: .success) }
+            return Note(text: "JIT session finished.", kind: .success)
         case let outcome?: return Note(text: "JIT launch failed: \(ProbeModel.jitLaunchFailureMessage(outcome))", kind: .error)
         }
     }
@@ -762,7 +799,7 @@ struct LibraryView: View {
             Button {
                 Task { await library.refresh(appId: app.id) }
             } label: {
-                Label("Refresh", systemImage: "arrow.clockwise")
+                Label { Text("Refresh", comment: "Button: re-sign and reinstall the app so it doesn't expire") } icon: { Image(systemName: "arrow.clockwise") }
             }
             .disabled(library.busy || model.busy)
 
@@ -798,12 +835,26 @@ struct LibraryView: View {
         .buttonStyle(.bordered)
     }
 
+    /// Where an app came from, for its menu: `source` is a stored identifier (a source's id, the
+    /// file marker or an Apparition Store project), so the words around it are chosen here.
+    private func sourceLine(_ source: String) -> Text {
+        if source == LibraryModel.fileSource {
+            return Text("From a file", comment: "App menu: the app was installed from an IPA file")
+        }
+        let storePrefix = LibraryModel.projectSource("")
+        if source.hasPrefix(storePrefix) {
+            let project = String(source.dropFirst(storePrefix.count))
+            return Text("From the Apparition Store project \(project)", comment: "App menu: the app was installed from a project's build; the argument is the project's name")
+        }
+        return Text("From \(source)", comment: "App menu: the source the app was installed from; the argument is the source's address")
+    }
+
     private func moreMenu(_ app: LibraryModel.InstalledApp, listing: Sources.App?) -> some View {
         Menu {
             if let bundleId = app.installedBundleId {
                 Text(bundleId)
             }
-            Text("From \(app.source)")
+            sourceLine(app.source)
             if let profile = app.profileHint, app.signWith != SigningStore.appleID {
                 Text("Profile: \(profile.label)")
             }
@@ -833,7 +884,7 @@ struct LibraryView: View {
         }
         .menuStyle(.button)
         .buttonBorderShape(.circle)
-        .help("More")
+        .help(Text("More", comment: "Help for the ellipsis menu of more actions on an app's card"))
     }
 }
 

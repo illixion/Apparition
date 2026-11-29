@@ -115,7 +115,7 @@ final class SigningStore {
     }
 
     func signerName(_ signer: String) -> String {
-        signer == Self.appleID ? "Apple ID" : identity(signer)?.name ?? "Removed certificate"
+        signer == Self.appleID ? "Apple ID" : identity(signer)?.name ?? String(localized: "Removed certificate", comment: "Signer name for an app whose signing certificate was deleted")
     }
 
     /// One way to sign an app, for the install-time choice.
@@ -139,20 +139,26 @@ final class SigningStore {
         if account.team != nil || account.lastAppleID != nil {
             let team = account.team
             let who = account.email ?? account.lastAppleID ?? "Apple ID"
-            let detail = team.map { "\(who) · \($0.name ?? "Personal team") (\($0.id))" } ?? who
+            let detail = team.map { "\(who) · \($0.name ?? String(localized: "Personal team", comment: "Name of an Apple ID's free developer team when Apple gives none")) (\($0.id))" } ?? who
             options.append(SignerOption(id: Self.appleID, title: "Apple ID", detail: detail, teamId: team?.id,
                                         unusable: nil, addsTeamToBundleId: true))
         }
         for identity in identities {
             let unusable: String? = if identity.expired {
-                "expired"
+                String(localized: "expired", comment: "Why an imported certificate can't sign; completes \"<certificate> isn't offered: expired.\"")
             } else if usableProfiles(for: identity).isEmpty {
-                "no profile for this \(ThisDevice.noun)"
+                String(localized: "no profile for this \(ThisDevice.noun)", comment: "Why an imported certificate can't sign; completes \"<certificate> isn't offered: …\". The argument is the device (iPhone, iPad, Apple TV, headset)")
             } else {
                 nil
             }
-            let team = identity.teamName.map { "\($0) (\(identity.teamId ?? "?"))" } ?? identity.teamId ?? "unknown team"
-            options.append(SignerOption(id: identity.id, title: identity.name, detail: "\(identity.kind.capitalized) certificate · \(team)",
+            let team = identity.teamName.map { "\($0) (\(identity.teamId ?? "?"))" } ?? identity.teamId
+                ?? String(localized: "unknown team", comment: "Signer choice: an imported certificate whose developer team isn't known")
+            let detail = switch identity.kind {
+            case "development": String(localized: "Development certificate · \(team)", comment: "Signer choice detail; the argument is the team")
+            case "distribution": String(localized: "Distribution certificate · \(team)", comment: "Signer choice detail; the argument is the team")
+            default: String(localized: "Certificate · \(team)", comment: "Signer choice detail; the argument is the team")
+            }
+            options.append(SignerOption(id: identity.id, title: identity.name, detail: detail,
                                         teamId: identity.teamId, unusable: unusable, addsTeamToBundleId: false))
         }
         return options
@@ -287,9 +293,16 @@ final class SigningStore {
             do {
                 let profile = try await importProfile(from: url)
                 removeIfOurs(url)
-                var text = "Imported \(profile.name) (\(profile.appIdPattern))"
-                if profile.forPlatform == false { text += ", but it isn't for \(ThisDevice.os)" }
-                else if profile.includesDevice == false { text += ", but it doesn't list this \(ThisDevice.noun)" }
+                let text = if profile.forPlatform == false {
+                    String(localized: "Imported \(profile.name) (\(profile.appIdPattern)), but it isn't for \(ThisDevice.os)",
+                           comment: "After importing a provisioning profile; arguments: profile name, its App ID, this device's OS")
+                } else if profile.includesDevice == false {
+                    String(localized: "Imported \(profile.name) (\(profile.appIdPattern)), but it doesn't list this \(ThisDevice.noun)",
+                           comment: "After importing a provisioning profile; arguments: profile name, its App ID, the device (iPhone, iPad, Apple TV, headset)")
+                } else {
+                    String(localized: "Imported \(profile.name) (\(profile.appIdPattern))",
+                           comment: "After importing a provisioning profile; arguments: profile name, its App ID")
+                }
                 report(url, text, ok: true, profileUUID: profile.uuid)
             } catch {
                 report(url, "\(error)", ok: false)
@@ -317,7 +330,7 @@ final class SigningStore {
                 pendingCertificates.append(IncomingCertificate(url: url))
             }
         case nil:
-            if !Self.isInbox(url) { report(url, "Not a certificate (.p12), provisioning profile or Apparition key file", ok: false) }
+            if !Self.isInbox(url) { report(url, String(localized: "Not a certificate (.p12), provisioning profile or Apparition key file", comment: "Error for a file opened in Apparition that it can't import"), ok: false) }
         }
     }
 
@@ -328,8 +341,11 @@ final class SigningStore {
         pendingCertificates.removeAll { $0.id == incoming.id }
         removeIfOurs(incoming.url)
         let usable = usableProfiles(for: identity).count
-        report(incoming.url, "Imported \(identity.name)" + (usable == 0 ? "" : ", with \(usable) profile\(usable == 1 ? "" : "s") for this \(ThisDevice.noun)"),
-               ok: true, identityId: identity.id)
+        let text = usable == 0
+            ? String(localized: "Imported \(identity.name)", comment: "After importing a signing certificate; the argument is its name")
+            : String(localized: "Imported \(identity.name), with profiles for this \(ThisDevice.noun): \(usable)",
+                     comment: "After importing a signing certificate; arguments: its name, the device (iPhone, iPad, Apple TV, headset), how many usable profiles")
+        report(incoming.url, text, ok: true, identityId: identity.id)
     }
 
     /// Imports a shared Apple ID certificate key: a plain .apparitionsigning (words nil) or a
@@ -343,10 +359,11 @@ final class SigningStore {
         let imported = try Self.decode(Imported.self, reply)
         removeIfOurs(url)
         onAppleIDKeyImported?()
-        var text = "Apps signed with \(imported.appleId) now use the same certificate as \(imported.from)"
-        if imported.replaced {
-            text += ". If this \(ThisDevice.noun) had a certificate of its own, it stays on the account until you revoke it in Certificates & App IDs"
-        }
+        let text = imported.replaced
+            ? String(localized: "Apps signed with \(imported.appleId) now use the same certificate as \(imported.from). If this \(ThisDevice.noun) had a certificate of its own, it stays on the account until you revoke it in Certificates & App IDs.",
+                     comment: "After importing another device's certificate key; arguments: Apple ID, the other device (\"Apparition on <name>\"), this device (iPhone, iPad, Apple TV, headset). Certificates & App IDs is a screen")
+            : String(localized: "Apps signed with \(imported.appleId) now use the same certificate as \(imported.from).",
+                     comment: "After importing another device's certificate key; arguments: Apple ID, the other device (\"Apparition on <name>\")")
         report(url, text, ok: true)
     }
 
@@ -450,14 +467,16 @@ final class SigningStore {
     func missingHalf(of result: IncomingResult) -> String? {
         if let id = result.identityId, let identity = identity(id) {
             return usableProfiles(for: identity).isEmpty
-                ? "Waiting for a provisioning profile for this certificate that lists this \(ThisDevice.noun). Share or open the .mobileprovision next."
+                ? String(localized: "Waiting for a provisioning profile for this certificate that lists this \(ThisDevice.noun). Share or open the .mobileprovision next.",
+                         comment: "Import sheet: a certificate arrived without its profile; the argument is the device (iPhone, iPad, Apple TV, headset)")
                 : nil
         }
         if let uuid = result.profileUUID, let profile = profiles.first(where: { $0.uuid == uuid }) {
             if profile.forPlatform == false || profile.includesDevice == false || profile.expired { return nil }  // already reported
             return profile.identityIds.contains(where: { identity($0) != nil })
                 ? nil
-                : "Waiting for the certificate this profile was made for. Share or open its .p12 next."
+                : String(localized: "Waiting for the certificate this profile was made for. Share or open its .p12 next.",
+                         comment: "Import sheet: a profile arrived without its certificate")
         }
         return nil
     }

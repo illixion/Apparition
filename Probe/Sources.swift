@@ -38,17 +38,19 @@ enum Sources {
                                          pattern: source.assetPattern ?? "", prereleases: source.prereleases)
         }
         guard let url = URL(string: source.id), url.scheme == "https" || url.scheme == "http" else {
-            throw IDevice.ProbeError("not a source URL: \(source.id)")
+            throw IDevice.ProbeError(String(localized: "\(source.id) isn't a source address.", comment: "Error adding an app source; the argument is what was entered"))
         }
         // A source lists code to install: over plain HTTP anyone on the way could change it.
-        guard url.scheme == "https" else { throw IDevice.ProbeError("\(url.host() ?? "that source") is an http:// source; Apparition takes sources only over https://") }
+        guard url.scheme == "https" else {
+            throw IDevice.ProbeError(String(localized: "\(url.host() ?? source.id) is an http:// source. Apparition takes sources only over https://.", comment: "Error adding an app source; the argument is the source's host"))
+        }
         return try parseAltStore(try await get(url))
     }
 
     static func parseAltStore(_ data: Data) throws -> (name: String, apps: [App]) {
         guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let apps = root["apps"] as? [[String: Any]] else {
-            throw IDevice.ProbeError("not an AltStore source (no apps array)")
+            throw IDevice.ProbeError(String(localized: "This isn't an AltStore source: it lists no apps.", comment: "Error loading an app source"))
         }
         let parsed = apps.compactMap { app -> App? in
             guard let bundle = app["bundleIdentifier"] as? String, let name = app["name"] as? String else { return nil }
@@ -66,16 +68,16 @@ enum Sources {
                        size: latest["size"] as? Int, minOSVersion: latest["minOSVersion"] as? String,
                        iconURL: app["iconURL"] as? String, marketplace: marketplace)
         }
-        return (root["name"] as? String ?? "Source", parsed)
+        return (root["name"] as? String ?? String(localized: "Source", comment: "Name of an app source that gives none of its own"), parsed)
     }
 
     static func fetchGitHub(repo: String, pattern: String, prereleases: Bool) async throws -> (name: String, apps: [App]) {
         let parts = repo.split(separator: "/")
         guard parts.count == 2, let url = URL(string: "https://api.github.com/repos/\(repo)/releases?per_page=20") else {
-            throw IDevice.ProbeError("expected github:owner/repo, got github:\(repo)")
+            throw IDevice.ProbeError(String(localized: "Use github:owner/repo, not github:\(repo).", comment: "Error adding a GitHub source; the argument is what was entered after github:"))
         }
         guard let releases = try JSONSerialization.jsonObject(with: try await get(url)) as? [[String: Any]] else {
-            throw IDevice.ProbeError("unexpected GitHub reply for \(repo)")
+            throw IDevice.ProbeError(String(localized: "GitHub gave an unexpected reply for \(repo).", comment: "Error loading a GitHub source; the argument is owner/repo"))
         }
         for release in releases {
             if release["draft"] as? Bool == true { continue }
@@ -103,7 +105,7 @@ enum Sources {
                           size: asset["size"] as? Int, minOSVersion: nil, iconURL: nil)
             return (repo, [app])
         }
-        throw IDevice.ProbeError("no release of \(repo) has an .ipa or .deb matching \"\(pattern)\"")
+        throw IDevice.ProbeError(String(localized: "No release of \(repo) has an .ipa or .deb matching “\(pattern)”.", comment: "Error loading a GitHub source; the arguments are owner/repo and the asset name pattern"))
     }
 
     private static func get(_ url: URL) async throws -> Data {
@@ -111,7 +113,9 @@ enum Sources {
         request.setValue("Apparition", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await SafeSession.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        guard status == 200 else { throw IDevice.ProbeError("HTTP \(status) from \(url.host() ?? "?")") }
+        guard status == 200 else {
+            throw IDevice.ProbeError(String(localized: "\(url.host() ?? "?") answered HTTP \(status).", comment: "Error loading an app source; the arguments are a host and an HTTP status code"))
+        }
         return data
     }
 }

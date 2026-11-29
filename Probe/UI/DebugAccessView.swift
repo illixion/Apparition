@@ -19,7 +19,7 @@ struct DebugAccessView: View {
 
     var body: some View {
         Form {
-            RAVEScreenHeading("Debugging from a Computer")
+            RAVEScreenHeading(String(localized: "Debugging from a Computer", comment: "Screen title"))
             accessSection
             computersSection
             if !model.launchServer {
@@ -27,7 +27,7 @@ struct DebugAccessView: View {
                 privacySection
             }
         }
-        .raveScreenTitle("Debugging from a Computer")
+        .raveScreenTitle(String(localized: "Debugging from a Computer", comment: "Screen title"))
         .panel(isPresented: $pairing) {
             PairComputerSheet(model: model) { pairing = false }
         }
@@ -57,16 +57,17 @@ struct DebugAccessView: View {
             case .off:
                 EmptyView()
             case .starting:
-                LabeledContent("Status", value: "Starting…")
+                LabeledContent("Status", value: String(localized: "Starting…", comment: "Settings: Debugging from a Computer is starting"))
             case .failed(let reason):
                 Text(reason).foregroundStyle(.red).focusableText()
             case .on(let until):
                 if let until {
                     TimelineView(.periodic(from: .now, by: 15)) { _ in
-                        LabeledContent("Stops in", value: Self.timeLeft(until))
+                        LabeledContent(String(localized: "Stops in", comment: "Debugging from a Computer: time left before it turns itself off, followed by a duration"), value: Self.timeLeft(until))
                     }
                 } else {
-                    LabeledContent("Stops", value: "When you turn it off")
+                    LabeledContent(String(localized: "Stops", comment: "Debugging from a Computer: when it turns itself off"),
+                                   value: String(localized: "When you turn it off", comment: "Debugging from a Computer: it runs until turned off"))
                 }
                 if let port = model.pairedPort {
                     LabeledContent("Paired computers connect on port", value: String(port))
@@ -84,9 +85,9 @@ struct DebugAccessView: View {
 
     static func timeLeft(_ until: Date) -> String {
         let seconds = max(Int(until.timeIntervalSinceNow.rounded(.up)), 0)
-        if seconds < 60 { return "less than a minute" }
+        if seconds < 60 { return String(localized: "less than a minute", comment: "Debugging from a Computer: time left before it stops") }
         let minutes = (seconds + 59) / 60
-        return minutes == 1 ? "1 minute" : "\(minutes) minutes"
+        return Duration.seconds(minutes * 60).formatted(.units(allowed: [.minutes], width: .wide))
     }
 
     // MARK: Paired computers
@@ -95,10 +96,10 @@ struct DebugAccessView: View {
         Section {
             ForEach(model.access.computers) { computer in
                 LabeledContent {
-                    Button("Remove", role: .destructive) { removing = computer }
+                    Button(String(localized: "Remove", comment: "Button: remove a paired computer"), role: .destructive) { removing = computer }
                 } label: {
                     Text(computer.name)
-                    Text("Paired \(computer.pairedAt.formatted(date: .abbreviated, time: .shortened))")
+                    Text("Paired \(computer.pairedAt.formatted(date: .abbreviated, time: .shortened))", comment: "A paired computer's row: when it was paired (a date and time)")
                 }
             }
             Button {
@@ -113,10 +114,10 @@ struct DebugAccessView: View {
                  ? "Pairing shows six digits here and on the computer. If they match, you allow it here, and that computer gets a key of its own."
                  : "Removing a computer takes its key away at once. The others keep working.")
         }
-        .confirmationDialog("Remove \(removing?.name ?? "this computer")?",
+        .confirmationDialog(removing.map { Text("Remove \($0.name)?", comment: "Confirmation title; the argument is a paired computer's name") } ?? Text("Remove this computer?"),
                             isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
                             titleVisibility: .visible) {
-            Button("Remove", role: .destructive) {
+            Button(String(localized: "Remove", comment: "Button: remove a paired computer"), role: .destructive) {
                 if let removing { model.access.remove(removing.id) }
                 removing = nil
             }
@@ -155,7 +156,7 @@ struct DebugAccessView: View {
                     }
                 }
                 if let url = model.passwordURL {
-                    LabeledContent("Address") {
+                    LabeledContent(String(localized: "Address", comment: "Debugging from a Computer: the URL a computer connects to with the password")) {
                         Text(url).font(.caption.monospaced()).selectableText()
                     }
                 }
@@ -196,7 +197,7 @@ private struct PairComputerSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                RAVEScreenHeading("Pair a Computer")
+                RAVEScreenHeading(String(localized: "Pair a Computer", comment: "Screen title: pairing a computer for debugging"))
                 switch access.pairing {
                 case .idle, .waiting:
                     waiting
@@ -222,7 +223,7 @@ private struct PairComputerSheet: View {
                     }
                 }
             }
-            .raveScreenTitle("Pair a Computer")
+            .raveScreenTitle(String(localized: "Pair a Computer", comment: "Screen title: pairing a computer for debugging"))
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done", action: onDone)
@@ -243,13 +244,13 @@ private struct PairComputerSheet: View {
             }
             Text("On the computer, from a checkout of DebugTrace with RAVESDK beside it, run:")
                 .focusableText()
-            Text("Tools/debugtrace-mcp pair").font(.callout.monospaced()).selectableText()
+            Text(verbatim: "Tools/debugtrace-mcp pair").font(.callout.monospaced()).selectableText()
         } footer: {
             Text("It finds this \(ThisDevice.noun) on the local network and shows six digits. The same digits appear here, and nothing is paired until you allow it.")
         }
         if let port = access.pairingPort, let address = model.addresses.first {
             Section {
-                Text("Tools/debugtrace-mcp pair --host \(address)\(port == RAVECompanionNamespace.debugAccess.defaultPairPort ? "" : " --port \(port)")")
+                Text(verbatim: "Tools/debugtrace-mcp pair --host \(address)" + (port == RAVECompanionNamespace.debugAccess.defaultPairPort ? "" : " --port \(port)"))
                     .font(.callout.monospaced())
                     .selectableText()
             } header: {
@@ -271,7 +272,7 @@ private struct PairComputerSheet: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
-            Button("Allow") { access.answer(true) }
+            Button(String(localized: "Allow", comment: "Button: let the computer pair for debugging")) { access.answer(true) }
             Button("Don't Allow", role: .destructive) { access.answer(false) }
         } footer: {
             Text("Allow only if the computer shows the same six digits. That computer can then read Apparition's logs and state and run its debug commands whenever debugging from a computer is on, until you remove it.")

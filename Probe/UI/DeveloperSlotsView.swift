@@ -34,7 +34,7 @@ struct DeveloperSlotsView: View {
             if let request = account.twoFactor {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
-                        RAVEScreenHeading("Certificates & App IDs")
+                        RAVEScreenHeading(String(localized: "Certificates & App IDs", comment: "Title of the screen listing the Apple ID's development certificates and App IDs"))
                         Text("Apple wants to confirm it's you before Apparition lists the certificates.")
                             .foregroundStyle(.secondary)
                         TwoFactorPrompt(account: account, request: request)
@@ -52,7 +52,7 @@ struct DeveloperSlotsView: View {
             }
         }
         .hostsTwoFactorPrompt(account)
-        .raveScreenTitle("Certificates & App IDs")
+        .raveScreenTitle(String(localized: "Certificates & App IDs", comment: "Title of the screen listing the Apple ID's development certificates and App IDs"))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 if loading {
@@ -61,7 +61,7 @@ struct DeveloperSlotsView: View {
                     Button {
                         Task { await load() }
                     } label: {
-                        Label("Refresh", systemImage: "arrow.clockwise")
+                        Label { Text("Reload", comment: "Button: reload this list") } icon: { Image(systemName: "arrow.clockwise") }
                     }
                     .disabled(working != nil)
                 }
@@ -76,7 +76,11 @@ struct DeveloperSlotsView: View {
         return ContentUnavailableView {
             Label("Not Loaded", systemImage: "icloud.slash")
         } description: {
-            Text("This lists what your Apple ID has registered with Apple, so Apparition asks Apple only when you press the button\(account.team == nil && remembered ? ", and signs in with the remembered password to do it" : ""). Signing with your own certificate never needs this screen.")
+            if account.team == nil && remembered {
+                Text("This lists what your Apple ID has registered with Apple, so Apparition asks Apple only when you press the button, and signs in with the remembered password to do it. Signing with your own certificate never needs this screen.")
+            } else {
+                Text("This lists what your Apple ID has registered with Apple, so Apparition asks Apple only when you press the button. Signing with your own certificate never needs this screen.")
+            }
         } actions: {
             if account.team == nil && !remembered {
                 Button("Sign In…", action: onSignIn)
@@ -123,7 +127,7 @@ struct DeveloperSlotsView: View {
 
     private var list: some View {
         List {
-            RAVEScreenHeading("Certificates & App IDs")
+            RAVEScreenHeading(String(localized: "Certificates & App IDs", comment: "Title of the screen listing the Apple ID's development certificates and App IDs"))
             if let working {
                 Section {
                     HStack(spacing: 12) {
@@ -211,11 +215,11 @@ struct DeveloperSlotsView: View {
                 .frame(width: 40)
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
-                    Text(certificate.name ?? "Development certificate").font(.headline)
+                    Text(certificate.name ?? String(localized: "Development certificate", comment: "A development certificate with no name")).font(.headline)
                     if certificate.inUseHere == true {
                         StatusPill(text: "Signs on this \(ThisDevice.noun)", systemImage: "checkmark.seal.fill", tint: .green)
                     } else if certificate.madeByApparition {
-                        StatusPill(text: "Apparition", systemImage: "sparkles", tint: .purple)
+                        StatusPill(text: Text(verbatim: "Apparition"), systemImage: "sparkles", tint: .purple)
                     }
                 }
                 Text(certificateDetails(certificate))
@@ -229,7 +233,8 @@ struct DeveloperSlotsView: View {
             }
             Spacer()
             Button("Revoke", role: .destructive) { pendingRevoke = certificate }
-                .confirmation("Revoke \(certificate.name ?? "this certificate")?", item: $pendingRevoke, for: certificate.id) { certificate in
+                .confirmation(certificate.name.map { Text("Revoke \($0)?", comment: "Confirmation title; the argument is a certificate's name") }
+                              ?? Text("Revoke this certificate?"), item: $pendingRevoke, for: certificate.id) { certificate in
                     Button("Revoke Certificate", role: .destructive) { revoke(certificate) }
                 } message: { certificate in
                     Text(revokeMessage(certificate))
@@ -243,28 +248,32 @@ struct DeveloperSlotsView: View {
 
     private func certificateDetails(_ certificate: DeveloperSlots.Certificate) -> String {
         var parts: [String] = []
-        if let machine = certificate.machineName { parts.append("made on \(machine)") }
+        if let machine = certificate.machineName {
+            parts.append(String(localized: "made on \(machine)", comment: "A certificate's details, in a list joined by ·: the computer or device it was made on"))
+        }
         if let platform = certificate.platform { parts.append(Self.platformName(platform)) }
         if let type = certificate.typeName, type != certificate.name { parts.append(type) }
         if let status = certificate.status { parts.append(status) }
-        return parts.isEmpty ? "No details" : parts.joined(separator: " · ")
+        return parts.isEmpty ? String(localized: "No details", comment: "A certificate with no details") : parts.joined(separator: " · ")
     }
 
     private func revokeMessage(_ certificate: DeveloperSlots.Certificate) -> String {
-        var text = "Apps signed with this certificate stop opening until they're signed again. Apparition makes a new certificate at the next install or refresh, and refreshing re-signs your library apps with it."
         if certificate.inUseHere == true {
-            text += " It's the one this \(ThisDevice.noun) signs with, so your library apps stop opening until you refresh them, and so do those of any device or computer you shared it with."
+            return String(localized: "Apps signed with this certificate stop opening until they're signed again. Apparition makes a new certificate at the next install or refresh, and refreshing re-signs your library apps with it. It's the one this \(ThisDevice.noun) signs with, so your library apps stop opening until you refresh them, and so do those of any device or computer you shared it with.")
         } else if certificate.madeByApparition {
-            text += " This \(ThisDevice.noun) doesn't sign with it: Apparition on another device or computer probably does, and its apps stop opening too. Rather than revoke it, get its key from that device (Get Signing from Another Device), and both sign with it."
+            return String(localized: "Apps signed with this certificate stop opening until they're signed again. Apparition makes a new certificate at the next install or refresh, and refreshing re-signs your library apps with it. This \(ThisDevice.noun) doesn't sign with it: Apparition on another device or computer probably does, and its apps stop opening too. Rather than revoke it, get its key from that device (Get Signing from Another Device), and both sign with it.")
+        } else if let machine = certificate.machineName {
+            return String(localized: "Apps signed with this certificate stop opening until they're signed again. Apparition makes a new certificate at the next install or refresh, and refreshing re-signs your library apps with it. It wasn't made by Apparition, so the tool that made it (\(machine)) will need to make a new one too.",
+                          comment: "Revoking a certificate another tool made; the argument is the computer or tool it was made on")
         } else {
-            text += " It wasn't made by Apparition, so the tool that made it (\(certificate.machineName ?? "Xcode or another sideloader")) will need to make a new one too."
+            return String(localized: "Apps signed with this certificate stop opening until they're signed again. Apparition makes a new certificate at the next install or refresh, and refreshing re-signs your library apps with it. It wasn't made by Apparition, so the tool that made it (Xcode or another sideloader) will need to make a new one too.")
         }
-        return text
     }
 
     private func revoke(_ certificate: DeveloperSlots.Certificate) {
         guard let serial = certificate.serialNumber else { return }
-        run("Revoking \(certificate.name ?? "certificate")…") {
+        run(certificate.name.map { String(localized: "Revoking \($0)…", comment: "Progress; the argument is a certificate's name") }
+            ?? String(localized: "Revoking the certificate…")) {
             try await DeveloperSlots.revokeCertificate(serialNumber: serial)
         }
     }
@@ -343,15 +352,15 @@ struct DeveloperSlotsView: View {
     }
 
     private func deleteMessage(_ appID: DeveloperSlots.AppID) -> String {
-        var text = "On a free account Apple may refuse this; an App ID frees its slot by itself 7 days after it was made."
         if let app = libraryApp(for: appID) {
-            text = "\(app.name) in your library uses it, and the next refresh registers it again. " + text
+            return String(localized: "\(app.name) in your library uses it, and the next refresh registers it again. On a free account Apple may refuse this; an App ID frees its slot by itself 7 days after it was made.",
+                          comment: "Deleting an App ID; the argument is the library app that uses it")
         }
-        return text
+        return String(localized: "On a free account Apple may refuse this; an App ID frees its slot by itself 7 days after it was made.")
     }
 
     private func delete(_ appID: DeveloperSlots.AppID) {
-        run("Deleting \(appID.identifier)…") {
+        run(String(localized: "Deleting \(appID.identifier)…", comment: "Progress; the argument is an App ID such as com.example.app")) {
             try await DeveloperSlots.deleteAppID(appID.appIdId)
         }
     }

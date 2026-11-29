@@ -31,7 +31,7 @@ struct BrowseView: View {
                     list
                 }
             }
-            .raveScreenTitle("Browse")
+            .raveScreenTitle(String(localized: "Browse", comment: "Screen title of the Browse tab: apps from sources"))
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
                     Button {
@@ -67,7 +67,7 @@ struct BrowseView: View {
 
     private var list: some View {
         List {
-            RAVEScreenHeading("Browse")
+            RAVEScreenHeading(String(localized: "Browse", comment: "Screen title of the Browse tab: apps from sources"))
             if library.busy, let status = library.status {
                 Section {
                     HStack(spacing: 12) {
@@ -86,7 +86,7 @@ struct BrowseView: View {
                 Section {
                     SharedCertificateView(account: account, library: library, choice: choice)
                 }
-            } else if let status = library.status, status.contains("error"), !library.statusIsInline {
+            } else if let status = library.status, library.statusIsError, !library.statusIsInline {
                 Section {
                     Note(text: status, kind: .error)
                     if DeveloperSlots.isSlotError(status) {
@@ -178,13 +178,15 @@ struct BrowseView: View {
         var parts = [app.version]
         if let developer = app.developer { parts.append(developer) }
         if let size = app.size { parts.append(ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)) }
-        if let minOS = app.minOSVersion { parts.append("needs \(minOS)+") }
+        if let minOS = app.minOSVersion {
+            parts.append(String(localized: "needs \(minOS)+", comment: "An app's details, in a list joined by ·: the lowest OS version it runs on, e.g. 'needs 17.0+'"))
+        }
         return parts.joined(separator: " · ")
     }
 
     @ViewBuilder
     private func installButton(_ app: Sources.App, source: Sources.Source, installed: LibraryModel.InstalledApp?) -> some View {
-        let label: String = switch installed {
+        let label: LocalizedStringKey = switch installed {
         case nil: "Install"
         case let record? where record.version != app.version: "Update"
         default: "Reinstall"
@@ -235,16 +237,19 @@ struct AddSourceSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                RAVEScreenHeading("Add Source")
+                RAVEScreenHeading(String(localized: "Add Source", comment: "Title of the sheet that adds an app source"))
                 Section {
-                    TextField("https://example.com/source.json or github:owner/repo", text: $url)
+                    TextField(text: $url) {
+                        Text("https://example.com/source.json or github:owner/repo",
+                             comment: "Placeholder of the source field: keep the URL and github:owner/repo as they are")
+                    }
                         .keyboardType(.URL)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .textFieldTapTarget()
                         .onSubmit(add)
                 } header: {
-                    Text("Source")
+                    Text("Source", comment: "Add Source sheet: header of the field for the source's URL (an app source, as in AltStore)")
                 } footer: {
                     Text("An AltStore or SideStore source URL, or github: followed by a repository for apps published only as GitHub release assets.")
                 }
@@ -269,7 +274,7 @@ struct AddSourceSheet: View {
                     }
                 }
             }
-            .raveScreenTitle("Add Source")
+            .raveScreenTitle(String(localized: "Add Source", comment: "Title of the sheet that adds an app source"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

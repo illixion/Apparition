@@ -165,11 +165,11 @@ final class CompanionAnisetteProxy {
         case invalidAddress, listenerFailed, identifyFailed, cancelled, pairAgain
         var errorDescription: String? {
             switch self {
-            case .pairAgain: return "Pair again using Find Companion to grant Apple connection relay access."
-            case .invalidAddress: return "The saved companion address or credential is invalid. Pair again using Find Companion."
-            case .listenerFailed: return "The device could not open its local companion adapter."
-            case .identifyFailed: return "The encrypted companion channel could not authenticate this device."
-            case .cancelled: return "The companion connection was cancelled."
+            case .pairAgain: return String(localized: "Pair again using Find Companion to grant Apple connection relay access.", comment: "Sign-in error: the paired companion computer doesn't let this device relay Apple connections yet. Find Companion is a button")
+            case .invalidAddress: return String(localized: "The saved companion address or credential is invalid. Pair again using Find Companion.", comment: "Sign-in error about the paired companion computer. Find Companion is a button")
+            case .listenerFailed: return String(localized: "The device could not open its local companion adapter.", comment: "Sign-in error: a local network listener for the companion connection failed to start")
+            case .identifyFailed: return String(localized: "The encrypted companion channel could not authenticate this device.", comment: "Sign-in error about the paired companion computer")
+            case .cancelled: return String(localized: "The companion connection was cancelled.", comment: "Sign-in error about the paired companion computer")
             }
         }
     }

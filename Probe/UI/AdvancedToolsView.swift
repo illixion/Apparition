@@ -58,7 +58,7 @@ struct ActivityMonitorView: View {
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(process.title).lineLimit(1)
-                            Text("\(process.name) · pid \(process.pid)")
+                            Text(verbatim: "\(process.name) · pid \(process.pid)")
                                 .font(.caption.monospaced()).foregroundStyle(.secondary).lineLimit(1)
                         }
                         Spacer(minLength: 8)
@@ -74,7 +74,7 @@ struct ActivityMonitorView: View {
                 HStack {
                     Text("Processes")
                     Spacer()
-                    Button("Refresh", systemImage: "arrow.clockwise") { Task { await tools.refreshProcesses() } }
+                    Button { Task { await tools.refreshProcesses() } } label: { Label { Text("Reload", comment: "Button: reload this list") } icon: { Image(systemName: "arrow.clockwise") } }
                         .labelStyle(.iconOnly)
                         .disabled(tools.loadingProcesses)
                 }
@@ -138,19 +138,27 @@ struct NetworkMonitorView: View {
                         HStack {
                             Text(processName(connection.pid)).font(.headline).lineLimit(1)
                             Spacer()
-                            Text(connection.pid > 0 ? "pid \(connection.pid)" : "process unavailable")
-                                .font(.caption.monospaced()).foregroundStyle(.secondary)
+                            Group {
+                                if connection.pid > 0 {
+                                    Text(verbatim: "pid \(connection.pid)")
+                                } else {
+                                    Text("process unavailable", comment: "Network monitor: the connection's process isn't known")
+                                }
+                            }
+                            .font(.caption.monospaced()).foregroundStyle(.secondary)
                         }
                         Text("\(connection.local)  →  \(connection.remote)")
                             .font(.caption.monospaced()).lineLimit(1).truncationMode(.middle)
                         HStack(spacing: 12) {
                             Label("↓ \(bytes(connection.rxBytes))", systemImage: "arrow.down")
                             Label("↑ \(bytes(connection.txBytes))", systemImage: "arrow.up")
-                            Text("RTT \(connection.averageRTT) · retransmits \(connection.retransmits)")
+                            Text("RTT \(connection.averageRTT) · retransmits \(connection.retransmits)",
+                                 comment: "Network monitor: a connection's round-trip time (RTT) and how many packets it resent (retransmits)")
                         }
                         .font(.caption2.monospaced()).foregroundStyle(.secondary)
                         if let name = connection.interfaceName {
-                            Text("\(name) · interface \(connection.interfaceIndex)")
+                            Text("\(name) · interface \(connection.interfaceIndex)",
+                                 comment: "Network monitor: the network interface's name (en0) and index number")
                                 .font(.caption2).foregroundStyle(.secondary)
                         }
                     }
@@ -167,7 +175,9 @@ struct NetworkMonitorView: View {
     }
 
     private func processName(_ pid: Int) -> String {
-        tools.processes.first(where: { $0.pid == pid })?.title ?? (pid > 0 ? "Process" : "Unknown process")
+        tools.processes.first(where: { $0.pid == pid })?.title
+            ?? (pid > 0 ? String(localized: "Process", comment: "Network monitor: a connection's process whose name isn't known")
+                        : String(localized: "Unknown process", comment: "Network monitor: a connection with no process"))
     }
 
     private func bytes(_ count: UInt64) -> String {
@@ -223,14 +233,14 @@ struct ConnectionConditionsView: View {
         }
         .navigationTitle("Connection Conditions")
         .toolbar {
-            Button("Refresh", systemImage: "arrow.clockwise") { Task { await tools.refreshConditions() } }
+            Button { Task { await tools.refreshConditions() } } label: { Label { Text("Reload", comment: "Button: reload this list") } icon: { Image(systemName: "arrow.clockwise") } }
                 .disabled(tools.loadingConditions || tools.conditionStarting || tools.conditionRunning)
         }
         .task { if tools.conditionGroups.isEmpty { await tools.refreshConditions() } }
         .confirmationDialog(pending.map {
             let profileName = $0.profile.description.isEmpty ? $0.profile.identifier : $0.profile.description
             return "\($0.group.identifier): \(profileName)"
-        } ?? "Apply condition?",
+        } ?? String(localized: "Apply condition?", comment: "Title asking to apply a simulated network or thermal condition"),
                             isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }),
                             titleVisibility: .visible) {
             if let pending {
@@ -272,8 +282,14 @@ struct DeveloperServicesView: View {
                 ForEach(tools.toolServices) { service in
                     VStack(alignment: .leading, spacing: 3) {
                         Text(service.name).font(.caption.monospaced())
-                        Text("Port \(service.port) · \(service.remoteXpc ? "Remote XPC" : "socket")")
-                            .font(.caption2).foregroundStyle(.secondary)
+                        Group {
+                            if service.remoteXpc {
+                                Text("Port \(String(service.port)) · Remote XPC", comment: "Developer services: a service's port and that it speaks Remote XPC")
+                            } else {
+                                Text("Port \(String(service.port)) · socket", comment: "Developer services: a service's port and that it's a plain socket")
+                            }
+                        }
+                        .font(.caption2).foregroundStyle(.secondary)
                     }
                 }
             }
@@ -309,7 +325,7 @@ struct AppDataAppsView: View {
         }
         .navigationTitle("App Data")
         .toolbar {
-            Button("Refresh", systemImage: "arrow.clockwise") { Task { await refresh() } }
+            Button { Task { await refresh() } } label: { Label { Text("Reload", comment: "Button: reload this list") } icon: { Image(systemName: "arrow.clockwise") } }
                 .disabled(loading)
         }
         .task { if model.deviceApps.isEmpty { await refresh() } }
@@ -318,8 +334,14 @@ struct AppDataAppsView: View {
     private func appLabel(_ app: ProbeModel.DeviceApp) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(app.name)
-            Text(app.debuggable ? app.bundleId : "Development container access unavailable")
-                .font(.caption.monospaced()).lineLimit(1).foregroundStyle(.secondary)
+            Group {
+                if app.debuggable {
+                    Text(verbatim: app.bundleId)
+                } else {
+                    Text("Development container access unavailable", comment: "App Data: this app's files can't be browsed")
+                }
+            }
+            .font(.caption.monospaced()).lineLimit(1).foregroundStyle(.secondary)
         }
     }
 
@@ -359,8 +381,9 @@ struct AppDataBrowserView: View {
                         .font(.caption.monospaced()).lineLimit(1).truncationMode(.middle)
                 }
                 HStack {
-                    Button("Documents") { Task { await tools.browseData(bundleId: bundleId, path: "/Documents") } }
-                    Button("Library") { Task { await tools.browseData(bundleId: bundleId, path: "/Library") } }
+                    // The container's folder names, as they are on disk.
+                    Button { Task { await tools.browseData(bundleId: bundleId, path: "/Documents") } } label: { Text(verbatim: "Documents") }
+                    Button { Task { await tools.browseData(bundleId: bundleId, path: "/Library") } } label: { Text(verbatim: "Library") }
                 }
                 .buttonStyle(.bordered)
             } footer: {
@@ -414,12 +437,13 @@ struct AppDataBrowserView: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
-        .navigationTitle(model.deviceApps.first(where: { $0.bundleId == bundleId })?.name ?? "App Data")
+        .navigationTitle(model.deviceApps.first(where: { $0.bundleId == bundleId })?.name
+                         ?? String(localized: "App Data", comment: "Title of the screen that browses an app's data container"))
         .toolbar {
             if let parent {
-                Button("Up", systemImage: "arrow.up") { Task { await tools.browseData(bundleId: bundleId, path: parent) } }
+                Button(String(localized: "Up", comment: "App Data toolbar: go to the parent folder"), systemImage: "arrow.up") { Task { await tools.browseData(bundleId: bundleId, path: parent) } }
             }
-            Button("Refresh", systemImage: "arrow.clockwise") { Task { await tools.browseData(bundleId: bundleId, path: tools.dataPath) } }
+            Button { Task { await tools.browseData(bundleId: bundleId, path: tools.dataPath) } } label: { Label { Text("Reload", comment: "Button: reload this list") } icon: { Image(systemName: "arrow.clockwise") } }
                 .disabled(tools.loadingData)
         }
         .task {
@@ -429,7 +453,7 @@ struct AppDataBrowserView: View {
             guard case .success(let urls) = result, let source = urls.first else { return }
             let accessed = source.startAccessingSecurityScopedResource()
             guard accessed else {
-                tools.reportDataError("Apparition couldn't access the selected backup file.")
+                tools.reportDataError(String(localized: "Apparition couldn't access the selected backup file."))
                 return
             }
             defer { source.stopAccessingSecurityScopedResource() }
@@ -438,7 +462,7 @@ struct AppDataBrowserView: View {
                 try FileManager.default.copyItem(at: source, to: destination)
                 pendingRestore = destination
             } catch {
-                tools.reportDataError("Couldn't prepare the backup: \(error.localizedDescription)")
+                tools.reportDataError(String(localized: "Couldn't prepare the backup: \(error.localizedDescription)", comment: "Restoring app data; the argument is the system's error"))
             }
         }
         .confirmationDialog("Restore this app's data?", isPresented: Binding(
@@ -493,7 +517,7 @@ struct SysdiagnoseView: View {
         .navigationTitle("Sysdiagnose")
         .disabled(tools.capturingSysdiagnose)
         .confirmationDialog("Capture a sysdiagnose?", isPresented: $confirmCapture, titleVisibility: .visible) {
-            Button("Capture") {
+            Button(String(localized: "Capture", comment: "Confirms capturing a sysdiagnose")) {
                 Task { shareURL = await tools.captureSysdiagnose() }
             }
             Button("Cancel", role: .cancel) {}

@@ -40,11 +40,13 @@ struct SignerChoiceSection: View {
         var parts: [String] = []
         if let selected {
             parts.append(selected.addsTeamToBundleId
-                ? "The Apple ID adds its team ID to the app's bundle ID, so this copy has data of its own, next to a copy signed by another team."
-                : "Your certificate keeps the app's bundle ID.")
+                ? String(localized: "The Apple ID adds its team ID to the app's bundle ID, so this copy has data of its own, next to a copy signed by another team.")
+                : String(localized: "Your certificate keeps the app's bundle ID."))
         }
-        for option in options where option.unusable != nil {
-            parts.append("\(option.title) isn't offered: \(option.unusable ?? "").")
+        for option in options {
+            guard let unusable = option.unusable else { continue }
+            parts.append(String(localized: "\(option.title) isn't offered: \(unusable).",
+                                comment: "Signer choice footer: a signer (Apple ID or certificate name) and why it can't sign this app"))
         }
         return parts.joined(separator: " ")
     }
@@ -63,11 +65,12 @@ struct SignerChoiceSection: View {
             .pickerStyle(.inline)
             .labelsHidden()
             if let conflict {
-                Note(text: "This \(ThisDevice.noun) already has \(conflict.bundleId) signed by team \(conflict.teamId ?? "?"), and \(ThisDevice.os) won't replace it with a copy from team \(prediction?.teamId ?? "?"). Sign with team \(conflict.teamId ?? "?")'s certificate, or delete the app first (its data goes with it).",
+                Note(text: Text("This \(ThisDevice.noun) already has \(conflict.bundleId) signed by team \(conflict.teamId ?? "?"), and \(ThisDevice.os) won't replace it with a copy from team \(prediction?.teamId ?? "?"). Sign with team \(conflict.teamId ?? "?")'s certificate, or delete the app first (its data goes with it).",
+                                comment: "Arguments: device kind (iPhone, iPad, Apple TV, headset), bundle ID, team ID, OS name (iOS, visionOS…), team ID, team ID"),
                      kind: .warning)
             }
         } header: {
-            Text("Sign With")
+            Text("Sign With", comment: "Section header: choose what code-signs the app (Apple ID or certificate)")
         } footer: {
             Text(footer)
         }
@@ -76,13 +79,13 @@ struct SignerChoiceSection: View {
                 Picker("Existing copy", selection: $takeOver) {
                     Text("Keep both, each with its own data").tag(String?.none)
                     ForEach(copies) { copy in
-                        Text("Move data from \(copy.name) (team \(copy.teamId ?? "?")) and remove it").tag(String?.some(copy.bundleId))
+                        Text("Move data from \(copy.name) (team \(copy.teamId ?? "?")) and remove it", comment: "Arguments: the other copy's app name and its team ID").tag(String?.some(copy.bundleId))
                     }
                 }
                 .pickerStyle(.inline)
                 .labelsHidden()
             } header: {
-                Text("Copy on This \(ThisDevice.noun.capitalized)")
+                Text("Copy on This \(ThisDevice.title)", comment: "Section header: a copy of the app already on this device; the argument is iPhone, iPad, Apple TV or Headset")
             } footer: {
                 Text("\(appName) is already installed, signed by another team. Moving copies its files to the new copy through the tunnel, then removes the old one; nothing is removed unless every file arrived. Keychain items and data shared through app groups stay behind.")
             }
@@ -101,7 +104,7 @@ struct InstallSignerSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                RAVEScreenHeading("Install \(choice.appName)")
+                RAVEScreenHeading(String(localized: "Install \(choice.appName)", comment: "Screen title; the argument is the app's name"))
                 SignerChoiceSection(library: library, appName: choice.appName, bundleId: choice.bundleId,
                                     signer: $signer, takeOver: $takeOver)
                 Section {
@@ -113,7 +116,7 @@ struct InstallSignerSheet: View {
                     Button("Cancel", role: .cancel) { library.cancelSignerChoice() }
                 }
             }
-            .raveScreenTitle("Install \(choice.appName)")
+            .raveScreenTitle(String(localized: "Install \(choice.appName)", comment: "Screen title; the argument is the app's name"))
         }
         .sheetFrame(minWidth: 560, minHeight: 420)
         .task {

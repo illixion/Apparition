@@ -40,8 +40,10 @@ enum UpdateNotice {
         guard await requestAccess() else { return false }
 
         let content = UNMutableNotificationContent()
-        content.title = items.count == 1 ? "Update available" : "\(items.count) updates available"
-        content.body = items.map(\.title).joined(separator: ", ")
+        content.title = items.count == 1
+            ? String(localized: "Update available", comment: "Notification title when one app or Apparition has an update")
+            : String(localized: "\(items.count) updates available", comment: "Notification title; the argument is the number of updates (always more than one)")
+        content.body = items.map(\.title).formatted(.list(type: .and))
         content.sound = nil
         content.interruptionLevel = .passive
         content.threadIdentifier = identifier

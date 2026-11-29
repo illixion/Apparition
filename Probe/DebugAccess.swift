@@ -182,7 +182,8 @@ final class DebugAccessModel {
         } catch {
             stop()
             forget()
-            status = .failed("Couldn't start listening: \(error.localizedDescription)")
+            status = .failed(String(localized: "Couldn't start listening: \(error.localizedDescription)",
+                                    comment: "Settings > Developer > Debugging from a Computer: the debug server failed to start; the argument is the system's reason"))
             log.error("debug access failed to start: \(String(describing: error), privacy: .public)")
             return
         }

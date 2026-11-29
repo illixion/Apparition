@@ -11,6 +11,19 @@ enum AppTab: String, CaseIterable {
     case settings = "Settings"
     case diagnostics = "Diagnostics"
 
+    /// The tab's title as shown; `rawValue` stays English for state and accessibility.
+    var localizedTitle: LocalizedStringResource {
+        switch self {
+        case .library: LocalizedStringResource("Library", comment: "Tab title: the installed apps")
+        case .browse: LocalizedStringResource("Browse", comment: "Tab title: apps from sources to install")
+        case .developer: LocalizedStringResource("Developer", comment: "Tab title: the build service and projects")
+        case .tools: LocalizedStringResource("Tools", comment: "Tab title: device tools (processes, console, location)")
+        case .setup: LocalizedStringResource("Setup", comment: "Tab title: first-run setup steps")
+        case .settings: LocalizedStringResource("Settings", comment: "Tab title")
+        case .diagnostics: LocalizedStringResource("Diagnostics", comment: "Tab title: connection diagnostics")
+        }
+    }
+
     var systemImage: String {
         switch self {
         case .library: "square.grid.2x2"
@@ -261,7 +274,7 @@ struct RootView: View {
             ForEach(visibleTabs, id: \.self) { item in
                 // `.tabItem` rather than iOS 18's `Tab`, for the iOS 17 floor.
                 screen(item)
-                    .tabItem { Label(item.rawValue, systemImage: item.systemImage) }
+                    .tabItem { Label { Text(item.localizedTitle) } icon: { Image(systemName: item.systemImage) } }
                     .tag(item)
             }
         }
@@ -328,17 +341,17 @@ struct RootView: View {
                 if tools.activityRunning {
                     Label("Monitoring Activity", systemImage: "gauge.with.dots.needle.67percent")
                         .font(.callout).lineLimit(1)
-                    Button("Stop") { tools.stopActivity() }.buttonStyle(.bordered).controlSize(.small)
+                    Button(String(localized: "Stop", comment: "Button that stops a running activity (JIT session, monitoring, simulated location)")) { tools.stopActivity() }.buttonStyle(.bordered).controlSize(.small)
                 }
                 if tools.networkRunning {
                     Label("Monitoring Network", systemImage: "network")
                         .font(.callout).lineLimit(1)
-                    Button("Stop") { tools.stopNetwork() }.buttonStyle(.bordered).controlSize(.small)
+                    Button(String(localized: "Stop", comment: "Button that stops a running activity (JIT session, monitoring, simulated location)")) { tools.stopNetwork() }.buttonStyle(.bordered).controlSize(.small)
                 }
                 if tools.conditionRunning, let condition = tools.activeCondition {
                     Label(condition, systemImage: "antenna.radiowaves.left.and.right")
                         .font(.callout).lineLimit(1)
-                    Button("Stop") { tools.stopCondition() }.buttonStyle(.bordered).controlSize(.small)
+                    Button(String(localized: "Stop", comment: "Button that stops a running activity (JIT session, monitoring, simulated location)")) { tools.stopCondition() }.buttonStyle(.bordered).controlSize(.small)
                 }
             }
             .padding(.horizontal, 8)
@@ -349,11 +362,11 @@ struct RootView: View {
     /// The simulated location and a Stop that puts the real one back.
     @ViewBuilder
     private func simulatedLocation(_ place: SimulatedPlace) -> some View {
-        Label("At \(place.name)", systemImage: "location.fill")
+        Label { Text("At \(place.name)", comment: "The simulated location in the activity bar: the place's name") } icon: { Image(systemName: "location.fill") }
             .font(.callout)
             .lineLimit(1)
             .frame(maxWidth: 220, alignment: .leading)
-        Button("Stop", role: .destructive) { tools.stopLocation() }
+        Button(String(localized: "Stop", comment: "Button that stops a running activity (JIT session, monitoring, simulated location)"), role: .destructive) { tools.stopLocation() }
             .buttonStyle(.bordered)
             .controlSize(.small)
             .accessibilityIdentifier("stopLocation")
@@ -369,12 +382,12 @@ struct RootView: View {
             .lineLimit(1)
             .accessibilityIdentifier("jitSession")
         if sessions.count == 1 {
-            Button("Stop", role: .destructive) { model.stopJIT(bundleId: sessions[0]) }
+            Button(String(localized: "Stop", comment: "Button that stops a running activity (JIT session, monitoring, simulated location)"), role: .destructive) { model.stopJIT(bundleId: sessions[0]) }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .accessibilityIdentifier("stopJIT")
         } else {
-            Menu("Stop") {
+            Menu(String(localized: "Stop", comment: "Button that stops a running activity (JIT session, monitoring, simulated location)")) {
                 ForEach(sessions, id: \.self) { bundleId in
                     Button(library.displayName(of: bundleId), role: .destructive) { model.stopJIT(bundleId: bundleId) }
                 }
@@ -386,13 +399,17 @@ struct RootView: View {
     }
 
     private var activityText: String? {
-        if library.busy { return library.status ?? "Working…" }
-        if account.busy { return account.twoFactor != nil ? "Waiting for the 2FA code" : (account.downloadProgress ?? "Signing in…") }
+        if library.busy { return library.status ?? String(localized: "Working…", comment: "Activity bar: Apparition is busy") }
+        if account.busy {
+            return account.twoFactor != nil ? String(localized: "Waiting for the 2FA code", comment: "Activity bar during sign-in")
+                : (account.downloadProgress ?? String(localized: "Signing in…", comment: "Activity bar"))
+        }
         if model.busy {
             switch model.latestAttempt(model.attempts.first?.action ?? "")?.action {
-            case "pair": return model.pinRequested ? "Waiting for the pairing code" : "Pairing…"
-            case "install": return "Installing…"
-            default: return "Talking to the \(ThisDevice.noun)…"
+            case "pair": return model.pinRequested ? String(localized: "Waiting for the pairing code", comment: "Activity bar while pairing with the device")
+                : String(localized: "Pairing…", comment: "Activity bar: pairing with this device")
+            case "install": return String(localized: "Installing…", comment: "Activity bar")
+            default: return String(localized: "Talking to the \(ThisDevice.noun)…", comment: "Activity bar: Apparition is working with this device's services; the argument is iPhone, iPad, Apple TV or headset")
             }
         }
         return nil
@@ -442,7 +459,7 @@ private struct JITAlerts: ViewModifier {
                         .transition(.opacity)
                 }
             }
-            .alert(model.jitFailure.map { "Can't Enable JIT for \(library.displayName(of: $0.bundleId))" } ?? "",
+            .alert(model.jitFailure.map { String(localized: "Can't Enable JIT for \(library.displayName(of: $0.bundleId))", comment: "Alert title; the argument is the app's name") } ?? "",
                    isPresented: Binding(get: { RootView.jitInAlerts && model.jitFailure != nil }, set: { if !$0 { model.jitFailure = nil } }),
                    presenting: model.jitFailure) { failure in
                 if failure.problem != nil {

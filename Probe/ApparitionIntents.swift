@@ -20,7 +20,7 @@ struct RefreshAppsIntent: AppIntent, ProgressReportingIntent {
     static let title: LocalizedStringResource = "Refresh Apps"
     static let description = IntentDescription(
         "Re-signs and reinstalls the apps Apparition installed that expire within 3 days, or all of them. Can also look for updates while it signs. Opens Apparition and waits for the refresh to finish, which can take a few minutes. Returns how many apps were refreshed.",
-        categoryName: "Apps"
+        categoryName: LocalizedStringResource("Apps", comment: "Shortcuts action category: actions about installed apps")
     )
     static let openAppWhenRun = true
     @available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
@@ -111,13 +111,13 @@ struct LaunchWithJITIntent: AppIntent {
     static let title: LocalizedStringResource = "Launch with JIT"
     static let description = IntentDescription(
         "Opens Apparition and launches an app it installed under the debugger, so the app can use JIT (UTM, emulators). Uses the companion when one is set, otherwise LocalDevVPN.",
-        categoryName: "Apps"
+        categoryName: LocalizedStringResource("Apps", comment: "Shortcuts action category: actions about installed apps")
     )
     static let openAppWhenRun = true
     @available(iOS 26.0, macOS 26.0, tvOS 26.0, visionOS 26.0, *)
     static var supportedModes: IntentModes { .foreground }
 
-    @Parameter(title: "App", requestValueDialog: "Which app?")
+    @Parameter(title: LocalizedStringResource("App", comment: "Shortcuts parameter title: the installed app to launch with JIT"), requestValueDialog: "Which app?")
     var app: InstalledAppEntity
 
     static var parameterSummary: some ParameterSummary {

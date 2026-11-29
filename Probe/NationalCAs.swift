@@ -18,9 +18,27 @@ private let log = DebugLogger(subsystem: Bundle.main.bundleIdentifier ?? "Appari
 /// files, bundled as `national/` (project.yml).
 enum NationalCAs {
     struct Authority {
-        let label: String
+        /// "RU" or "KZ".
+        let country: String
+        /// The certificate's own name.
+        let name: String
         let subject: Data
         let key: Data
+    }
+
+    /// Why a chain is refused: one of the national CAs (`authority`), or, for Apple's and GitHub's
+    /// hosts, any CA in `country`.
+    struct Reason: Sendable {
+        let country: String
+        let authority: String?
+
+        /// For the log and tests.
+        var english: String {
+            if let authority {
+                return "\(country == "RU" ? "Russia's" : "Kazakhstan's") national certificate authority (\(authority))"
+            }
+            return "a certificate authority in \(country == "RU" ? "Russia" : "Kazakhstan")"
+        }
     }
 
     static let authorities: [Authority] = {
@@ -35,9 +53,9 @@ enum NationalCAs {
                 log.error("a national CA certificate didn't load: \(file.lastPathComponent, privacy: .public)")
                 return nil
             }
-            let country = file.lastPathComponent.hasPrefix("ru-") ? "Russia's" : "Kazakhstan's"
+            let country = file.lastPathComponent.hasPrefix("ru-") ? "RU" : "KZ"
             let name = SecCertificateCopySubjectSummary(certificate) as String? ?? "unnamed"
-            return Authority(label: "\(country) national certificate authority (\(name))", subject: subject, key: key)
+            return Authority(country: country, name: name, subject: subject, key: key)
         }
     }()
 
@@ -54,8 +72,15 @@ enum NationalCAs {
         return SecKeyCopyExternalRepresentation(key, nil) as Data?
     }
 
-    /// Why the chain `certificates` (the server's first) is refused for `host`, or nil.
+    /// Why the chain `certificates` (the server's first) is refused for `host`, or nil, in English.
     static func refusal(_ certificates: [SecCertificate], host: String) -> String? {
+        reason(certificates, host: host).map { reason in
+            reason.authority == nil ? "\(reason.english), which never certifies \(host)" : reason.english
+        }
+    }
+
+    /// Why the chain `certificates` (the server's first) is refused for `host`, or nil.
+    static func reason(_ certificates: [SecCertificate], host: String) -> Reason? {
         let strict = isAppleOrGitHub(host)
         for certificate in certificates {
             let subject = SecCertificateCopyNormalizedSubjectSequence(certificate) as Data?
@@ -64,10 +89,10 @@ enum NationalCAs {
             // The certificate itself first, so the message names the most specific CA.
             if let found = authorities.first(where: { $0.key == key || $0.subject == subject })
                 ?? authorities.first(where: { $0.subject == issuer }) {
-                return found.label
+                return Reason(country: found.country, authority: found.name)
             }
             if strict, let issuer, let country = countries(in: issuer).first(where: { ["RU", "KZ"].contains($0) }) {
-                return "a certificate authority in \(country == "RU" ? "Russia" : "Kazakhstan"), which never certifies \(host)"
+                return Reason(country: country, authority: nil)
             }
         }
         return nil
@@ -101,22 +126,35 @@ enum NationalCAs {
     /// What the app says when a download was refused (the URLError is only "cancelled").
     struct Refused: Error, CustomStringConvertible {
         let host: String
-        let why: String
+        let why: Reason
         var description: String {
-            "\(host) is certified by \(why), which can read and change what comes through it, so Apparition won't use it, even though this device trusts it. Use another network (or a VPN), or turn that certificate off in Settings > General > About > Certificate Trust Settings."
+            switch (why.country, why.authority) {
+            case ("RU", let authority?):
+                String(localized: "\(host) is certified by Russia's national certificate authority (\(authority)), which can read and change what comes through it, so Apparition won't use it, even though this device trusts it. Use another network (or a VPN), or turn that certificate off in Settings > General > About > Certificate Trust Settings.",
+                       comment: "Download refused; arguments: the server's host name, the certificate authority's name. Settings path as in Apple's Settings app")
+            case (_, let authority?):
+                String(localized: "\(host) is certified by Kazakhstan's national certificate authority (\(authority)), which can read and change what comes through it, so Apparition won't use it, even though this device trusts it. Use another network (or a VPN), or turn that certificate off in Settings > General > About > Certificate Trust Settings.",
+                       comment: "Download refused; arguments: the server's host name, the certificate authority's name. Settings path as in Apple's Settings app")
+            case ("RU", nil):
+                String(localized: "\(host) is certified by a certificate authority in Russia, which never certifies it and can read and change what comes through it, so Apparition won't use it, even though this device trusts it. Use another network (or a VPN), or turn that certificate off in Settings > General > About > Certificate Trust Settings.",
+                       comment: "Download refused; the argument is the server's host name (Apple or GitHub). Settings path as in Apple's Settings app")
+            default:
+                String(localized: "\(host) is certified by a certificate authority in Kazakhstan, which never certifies it and can read and change what comes through it, so Apparition won't use it, even though this device trusts it. Use another network (or a VPN), or turn that certificate off in Settings > General > About > Certificate Trust Settings.",
+                       comment: "Download refused; the argument is the server's host name (Apple or GitHub). Settings path as in Apple's Settings app")
+            }
         }
     }
 
     private static let lock = NSLock()
-    nonisolated(unsafe) private static var refused: [String: String] = [:]
+    nonisolated(unsafe) private static var refused: [String: Reason] = [:]
 
     /// Answers a server-trust challenge: refused (and remembered for `explain`), or left to the system.
     static func handle(_ challenge: URLAuthenticationChallenge) -> (URLSession.AuthChallengeDisposition, URLCredential?) {
         guard challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
               let trust = challenge.protectionSpace.serverTrust else { return (.performDefaultHandling, nil) }
         let host = challenge.protectionSpace.host
-        if let why = refusal(chain(trust), host: host) {
-            log.error("refused \(host, privacy: .private(mask: .hash)): \(why, privacy: .public)")
+        if let why = reason(chain(trust), host: host) {
+            log.error("refused \(host, privacy: .private(mask: .hash)): \(why.english, privacy: .public)")
             lock.withLock { refused[host.lowercased()] = why }
             return (.cancelAuthenticationChallenge, nil)
         }

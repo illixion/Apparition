@@ -151,21 +151,23 @@ final class DeveloperModel {
         }
         phases[key] = .building(job: queued.id)
         guard let job = await service.finished(queued) else {
-            phases[key] = .failed("Lost the build service before build #\(queued.id) finished.", keptBuild: nil)
+            phases[key] = .failed(String(localized: "Lost the build service before build #\(String(queued.id)) finished.", comment: "Developer tab; the argument is the build's number"), keptBuild: nil)
             return
         }
         guard job.status == "success" else {
-            let reason = job.error ?? "Build #\(job.id) \(job.status)."
+            let reason = job.error ?? (job.status == "cancelled"
+                ? String(localized: "Build #\(String(job.id)) was cancelled.", comment: "Developer tab; the argument is the build's number")
+                : String(localized: "Build #\(String(job.id)) failed.", comment: "Developer tab; the argument is the build's number"))
             // The Mac keeps a build it could not install; this device can install it itself.
             phases[key] = .failed(reason, keptBuild: job.keptBuildId.flatMap { service.artifact(buildId: $0) != nil ? $0 : nil })
             return
         }
         switch route {
         case .xcodeTunnel:
-            phases[key] = .done("Installed from the Mac.")
+            phases[key] = .done(String(localized: "Installed from the Mac.", comment: "Developer tab: the Mac built the project and installed it over its own connection"))
         case .thisDevice:
             guard let buildId = job.buildId, let artifact = service.artifact(buildId: buildId) else {
-                phases[key] = .failed("The Mac finished build #\(job.id) but did not keep it.", keptBuild: nil)
+                phases[key] = .failed(String(localized: "The Mac finished build #\(String(job.id)) but did not keep it.", comment: "Developer tab; the argument is the build's number"), keptBuild: nil)
                 return
             }
             await performInstall(artifact, project: project, target: target, launch: options.launch)
@@ -196,14 +198,14 @@ final class DeveloperModel {
         let result = await library.installProjectBuild(file, project: project.name, buildId: artifact.buildId, signing: artifact.signing)
         switch result {
         case .installed(let name):
-            phases[key] = .done("\(name) installed on this \(ThisDevice.noun).")
+            phases[key] = .done(String(localized: "\(name) installed on this \(ThisDevice.noun).", comment: "Developer tab; arguments: the app's name, the device (iPhone, iPad, Apple TV, headset)"))
             await service.reportInstall(target: target, buildId: artifact.buildId)
             await library.refreshDeviceApps()
             if launch, let bundleId = library.installed.first(where: { $0.id == target.bundleId })?.installedBundleId {
                 Task { await probe.launchJIT(host: probe.defaultTunnelHost, bundleId: bundleId, waitSeconds: 600) }
             }
         case .cancelled:
-            phases[key] = .failed("Installing was cancelled.", keptBuild: artifact.buildId)
+            phases[key] = .failed(String(localized: "Installing was cancelled.", comment: "Developer tab: installing a build was stopped"), keptBuild: artifact.buildId)
         case .failed(let reason):
             phases[key] = .failed(reason, keptBuild: artifact.buildId)
         }
@@ -226,10 +228,10 @@ final class DeveloperModel {
         phases[key] = .installing
         switch await library.installProjectBuild(file, project: "sent:\(artifact.app.bundleId)", buildId: artifact.buildId, signing: artifact.signing) {
         case .installed(let name):
-            phases[key] = .done("\(name) installed on this \(ThisDevice.noun).")
+            phases[key] = .done(String(localized: "\(name) installed on this \(ThisDevice.noun).", comment: "Developer tab; arguments: the app's name, the device (iPhone, iPad, Apple TV, headset)"))
             await library.refreshDeviceApps()
         case .cancelled:
-            phases[key] = .failed("Installing was cancelled.", keptBuild: artifact.buildId)
+            phases[key] = .failed(String(localized: "Installing was cancelled.", comment: "Developer tab: installing a build was stopped"), keptBuild: artifact.buildId)
         case .failed(let reason):
             phases[key] = .failed(reason, keptBuild: artifact.buildId)
         }

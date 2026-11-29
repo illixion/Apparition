@@ -64,7 +64,7 @@ enum SelfUpdate {
         }.value
         guard reply["ok"] as? Bool == true, let version = reply["version"] as? String,
               let signer = reply["signer"] as? String
-        else { throw Failure(description: reply["error"] as? String ?? "no reply") }
+        else { throw Failure(description: reply["error"] as? String ?? String(localized: "The release site gave no answer.", comment: "Error checking for or downloading an Apparition update")) }
         return Latest(version: version, build: reply["build"] as? Int, date: reply["date"] as? String,
                       notes: reply["notes"] as? String, signer: signer,
                       appSize: (reply["asset"] as? [String: Any])?["size"] as? Int)
@@ -80,11 +80,12 @@ enum SelfUpdate {
         }.value
         guard reply["ok"] as? Bool == true, let version = reply["version"] as? String,
               let appPath = reply["appPath"] as? String
-        else { throw Failure(description: reply["error"] as? String ?? "no reply") }
+        else { throw Failure(description: reply["error"] as? String ?? String(localized: "The release site gave no answer.", comment: "Error checking for or downloading an Apparition update")) }
         let app = URL(fileURLWithPath: appPath)
         let info = NSDictionary(contentsOf: app.appendingPathComponent("Info.plist")) as? [String: Any]
         guard info?["CFBundleShortVersionString"] as? String == version else {
-            throw Failure(description: "the downloaded app says it's version \(info?["CFBundleShortVersionString"] as? String ?? "?"), not \(version)")
+            let found = info?["CFBundleShortVersionString"] as? String ?? "?"
+            throw Failure(description: String(localized: "The downloaded app says it's version \(found), not \(version).", comment: "Error updating Apparition; the arguments are version numbers"))
         }
         return Downloaded(version: version, appURL: app)
     }

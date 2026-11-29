@@ -33,7 +33,7 @@ struct SigningView: View {
 
     var body: some View {
         Form {
-            RAVEScreenHeading("Signing")
+            RAVEScreenHeading(String(localized: "Signing", comment: "Screen title: your own certificates and provisioning profiles"))
             if let message {
                 Section { Note(text: message.text, kind: message.kind) }
             }
@@ -42,7 +42,7 @@ struct SigningView: View {
             profilesSection
             howToSection
         }
-        .raveScreenTitle("Signing")
+        .raveScreenTitle(String(localized: "Signing", comment: "Screen title: your own certificates and provisioning profiles"))
         .onAppear { signing.load() }
         #if !os(tvOS)
         // tvOS has no Files app: certificates and profiles arrive from a computer instead
@@ -73,10 +73,14 @@ struct SigningView: View {
         } header: {
             Text("Sign Apps With")
         } footer: {
-            Text((signing.defaultSigner == SigningStore.appleID
-                 ? "Your Apple ID signs for 7 days at a time and needs the anisette server. A free account has two certificates and ten App IDs a week. Each app can choose otherwise in its menu in the Library."
-                 : "Your own certificate signs offline, without signing in or contacting Apple, for as long as its profile lasts (usually a year). Each app can choose otherwise in its menu in the Library; the change applies at its next refresh.")
-                 + " Apparition asks what signs an app when you install it, if there is more than one way. Switching an installed app changes its bundle ID (the Apple ID adds your team ID to it), so it comes back as a new copy; with the switch on, Apparition copies the old copy's data to it and removes the old copy once everything arrived. Keychain items and app group data can't move, and neither can the data of an app that isn't development-signed.")
+            VStack(alignment: .leading, spacing: 6) {
+                if signing.defaultSigner == SigningStore.appleID {
+                    Text("Your Apple ID signs for 7 days at a time and needs the anisette server. A free account has two certificates and ten App IDs a week. Each app can choose otherwise in its menu in the Library.")
+                } else {
+                    Text("Your own certificate signs offline, without signing in or contacting Apple, for as long as its profile lasts (usually a year). Each app can choose otherwise in its menu in the Library; the change applies at its next refresh.")
+                }
+                Text("Apparition asks what signs an app when you install it, if there is more than one way. Switching an installed app changes its bundle ID (the Apple ID adds your team ID to it), so it comes back as a new copy; with the switch on, Apparition copies the old copy's data to it and removes the old copy once everything arrived. Keychain items and app group data can't move, and neither can the data of an app that isn't development-signed.")
+            }
         }
     }
 
@@ -112,11 +116,13 @@ struct SigningView: View {
                 .frame(width: 40)
             VStack(alignment: .leading, spacing: 6) {
                 Text(identity.name).font(.headline)
-                Text([identity.teamName, identity.teamId.map { "Team \($0)" }].compactMap { $0 }.joined(separator: " · "))
+                Text(verbatim: [identity.teamName, identity.teamId.map { String(localized: "Team \($0)", comment: "A certificate's team; the argument is the team ID") }]
+                    .compactMap { $0 }.joined(separator: " · "))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 HStack(spacing: 8) {
-                    StatusPill(text: identity.kind == "distribution" ? "Distribution" : "Development",
+                    StatusPill(text: identity.kind == "distribution" ? Text("Distribution", comment: "Badge: a distribution certificate")
+                                                                     : Text("Development", comment: "Badge: a development certificate or profile"),
                                systemImage: "person.badge.key", tint: .blue)
                     expiryText(identity.expires)
                 }
@@ -125,11 +131,11 @@ struct SigningView: View {
                 } else if usable.isEmpty {
                     Note(text: "No imported profile lets this certificate sign for this \(ThisDevice.noun) yet. Import one that includes it and this \(ThisDevice.noun)'s UDID.", kind: .warning)
                 } else {
-                    Note(text: "\(Self.profiles(usable.count)) for this \(ThisDevice.noun)", kind: .success)
+                    Note(text: Text("Profiles for this \(ThisDevice.noun): \(usable.count)", comment: "Under a certificate: how many imported profiles let it sign for this device (iPhone, iPad, Apple TV, headset)"), kind: .success)
                 }
             }
             Spacer()
-            Button("Remove", role: .destructive) { pendingIdentity = identity }
+            Button(String(localized: "Remove", comment: "Button: remove an imported certificate or profile"), role: .destructive) { pendingIdentity = identity }
                 .confirmation("Remove \(identity.name)?", item: $pendingIdentity, for: identity.id) { identity in
                     Button("Remove Certificate", role: .destructive) { remove(identity) }
                 } message: { identity in
@@ -144,11 +150,16 @@ struct SigningView: View {
 
     private func removeMessage(_ identity: SigningStore.Identity) -> String {
         let users = library.installed.filter { signing.signer(for: $0) == identity.id }
-        var text = "Its private key is deleted from this \(ThisDevice.noun). Installed apps keep working until their profiles expire."
-        if !users.isEmpty {
-            text += " \(users.map(\.name).formatted(.list(type: .and))) will sign with \(users.count == 1 ? "its" : "their") default again at the next refresh."
+        switch users.count {
+        case 0:
+            return String(localized: "Its private key is deleted from this \(ThisDevice.noun). Installed apps keep working until their profiles expire.")
+        case 1:
+            return String(localized: "Its private key is deleted from this \(ThisDevice.noun). Installed apps keep working until their profiles expire. \(users[0].name) will sign with its default again at the next refresh.",
+                          comment: "Arguments: device kind (iPhone, iPad, Apple TV, headset), the name of the one app that used this certificate")
+        default:
+            return String(localized: "Its private key is deleted from this \(ThisDevice.noun). Installed apps keep working until their profiles expire. \(users.map(\.name).formatted(.list(type: .and))) will sign with their default again at the next refresh.",
+                          comment: "Arguments: device kind (iPhone, iPad, Apple TV, headset), a list of the apps that used this certificate (\"A, B and C\")")
         }
-        return text
     }
 
     // MARK: Profiles
@@ -189,18 +200,18 @@ struct SigningView: View {
                 HStack(spacing: 8) {
                     kindPill(profile)
                     if profile.debuggable {
-                        StatusPill(text: "JIT", systemImage: "bolt.fill", tint: .purple)
+                        StatusPill(text: Text(verbatim: "JIT"), systemImage: "bolt.fill", tint: .purple)
                     }
                     expiryText(profile.expires)
                 }
                 if let problem = problem(profile, certificates: certificates) {
                     Note(text: problem, kind: profile.expired || profile.kind == "appStore" || profile.forPlatform == false ? .error : .warning)
                 } else {
-                    Note(text: "Signs with \(certificates.map(\.name).formatted(.list(type: .or)))", kind: .success)
+                    Note(text: Text("Signs with \(certificates.map(\.name).formatted(.list(type: .or)))", comment: "Under a profile: the certificates it signs with, as a list (\"A or B\")"), kind: .success)
                 }
             }
             Spacer()
-            Button("Remove", role: .destructive) { pendingProfile = profile }
+            Button(String(localized: "Remove", comment: "Button: remove an imported certificate or profile"), role: .destructive) { pendingProfile = profile }
                 .confirmation("Remove \(profile.name)?", item: $pendingProfile, for: profile.id) { profile in
                     Button("Remove Profile", role: .destructive) { remove(profile) }
                 } message: { _ in
@@ -215,23 +226,24 @@ struct SigningView: View {
 
     private func kindPill(_ profile: SigningStore.Profile) -> StatusPill {
         switch profile.kind {
-        case "development": StatusPill(text: "Development", systemImage: "hammer", tint: .green)
-        case "adHoc": StatusPill(text: "Ad Hoc", systemImage: "shippingbox", tint: .teal)
-        case "enterprise": StatusPill(text: "Enterprise", systemImage: "building.2", tint: .indigo)
-        default: StatusPill(text: "App Store", systemImage: "bag", tint: .secondary)
+        case "development": StatusPill(text: Text("Development", comment: "Badge: a development certificate or profile"), systemImage: "hammer", tint: .green)
+        case "adHoc": StatusPill(text: Text("Ad Hoc", comment: "Badge: an ad hoc provisioning profile"), systemImage: "shippingbox", tint: .teal)
+        case "enterprise": StatusPill(text: Text("Enterprise", comment: "Badge: an enterprise provisioning profile"), systemImage: "building.2", tint: .indigo)
+        default: StatusPill(text: Text("App Store", comment: "Badge: an App Store provisioning profile"), systemImage: "bag", tint: .secondary)
         }
     }
 
     private func problem(_ profile: SigningStore.Profile, certificates: [SigningStore.Identity]) -> String? {
-        if profile.expired { return "Expired." }
-        if profile.kind == "appStore" { return "An App Store profile can't install apps on a device. Use a development or ad hoc one." }
+        if profile.expired { return String(localized: "Expired.", comment: "A provisioning profile's problem: it has expired") }
+        if profile.kind == "appStore" { return String(localized: "An App Store profile can't install apps on a device. Use a development or ad hoc one.") }
         if profile.forPlatform == false {
-            return "Made for \(profile.platforms.joined(separator: ", ")), not \(ThisDevice.os). Make the profile for an App ID that includes \(ThisDevice.os)."
+            return String(localized: "Made for \(profile.platforms.formatted(.list(type: .and))), not \(ThisDevice.os). Make the profile for an App ID that includes \(ThisDevice.os).",
+                          comment: "A provisioning profile's problem. Arguments: the platforms it was made for (a list of OS names), this device's OS twice")
         }
         if profile.includesDevice == false {
-            return "Doesn't list this \(ThisDevice.noun). Add its UDID to the profile's devices in your developer account, download the profile again and import it."
+            return String(localized: "Doesn't list this \(ThisDevice.noun). Add its UDID to the profile's devices in your developer account, download the profile again and import it.")
         }
-        if certificates.isEmpty { return "None of your imported certificates can sign with it. Import the certificate it was made for." }
+        if certificates.isEmpty { return String(localized: "None of your imported certificates can sign with it. Import the certificate it was made for.") }
         return nil
     }
 
@@ -292,10 +304,6 @@ struct SigningView: View {
     }
 
     // MARK: Helpers
-
-    private static func profiles(_ count: Int) -> String {
-        count == 1 ? "1 profile" : "\(count) profiles"
-    }
 
     @ViewBuilder
     private func expiryText(_ text: String?) -> some View {

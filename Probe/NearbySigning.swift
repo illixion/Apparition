@@ -138,7 +138,7 @@ final class NearbyLink: @unchecked Sendable {
                 switch state {
                 case .ready: once.run { continuation.resume() }
                 case .failed(let error), .waiting(let error): once.run { continuation.resume(throwing: error) }
-                case .cancelled: once.run { continuation.resume(throwing: NearbySigning.Failure(description: "didn't answer")) }
+                case .cancelled: once.run { continuation.resume(throwing: NearbySigning.Failure(description: String(localized: "The other device didn't answer.", comment: "Error handing a certificate key to a nearby device"))) }
                 default: break
                 }
             }
@@ -161,7 +161,7 @@ final class NearbyLink: @unchecked Sendable {
         while true {
             if buffer.count >= 4 {
                 let length = buffer.prefix(4).enumerated().reduce(0) { $0 | Int($1.element) << (8 * $1.offset) }
-                guard length <= NearbySigning.maxMessage else { throw NearbySigning.Failure(description: "The other device sent too much") }
+                guard length <= NearbySigning.maxMessage else { throw NearbySigning.Failure(description: String(localized: "The other device sent too much.", comment: "Error handing a certificate key between nearby devices: a message was too large")) }
                 if buffer.count >= 4 + length {
                     let body = buffer.subdata(in: buffer.startIndex + 4 ..< buffer.startIndex + 4 + length)
                     buffer.removeFirst(4 + length)
@@ -176,7 +176,7 @@ final class NearbyLink: @unchecked Sendable {
                     } else if let data, !data.isEmpty {
                         continuation.resume(returning: data)
                     } else if complete {
-                        continuation.resume(throwing: NearbySigning.Failure(description: "The other device closed the connection"))
+                        continuation.resume(throwing: NearbySigning.Failure(description: String(localized: "The other device closed the connection.", comment: "Error handing a certificate key between nearby devices")))
                     } else {
                         continuation.resume(returning: Data())
                     }
@@ -276,7 +276,7 @@ final class NearbyReceiver {
             phase = .waiting
             log.info("waiting for a nearby certificate key")
         } catch {
-            phase = .failed("Couldn't listen on the network: \(error)")
+            phase = .failed(String(localized: "Couldn't listen on the network: \(String(describing: error))", comment: "Error waiting for a nearby device's certificate key; the argument is the network error"))
         }
     }
 
@@ -305,7 +305,7 @@ final class NearbyReceiver {
         switch state {
         case .ready: self.port = port
         case .failed(let error):
-            phase = .failed("Stopped listening: \(error)")
+            phase = .failed(String(localized: "Stopped listening: \(String(describing: error))", comment: "Error waiting for a nearby device's certificate key; the argument is the network error"))
             listener = nil
         default: break
         }
@@ -347,7 +347,7 @@ final class NearbyReceiver {
     }
 
     private func apply(_ step: NearbyStep) {
-        let peer = step.peer ?? "the other device"
+        let peer = step.peer ?? String(localized: "the other device", comment: "Stands in for a nearby device's name when it sent none, mid-sentence")
         switch step.state {
         case "compare": phase = .compare(code: step.code ?? "", peer: peer)
         case "confirmed": phase = .confirmed(code: step.code ?? "", peer: peer)
@@ -359,7 +359,7 @@ final class NearbyReceiver {
             listener?.cancel()
             listener = nil
             onImported?()
-        case "cancelled": end(step.reason ?? "Cancelled")
+        case "cancelled": end(step.reason ?? String(localized: "Cancelled", comment: "A nearby certificate-key hand-over was cancelled by the other side"))
         default:
             switch phase {
             case .waiting, .failed: phase = .connecting(peer: peer)
@@ -438,7 +438,7 @@ final class NearbySender {
     func send(toAddress address: String, email: String, teamId: String?) {
         let text = address.trimmingCharacters(in: .whitespaces)
         guard let colon = text.lastIndex(of: ":"), let port = NWEndpoint.Port(String(text[text.index(after: colon)...])) else {
-            phase = .failed("Type the address and port the other device shows, like 192.168.1.20:52144")
+            phase = .failed(String(localized: "Type the address and port the other device shows, like 192.168.1.20:52144", comment: "Error for a mistyped receiver address when sharing a certificate key"))
             return
         }
         let host = String(text[..<colon]).trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
@@ -481,7 +481,7 @@ final class NearbySender {
     }
 
     private func apply(_ step: NearbyStep) {
-        let peer = step.peer ?? "the other device"
+        let peer = step.peer ?? String(localized: "the other device", comment: "Stands in for a nearby device's name when it sent none, mid-sentence")
         switch step.state {
         case "compare": phase = .compare(code: step.code ?? "", peer: peer)
         case "confirmed": phase = .confirmed(code: step.code ?? "", peer: peer)
@@ -491,7 +491,7 @@ final class NearbySender {
             active?.close()
             active = nil
             current = nil
-        case "cancelled": fail(step.reason ?? "Cancelled")
+        case "cancelled": fail(step.reason ?? String(localized: "Cancelled", comment: "A nearby certificate-key hand-over was cancelled by the other side"))
         default: break
         }
     }

@@ -92,13 +92,17 @@ final class BuildService {
         var active: Bool { cancellable }
         /// What the job is, in words, from the flags the service sets.
         var kind: String {
-            if let resign { return resign.dryRun == true ? "Re-sign check" : "Re-sign" }
-            if forResign == true { return "Build for re-sign" }
+            if let resign {
+                return resign.dryRun == true
+                    ? String(localized: "Re-sign check", comment: "Kind of a build service job, shown before its number (\"<kind> #12\") on the Developer tab")
+                    : String(localized: "Re-sign", comment: "Kind of a build service job, shown before its number (\"<kind> #12\") on the Developer tab")
+            }
+            if forResign == true { return String(localized: "Build for re-sign", comment: "Kind of a build service job, shown before its number (\"<kind> #12\") on the Developer tab") }
             switch installVia {
-            case "device": return "Build for the device"
-            case "mac": return "Build & install from the Mac"
-            case "none": return "Build only"
-            default: return noDeploy == true ? "Build only" : "Build & install"
+            case "device": return String(localized: "Build for the device", comment: "Kind of a build service job, shown before its number (\"<kind> #12\") on the Developer tab")
+            case "mac": return String(localized: "Build & install from the Mac", comment: "Kind of a build service job, shown before its number (\"<kind> #12\") on the Developer tab")
+            case "none": return String(localized: "Build only", comment: "Kind of a build service job, shown before its number (\"<kind> #12\") on the Developer tab")
+            default: return noDeploy == true ? String(localized: "Build only", comment: "Kind of a build service job, shown before its number (\"<kind> #12\") on the Developer tab") : String(localized: "Build & install", comment: "Kind of a build service job, shown before its number (\"<kind> #12\") on the Developer tab")
             }
         }
     }
@@ -174,7 +178,12 @@ final class BuildService {
         let appId: String
         let expired: Bool
         let debuggable: Bool
-        var label: String { "\(name) · \(appId)" + (debuggable ? "" : " · not debuggable") }
+        var label: String {
+            debuggable
+                ? "\(name) · \(appId)"
+                : String(localized: "\(name) · \(appId) · not debuggable",
+                         comment: "A provisioning profile on the Mac; arguments: its name, its App ID. Not debuggable: apps signed with it can't use JIT")
+        }
     }
     private struct ResignOptions: Decodable { let profiles: [ResignProfile] }
     struct Trace: Decodable, Identifiable {
@@ -217,17 +226,17 @@ final class BuildService {
         case address, response, rejected(Int), refused(String), expired
         var errorDescription: String? {
             switch self {
-            case .address: "Use an HTTPS service address, or HTTP on localhost. Do not include credentials, a path or query."
-            case .response: "The service returned an unsupported or oversized response."
+            case .address: String(localized: "Use an HTTPS service address, or HTTP on localhost. Do not include credentials, a path or query.", comment: "Build service error: the typed address isn't allowed")
+            case .response: String(localized: "The service returned an unsupported or oversized response.", comment: "Build service error")
             case .rejected(let status):
                 switch status {
-                case 401: "Connect to the build service again."
+                case 401: String(localized: "Connect to the build service again.", comment: "Build service error: the session expired")
                 // A proxy in front of the service answers these while the service itself is down or restarting.
-                case 502, 503, 504: "The build service isn't answering right now (HTTP \(status))."
-                default: "The service refused the request (HTTP \(status))."
+                case 502, 503, 504: String(localized: "The build service isn't answering right now (HTTP \(String(status))).", comment: "Build service error; the argument is an HTTP status code")
+                default: String(localized: "The service refused the request (HTTP \(String(status))).", comment: "Build service error; the argument is an HTTP status code")
                 }
             case .refused(let reason): reason
-            case .expired: "The connection changed; try again."
+            case .expired: String(localized: "The connection changed; try again.", comment: "Build service error")
             }
         }
     }
@@ -412,7 +421,9 @@ final class BuildService {
             connected = true; restoreAttempted = true; unreachable = false; pollMessage = nil
             defaults.set(url.absoluteString, forKey: "buildServiceURL")
             let saved = !rememberPassword || passwords.save(url.absoluteString, password)
-            message = saved ? "Connected." : "Connected, but the password could not be saved in this device's Keychain."
+            message = saved
+                ? String(localized: "Connected.", comment: "Build service status after connecting")
+                : String(localized: "Connected, but the password could not be saved in this device's Keychain.", comment: "Build service status after connecting")
             await refresh()
         } catch Failure.rejected(401) {
             guard expected == generation else { return }
@@ -426,7 +437,7 @@ final class BuildService {
         if let origin = previous ?? (try? Self.serviceURL(address)) { passwords.delete(origin.absoluteString) }
         restoreAttempted = true
         generation = UUID(); connected = false; token = nil; base = nil; capabilities = []
-        state = nil; artifacts = []; traces = []; crashLogs = []; detail = ""; reportDetail = ""; reportDetailOwnerBundleId = nil; reportDetailID = nil; message = "Disconnected."
+        state = nil; artifacts = []; traces = []; crashLogs = []; detail = ""; reportDetail = ""; reportDetailOwnerBundleId = nil; reportDetailID = nil; message = String(localized: "Disconnected.", comment: "Build service status after disconnecting")
         if let previous, let credential {
             let _: OK? = try? await request("api/service/v1/disconnect", at: previous, token: credential, body: [:])
         }
@@ -575,8 +586,8 @@ final class BuildService {
         let id = "crash:\(crash.id)"
         guard reportDetailID != id else { closeReport(); return }
         reportDetailID = id; reportDetailOwnerBundleId = crash.bundleId
-        guard crash.symbolicated != nil else { reportDetail = "No symbolicated report is available."; return }
-        reportDetail = "Loading report…"
+        guard crash.symbolicated != nil else { reportDetail = String(localized: "No symbolicated report is available.", comment: "Developer tab: a crash log from the build service has no symbolicated text"); return }
+        reportDetail = String(localized: "Loading report…", comment: "Developer tab: while a crash report or trace loads")
         do {
             let text = try await authenticatedText("crashlogs/\(crash.id)/symbolicated")
             if reportDetailID == id { reportDetail = text }
@@ -587,7 +598,7 @@ final class BuildService {
         let id = "trace:\(trace.id):\(file.path)"
         guard reportDetailID != id else { closeReport(); return }
         reportDetailID = id; reportDetailOwnerBundleId = trace.app.bundleId
-        reportDetail = "Loading report…"
+        reportDetail = String(localized: "Loading report…", comment: "Developer tab: while a crash report or trace loads")
         let encoded = file.path.split(separator: "/", omittingEmptySubsequences: false)
             .map { String($0).addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-._~"))) ?? "" }
             .joined(separator: "/")
@@ -669,7 +680,8 @@ final class BuildService {
                 "targetPlatform": target.platform, "branch": branch, "install": install.rawValue, "deploy": install != .none,
                 "run": install == .mac && launch,
                 "mcp": debug, "inject": patch, "injectBackend": injectBackend, "buildDebug": false])
-            message = reply.jobs.first.map { "Queued build #\($0.id)." } ?? "Build queued."
+            message = reply.jobs.first.map { String(localized: "Queued build #\(String($0.id)).", comment: "Build service status; the argument is the build's number") }
+                ?? String(localized: "Build queued.", comment: "Build service status")
             await refresh()
             return reply.jobs.first
         } catch { message = error.localizedDescription; return nil }
@@ -765,9 +777,12 @@ final class BuildService {
             let reply: BuildReply = try await authenticated("resign", body: body)
             let job = reply.jobs.last
             if reply.jobs.count > 1, let first = reply.jobs.first, let job {
-                message = "Queued build #\(first.id), then re-sign #\(job.id)."
+                message = String(localized: "Queued build #\(String(first.id)), then re-sign #\(String(job.id)).", comment: "Build service status; arguments: the build's and the re-sign job's numbers")
             } else {
-                message = job.map { "Queued \(dryRun ? "check" : "re-sign") #\($0.id)." } ?? "Queued."
+                message = job.map { dryRun
+                    ? String(localized: "Queued check #\(String($0.id)).", comment: "Build service status: a re-sign check was queued; the argument is its number")
+                    : String(localized: "Queued re-sign #\(String($0.id)).", comment: "Build service status: a re-sign was queued; the argument is its number") }
+                    ?? String(localized: "Queued.", comment: "Build service status: a job was queued")
             }
             await refresh()
             return job
