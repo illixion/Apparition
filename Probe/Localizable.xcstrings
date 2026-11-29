@@ -2678,7 +2678,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "3. Apparition liest dann zur Bestätigung die Identität dieses %@ über den Tunnel aus."
+            "value" : "3. Apparition liest anschließend die Identität des Geräts (%@) über den Tunnel aus."
           }
         },
         "ja" : {
@@ -2690,7 +2690,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "3. Затем Apparition для подтверждения считывает через туннель данные этого %@."
+            "value" : "3. Для подтверждения Apparition прочитает данные устройства (%@) через туннель."
           }
         }
       }
@@ -7697,19 +7697,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Geprüft %@."
+            "value" : "Geprüft: %@."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@に確認しました。"
+            "value" : "%@を確認しました。"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Проверено %@."
+            "value" : "Проверено: %@."
           }
         }
       }
@@ -7732,7 +7732,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@に確認しました。ほかの%2$lld個のAppはデバッグできない（App Storeまたは配布用の署名）ため、JITを接続できません。"
+            "value" : "%1$@を確認しました。残りの%2$lld個のAppはApp Store用または配布用の署名でデバッグできないため、JITを接続できません。"
           }
         },
         "ru" : {
@@ -7850,7 +7850,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Выберите профиль обеспечения."
+            "value" : "Выберите профиль подготовки."
           }
         }
       }
@@ -9163,7 +9163,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apps dieses %1$@ konnten nicht aufgelistet werden: %2$@"
+            "value" : "Apps auf dem Gerät %1$@ konnten nicht aufgelistet werden: %2$@"
           }
         },
         "en" : {
@@ -9181,7 +9181,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не удалось получить список приложений этого %1$@: %2$@"
+            "value" : "Не удалось получить список приложений на устройстве %1$@: %2$@"
           }
         }
       }
@@ -17504,7 +17504,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Auf dem anderen Gerät: Einstellungen > Signierung mit anderem Gerät teilen, dann dieses %@ unter „In der Nähe“ wählen."
+            "value" : "Öffnen Sie auf dem anderen Gerät die Einstellungen, wählen Sie „Signierung mit anderem Gerät teilen“ und dann unter „In der Nähe“ das Gerät %@."
           }
         },
         "ja" : {
@@ -17516,7 +17516,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "На другом устройстве: «Настройки» > «Поделиться подписью с другим устройством», затем выберите этот %@ в разделе «Рядом»."
+            "value" : "На другом устройстве откройте «Настройки» > «Поделиться подписью с другим устройством». Затем выберите устройство %@ в разделе «Рядом»."
           }
         }
       }
@@ -19716,7 +19716,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ablaufende erneuern"
+            "value" : "Ablaufende Apps erneuern"
           }
         },
         "ja" : {
@@ -19728,7 +19728,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Продлить истекающие"
+            "value" : "Продлить до истечения"
           }
         }
       }

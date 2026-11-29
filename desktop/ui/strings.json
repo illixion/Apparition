@@ -2711,15 +2711,15 @@
     "translations": {
       "de": {
         "state": "translated",
-        "value": "In einem anderen Netzwerk? Wählen Sie dort in Apparition „Signierung teilen“ in den Einstellungen und dann „Schlüsseldatei erstellen“. Senden Sie die Datei hierher und geben Sie die fünf angezeigten Wörter ein."
+        "value": "In einem anderen Netzwerk? Wählen Sie dort in Apparition „Signierung mit anderem Gerät teilen“ in den Einstellungen und dann „Schlüsseldatei erstellen“. Senden Sie die Datei hierher und geben Sie die fünf angezeigten Wörter ein."
       },
       "ja": {
         "state": "translated",
-        "value": "同じネットワークにいない場合は、もう一方のApparitionの「設定」で「署名を共有」、「キーファイルを作成」の順に選択します。キーファイルをこのコンピュータに送り、表示された5つの単語を入力してください。"
+        "value": "同じネットワークにいない場合は、もう一方のApparitionの「設定」で「ほかのデバイスと署名を共有」、「鍵ファイルを作成」の順に選択します。キーファイルをこのコンピュータに送り、表示された5つの単語を入力してください。"
       },
       "ru": {
         "state": "translated",
-        "value": "Устройства в разных сетях? В настройках Apparition на другом устройстве выберите «Поделиться подписанием», затем «Создать файл ключа». Отправьте файл сюда и введите пять слов с экрана."
+        "value": "Устройства в разных сетях? В настройках Apparition на другом устройстве выберите «Поделиться подписью с другим устройством», затем «Создать файл ключа». Отправьте файл сюда и введите пять слов с экрана."
       }
     }
   },
@@ -2949,15 +2949,15 @@
     "translations": {
       "de": {
         "state": "translated",
-        "value": "Andere Geräte und Computer können mit dem Zertifikat dieses Computers signieren. Sie brauchen keine eigenen Zertifikate. Wählen Sie dort in Apparition „Einstellungen“ > „Signierung von anderem Gerät erhalten“ und senden Sie das Zertifikat von hier."
+        "value": "Andere Geräte und Computer können mit dem Zertifikat dieses Computers signieren. Sie brauchen keine eigenen Zertifikate. Wählen Sie dort in Apparition „Einstellungen“ > „Signierung von anderem Gerät holen“ und senden Sie das Zertifikat von hier."
       },
       "ja": {
         "state": "translated",
-        "value": "ほかのデバイスやコンピュータでも、このコンピュータの証明書を使って署名できます。受信側のApparitionで「設定」＞「別のデバイスから署名を取得」を選択してから、ここで送信してください。"
+        "value": "ほかのデバイスやコンピュータでも、このコンピュータの証明書を使って署名できます。受信側のApparitionで「設定」＞「ほかのデバイスから署名を取得」を選択してから、ここで送信してください。"
       },
       "ru": {
         "state": "translated",
-        "value": "Другие устройства и компьютеры тоже могут подписывать приложения сертификатом этого компьютера. Создавать отдельные сертификаты не требуется. В Apparition на другом устройстве откройте «Настройки» > «Получить данные для подписания с другого устройства», затем отправьте их отсюда."
+        "value": "Другие устройства и компьютеры тоже могут подписывать приложения сертификатом этого компьютера. Создавать отдельные сертификаты не требуется. В Apparition на другом устройстве откройте «Настройки» > «Получить подпись с другого устройства», затем отправьте их отсюда."
       }
     }
   },
@@ -3715,15 +3715,15 @@
     "translations": {
       "de": {
         "state": "translated",
-        "value": "In einem anderen Netzwerk? Wählen Sie dort in Apparition „Signierung teilen“ in den Einstellungen und dann „Schlüsseldatei erstellen“. Gehen Sie zurück und öffnen Sie die Datei unterhalb der Anmeldung mit Apple ID."
+        "value": "In einem anderen Netzwerk? Wählen Sie dort in Apparition „Signierung mit anderem Gerät teilen“ in den Einstellungen und dann „Schlüsseldatei erstellen“. Gehen Sie zurück und öffnen Sie die Datei unterhalb der Anmeldung mit Apple ID."
       },
       "ja": {
         "state": "translated",
-        "value": "同じネットワークにいない場合は、もう一方のApparitionの「設定」で「署名を共有」、「キーファイルを作成」の順に選択します。前の画面に戻り、Apple IDサインイン欄の下でファイルを開いてください。"
+        "value": "同じネットワークにいない場合は、もう一方のApparitionの「設定」で「ほかのデバイスと署名を共有」、「鍵ファイルを作成」の順に選択します。前の画面に戻り、Apple IDサインイン欄の下でファイルを開いてください。"
       },
       "ru": {
         "state": "translated",
-        "value": "Устройства в разных сетях? В настройках Apparition на другом устройстве выберите «Поделиться подписанием», затем «Создать файл ключа». Вернитесь и откройте файл под формой входа по Apple ID."
+        "value": "Устройства в разных сетях? В настройках Apparition на другом устройстве выберите «Поделиться подписью с другим устройством», затем «Создать файл ключа». Вернитесь и откройте файл под формой входа по Apple ID."
       }
     }
   },
