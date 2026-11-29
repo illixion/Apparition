@@ -6,20 +6,56 @@
     },
     "NSLocalNetworkUsageDescription" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apparition findet die eigenen Entwicklerdienste dieses Geräts, einen Apparition-Companion auf Ihrem Computer und Ihre anderen Geräte, die einen Signierschlüssel teilen, und verbindet sich mit ihnen und mit dem von Ihnen eingerichteten Build-Dienst."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apparition finds this device's own developer services, an Apparition companion on your computer, and your other devices that share a signing key, and connects to them and to the build service you set up."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apparitionは、このデバイス自身のデベロッパサービス、コンピュータ上のApparitionコンパニオン、署名鍵を共有しているほかのデバイスを見つけて接続し、設定したビルドサービスにも接続します。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apparition находит собственные службы разработчика этого устройства, компаньона Apparition на вашем компьютере и другие ваши устройства с общим ключом подписи и подключается к ним, а также к настроенной вами службе сборки."
           }
         }
       }
     },
     "NSLocationWhenInUseUsageDescription" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Der Standortzugriff wird benötigt, damit Apparition im Hintergrund weiterläuft, während es JIT-Debugger einer App ist, sodass die App ihr JIT behält. Apparition liest, speichert oder sendet Ihren Standort nie."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Location access is needed to keep Apparition running in the background while it is an app's JIT debugger, so the app keeps its JIT. Apparition never reads, stores or sends your location."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "AppのJITデバッガとして動作している間、Apparitionをバックグラウンドで実行し続けてAppのJITを維持するために、位置情報へのアクセスが必要です。Apparitionが位置情報を読み取ったり、保存したり、送信したりすることはありません。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Доступ к геопозиции нужен, чтобы приложение Apparition продолжало работать в фоне, пока оно служит JIT-отладчиком для другого приложения, и то не теряло JIT. Apparition никогда не считывает, не хранит и не отправляет вашу геопозицию."
           }
         }
       }

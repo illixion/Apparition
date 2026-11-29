@@ -12,6 +12,6 @@
     "configuration": "Release",
     "destinations": ["generic/platform=iOS", "generic/platform=visionOS", "generic/platform=tvOS"]
   },
-  "doNotTranslate": ["AltStore", "SideStore", "StikDebug", "LiveContainer", "GitHub", "Apparition Store", "Apple ID", "App Store", "TestFlight", "Siri"],
+  "doNotTranslate": ["AltStore", "SideStore", "StikDebug", "LiveContainer", "GitHub", "Apparition Store", "Apple ID", "App Store", "TestFlight", "Siri", "Apple"],
   "translatorNotes": "Apparition installs and re-signs apps on iPhone, iPad, Apple TV and Apple Vision Pro without a computer, and enables JIT for apps that need it. Users are technically curious but not developers. Keep Apple's own terms in each language for: Apple Account / Apple ID sign-in, two-factor authentication, Developer Mode, Settings, Privacy & Security, VPN, Wi-Fi, Shortcuts, provisioning profile, certificate, bundle ID (keep 'Bundle ID' in English), team. 'Sign' and 'signing' mean code signing (German 'signieren', Japanese '署名', Russian 'подписать'), never a signature on paper. 'Pairing' is device pairing with a computer or another device. 'Source' is an app source (a feed of apps, as in AltStore)."
 }
