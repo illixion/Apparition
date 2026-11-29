@@ -1,7 +1,2507 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "" : {
 
+    },
+    "%@" : {
+
+    },
+    "%@  %@  get-task-allow=%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@  %2$@  get-task-allow=%3$@"
+          }
+        }
+      }
+    },
+    "%@  port %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@  port %2$@"
+          }
+        }
+      }
+    },
+    "%@  →  %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@  →  %2$@"
+          }
+        }
+      }
+    },
+    "%@ #%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ #%2$lld"
+          }
+        }
+      }
+    },
+    "%@ #%lld · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ #%2$lld · %3$@"
+          }
+        }
+      }
+    },
+    "%@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
+    },
+    "%@ %@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@ · %3$@"
+          }
+        }
+      }
+    },
+    "%@ %@:%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@:%3$lld"
+          }
+        }
+      }
+    },
+    "%@ (%lld)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ (%2$lld)"
+          }
+        }
+      }
+    },
+    "%@ :%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ :%2$lld"
+          }
+        }
+      }
+    },
+    "%@ at %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ at %2$@"
+          }
+        }
+      }
+    },
+    "%@ has no targets yet." : {
+
+    },
+    "%@ is already installed, signed by another team. Moving copies its files to the new copy through the tunnel, then removes the old one; nothing is removed unless every file arrived. Keychain items and data shared through app groups stay behind." : {
+
+    },
+    "%@ is connecting…" : {
+
+    },
+    "%@ is no longer configured on the Mac." : {
+
+    },
+    "%@ lets only 3 apps signed by free Apple IDs be installed at once, and Apparition counts as one. Remove one to install %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ lets only 3 apps signed by free Apple IDs be installed at once, and Apparition counts as one. Remove one to install %2$@."
+          }
+        }
+      }
+    },
+    "%@ runs one" : {
+
+    },
+    "%@ wants to debug Apparition." : {
+
+    },
+    "%@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ · interface %u" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · interface %2$u"
+          }
+        }
+      }
+    },
+    "%@ · pid %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · pid %2$lld"
+          }
+        }
+      }
+    },
+    "%@ — %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ — %2$@"
+          }
+        }
+      }
+    },
+    "%@%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@%2$@"
+          }
+        }
+      }
+    },
+    "%@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@"
+          }
+        }
+      }
+    },
+    "%@:%lld  %@  %lld ms" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@:%2$lld  %3$@  %4$lld ms"
+          }
+        }
+      }
+    },
+    "%@[%lld]" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@[%2$lld]"
+          }
+        }
+      }
+    },
+    "%lld" : {
+
+    },
+    "%lld RSD services" : {
+
+    },
+    "%lld crash%@, %lld trace%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld crash%2$@, %3$lld trace%4$@"
+          }
+        }
+      }
+    },
+    "%lld new App ID%@%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld new App ID%2$@%3$@"
+          }
+        }
+      }
+    },
+    "%lld of %lld available this week" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld available this week"
+          }
+        }
+      }
+    },
+    "%lld of %lld digits" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld digits"
+          }
+        }
+      }
+    },
+    "%lld of %lld done" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld done"
+          }
+        }
+      }
+    },
+    "%lld of 2 used on a free account" : {
+
+    },
+    "%lld processes, listed %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld processes, listed %2$@."
+          }
+        }
+      }
+    },
+    "1. Get Apparition Store from GitHub and follow its README. It needs Xcode, Node 18 and a paid developer certificate with a development profile." : {
+
+    },
+    "1. On a computer, open the Apparition desktop app and pair, or run apparition pair --usb. The first time, connect this %@ with a cable and tap Trust; once it trusts the computer, Wi-Fi is enough." : {
+
+    },
+    "1. On developer.apple.com, register this headset under Devices with the UDID above.\n2. Make an Apple Development certificate (or use Xcode's), then on your Mac export it from Keychain Access (My Certificates, Export…) as a .p12 with a password.\n3. Make a development profile for an App ID (a wildcard covers every app) that includes the certificate and this headset, and download it.\n4. Bring both here: share or AirDrop them to Apparition, put them in Files > On My Apple Vision Pro > Apparition > Signing, or import them above." : {
+
+    },
+    "1. Open Settings > General > Remote Devices in a window beside this one, and leave it open." : {
+
+    },
+    "1. Open Settings > General > Remote Devices in a window beside this one." : {
+
+    },
+    "1. Open Settings > Remotes and Devices > Remote App and Devices on this Apple TV." : {
+
+    },
+    "192.168.1.20:49160 or 100.x.y.z:49160" : {
+
+    },
+    "2. Give Apparition the pairing: installing Apparition from the computer does it, or run apparition pairing hand-off for the copy already here." : {
+
+    },
+    "2. On a computer on the same network, open the Apparition desktop app (or run apparition pair, then apparition install). The Apple TV shows a code twice: once for the computer, once for Apparition." : {
+
+    },
+    "2. Pair against the manual-pairing service on the device marked \"this device\". Type the code Settings shows." : {
+
+    },
+    "2. Set a service password on the Mac: node server.js set-password." : {
+
+    },
+    "2. Start pairing here. Settings shows a 6-digit code; type it below." : {
+
+    },
+    "2FA code" : {
+
+    },
+    "3. Apparition then reads this %@'s identity through the tunnel to confirm." : {
+
+    },
+    "3. Come back here and confirm the identity." : {
+
+    },
+    "3. Confirm the identity here." : {
+
+    },
+    "3. Start it, make it reachable over HTTPS (Tailscale Serve works), and connect below." : {
+
+    },
+    "3. Then open a tunnel against the paired service (usually port 49152)." : {
+
+    },
+    "A certificate and its profile can arrive in either order, one share at a time. Anything imported stays until you remove it here or in Settings > Signing." : {
+
+    },
+    "A free Apple ID can hold two development certificates, across every platform and tool (Xcode, SideStore, Apparition). A certificate signs only where its private key is, so Apparition hands its key between your devices and computers, and they all sign with one: Share Signing sends this %@'s, Get Signing takes another's. If signing fails with \"maximum number of certificates\" (error 7460), get Apparition's key from the device that has it before revoking anything; revoke only what you no longer use." : {
+
+    },
+    "A free Apple ID holds only two certificates, and making a third means revoking one, which stops the apps it signed. If Apparition on another device or computer already signs with %@, get its key and this %@ signs with the same certificate." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "A free Apple ID holds only two certificates, and making a third means revoking one, which stops the apps it signed. If Apparition on another device or computer already signs with %1$@, get its key and this %2$@ signs with the same certificate."
+          }
+        }
+      }
+    },
+    "A large app or a .deb package takes a moment: Apparition keeps a copy and unpacks the app from a package." : {
+
+    },
+    "A paid developer account's certificate (Settings > Signing) has no such limit." : {
+
+    },
+    "A password is stored on this %@." : {
+
+    },
+    "A place or address" : {
+
+    },
+    "A profile for the same App ID updates the app in place and keeps its data. A different App ID can't be installed over the old copy: the Mac then copies Documents and Library off the device, reinstalls, and puts them back (the backup stays on the Mac). Keychain items and app-group data do not move. The device must be reachable from the Mac." : {
+
+    },
+    "A quiet notification, with no sound, once for each update that a check finds. Apparition looks for updates only when you ask (Check for Update, Reload Sources) or when the Refresh Apps shortcut's Check for Updates is on." : {
+
+    },
+    "A sysdiagnose includes detailed device logs and may contain personal or identifying information. Save it somewhere private and review it before sharing." : {
+
+    },
+    "About" : {
+
+    },
+    "About Apparition Store" : {
+
+    },
+    "Active: %@" : {
+
+    },
+    "Activity Monitor" : {
+
+    },
+    "Add" : {
+
+    },
+    "Add Source" : {
+
+    },
+    "Add a source" : {
+
+    },
+    "Add an AltStore or SideStore source URL, or github:owner/repo for apps published only as release assets (UTM's %@ build is github:utmapp/UTM)." : {
+
+    },
+    "Address" : {
+
+    },
+    "Address it shows (192.168.1.20:52144)" : {
+
+    },
+    "Advanced" : {
+
+    },
+    "Advertised Services · %lld" : {
+
+    },
+    "Advertised services" : {
+
+    },
+    "AirDrop it to the other device, or send it any way you like; it can't be opened without the words. Then open it in Apparition there (on a computer, in Apparition's signing step, or `apparition signing import`)." : {
+
+    },
+    "All Apps" : {
+
+    },
+    "Allow" : {
+
+    },
+    "Allow debugging for how long?" : {
+
+    },
+    "Allow debugging from a computer" : {
+
+    },
+    "Allow only if the computer shows the same six digits. That computer can then read Apparition's logs and state and run its debug commands whenever debugging from a computer is on, until you remove it." : {
+
+    },
+    "Also allow a password" : {
+
+    },
+    "Also ask the release site and the sources your apps came from whether anything is newer, while signing. Off, Apparition contacts none of them." : {
+
+    },
+    "An AltStore or SideStore source URL, or github: followed by a repository for apps published only as GitHub release assets." : {
+
+    },
+    "An Apple Development or Distribution certificate exported with its private key. Its password opens the file once and isn't kept. The key stays in Apparition's storage on this %@, and importing or signing with it never contacts Apple." : {
+
+    },
+    "An hour ends by the clock, even if Apparition is closed. Until you turn it off, it starts again every time Apparition opens." : {
+
+    },
+    "Anisette server URL (v3), e.g. http://your-server:6969" : {
+
+    },
+    "Another Apparition has this Apple ID's certificate" : {
+
+    },
+    "Another iPhone, iPad, Vision Pro, Apple TV or computer signing with %@ can use this %@'s certificate instead of making its own. A free Apple ID holds two, and each one past that means revoking one, which stops the apps it signed." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Another iPhone, iPad, Vision Pro, Apple TV or computer signing with %1$@ can use this %2$@'s certificate instead of making its own. A free Apple ID holds two, and each one past that means revoking one, which stops the apps it signed."
+          }
+        }
+      }
+    },
+    "App" : {
+
+    },
+    "App Data" : {
+
+    },
+    "App Extensions" : {
+
+    },
+    "App IDs" : {
+
+    },
+    "App Identity" : {
+
+    },
+    "App data" : {
+
+    },
+    "Apparition" : {
+
+    },
+    "Apparition Store on GitHub" : {
+
+    },
+    "Apparition Store: github.com/illixion/Apparition/tree/main/store" : {
+
+    },
+    "Apparition applies only profiles the device reports. The condition is cleared when you stop it or when the tunnel ends." : {
+
+    },
+    "Apparition asks Apple only when you sign in, install or refresh with the Apple ID, or open Certificates & App IDs and press Load. Your devices and computers share one certificate: Share Signing hands this %@'s to another, and Get Signing takes another's, so a free Apple ID's two are never used up one per device. A remembered password stays in this %@'s Keychain, never synced or sent anywhere but Apple, so refreshes can sign in on their own. Turning it off deletes it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apparition asks Apple only when you sign in, install or refresh with the Apple ID, or open Certificates & App IDs and press Load. Your devices and computers share one certificate: Share Signing hands this %1$@'s to another, and Get Signing takes another's, so a free Apple ID's two are never used up one per device. A remembered password stays in this %2$@'s Keychain, never synced or sent anywhere but Apple, so refreshes can sign in on their own. Turning it off deletes it."
+          }
+        }
+      }
+    },
+    "Apparition deletes the app and its data from this %@ (and its watch app from the Apple Watch), stops refreshing it and deletes its kept copy. If the device can't be reached, the app still leaves this list." : {
+
+    },
+    "Apparition downloads the official release, checks its signature, signs it with %@ and hands it to %@, keeping its data. It installs when you close Apparition, like an App Store update." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apparition downloads the official release, checks its signature, signs it with %1$@ and hands it to %2$@, keeping its data. It installs when you close Apparition, like an App Store update."
+          }
+        }
+      }
+    },
+    "Apparition entry boundaries (experimental)" : {
+
+    },
+    "Apparition installs apps from AltStore-format sources and GitHub releases, signs them with your own Apple ID on this %@, keeps them refreshed and launches them with JIT. MIT licensed." : {
+
+    },
+    "Apparition installs apps on this %@, signed with your own Apple ID, and keeps them refreshed. Three things make that work." : {
+
+    },
+    "Apparition installs it on this %@ and keeps it refreshed like the apps from your sources. Only install apps you trust." : {
+
+    },
+    "Apparition isn't paired with this %@, so it can't reach it to install apps or enable JIT. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apparition isn't paired with this %1$@, so it can't reach it to install apps or enable JIT. %2$@"
+          }
+        }
+      }
+    },
+    "Apparition keeps a copy of the pairing in this %@'s Keychain, so reinstalling Apparition doesn't lose it." : {
+
+    },
+    "Apparition on another device or computer already signs with %@. Get its key so this %@ signs with the same certificate, then %@ installs. A free Apple ID holds only two certificates, and making one past that means revoking one, which stops the apps it signed." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apparition on another device or computer already signs with %1$@. Get its key so this %2$@ signs with the same certificate, then %3$@ installs. A free Apple ID holds only two certificates, and making one past that means revoking one, which stops the apps it signed."
+          }
+        }
+      }
+    },
+    "Apparition picks, for each app and extension, a profile for your certificate that lists this %@: one made for the app's own ID first, then the closest wildcard. An explicit App ID renames the app to it; a wildcard (*) keeps the app's own ID. Development profiles allow Launch with JIT; ad hoc and enterprise ones don't." : {
+
+    },
+    "Apparition signs it with %@, installs it on this %@ and keeps it refreshed like the apps from your sources. Only install apps you trust." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apparition signs it with %1$@, installs it on this %2$@ and keeps it refreshed like the apps from your sources. Only install apps you trust."
+          }
+        }
+      }
+    },
+    "Apparition signs itself again with %@ and hands the update to %@, keeping its data. The update applies when you close Apparition, like an App Store update." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Apparition signs itself again with %1$@ and hands the update to %2$@, keeping its data. The update applies when you close Apparition, like an App Store update."
+          }
+        }
+      }
+    },
+    "Apparition stops refreshing it and deletes its kept copy." : {
+
+    },
+    "Apple ID" : {
+
+    },
+    "Apple ID (email)" : {
+
+    },
+    "Apple ID (signs in, needs the network)" : {
+
+    },
+    "Apple ID (spike 2)" : {
+
+    },
+    "Apple Needs a Code" : {
+
+    },
+    "Apple Sign-In Companion" : {
+
+    },
+    "Apple Watch app: installed on the Watch paired with this iPhone, through it. Needs an App ID of its own." : {
+
+    },
+    "Apple asked for a two-factor code when Apparition last signed in on its own. Sign in to enter one and see the certificates and App IDs your Apple ID uses." : {
+
+    },
+    "Apple wants to confirm it's you before Apparition lists the certificates." : {
+
+    },
+    "Apple wants to confirm it's you before Apparition signs in%@." : {
+
+    },
+    "Apply condition?" : {
+
+    },
+    "Apply on Device" : {
+
+    },
+    "Applying condition…" : {
+
+    },
+    "Approve the request on that computer when its prompt appears." : {
+
+    },
+    "Apps" : {
+
+    },
+    "Apps are signed with your own Apple ID, as Xcode would. Your password goes straight to Apple. A free Apple ID works; its apps need refreshing every 7 days." : {
+
+    },
+    "Apps built on another computer and sent to the Mac with apparition deploy. Install signs them here, with this %@'s own signing." : {
+
+    },
+    "Apps you installed from it stay in your library and keep being refreshed." : {
+
+    },
+    "Are you sure? Remove" : {
+
+    },
+    "Asking %@ to pair…" : {
+
+    },
+    "Asking Apple…" : {
+
+    },
+    "Asset name contains" : {
+
+    },
+    "At %@" : {
+
+    },
+    "Attempts" : {
+
+    },
+    "Automatically install updates" : {
+
+    },
+    "Availability" : {
+
+    },
+    "Backup" : {
+
+    },
+    "Both screens then show a six-digit code. Check that they match on each: the key goes only to a device whose person confirms, and is used here only once you do." : {
+
+    },
+    "Branch" : {
+
+    },
+    "Browse" : {
+
+    },
+    "Browse Sources" : {
+
+    },
+    "Build branch" : {
+
+    },
+    "Build only" : {
+
+    },
+    "Build options" : {
+
+    },
+    "Build without installing" : {
+
+    },
+    "Building #%lld…" : {
+
+    },
+    "Building your own apps on a Mac? Connect to its Apparition Store to see them here with their updates and reports." : {
+
+    },
+    "Building…" : {
+
+    },
+    "Builds for one project run one at a time." : {
+
+    },
+    "Bundle ID" : {
+
+    },
+    "By" : {
+
+    },
+    "CPU is the percentage reported by Instruments. Memory shows physical footprint where supplied." : {
+
+    },
+    "Can't Enable JIT for %@" : {
+
+    },
+    "Cancel" : {
+
+    },
+    "Capabilities come from the profile. A paid team's profile for another App ID still signs this app, and gives it that ID's entitlements, such as the increased memory limit. The chosen profile stays assigned for updates and refreshes." : {
+
+    },
+    "Capture" : {
+
+    },
+    "Capture Sysdiagnose" : {
+
+    },
+    "Capture a sysdiagnose?" : {
+
+    },
+    "Capture is manual. CoreDevice may not offer this service on every device or OS version. A capture can take several minutes and use substantial storage." : {
+
+    },
+    "Capturing and transferring sysdiagnose…" : {
+
+    },
+    "Certificates & App IDs" : {
+
+    },
+    "Certificates & Profiles" : {
+
+    },
+    "Check" : {
+
+    },
+    "Check %@" : {
+
+    },
+    "Check Again" : {
+
+    },
+    "Check first" : {
+
+    },
+    "Check first only tests that the app's data can be reached. Nothing is changed." : {
+
+    },
+    "Check for Update" : {
+
+    },
+    "Check for Updates" : {
+
+    },
+    "Check that Apparition on %@ shows the same code, then choose Allow there." : {
+
+    },
+    "Check the digits on both screens. A different code means something else on the network answered: choose It's Different and nothing is handed over." : {
+
+    },
+    "Check this device's apps to find configured project builds." : {
+
+    },
+    "Checking paired services…" : {
+
+    },
+    "Checkout" : {
+
+    },
+    "Checkout %@" : {
+
+    },
+    "Choose how to handle app data" : {
+
+    },
+    "Clear" : {
+
+    },
+    "Clear the record" : {
+
+    },
+    "Close" : {
+
+    },
+    "Close Apparition" : {
+
+    },
+    "Close Apparition to finish updating?" : {
+
+    },
+    "Close the target app before restoring; Apparition leaves it running. Restore merges into this app, replacing matching files and keeping others. The backup must have the same bundle ID." : {
+
+    },
+    "Code %@" : {
+
+    },
+    "Collects Apparition's recent log, what it was doing and its state, with personal details left out, and shows you every file before anything leaves this %@. You choose what stays in. The report is encrypted so that only Apparition's maintainer can open it, even attached to a public issue on GitHub. Nothing is sent on its own." : {
+
+    },
+    "Companion relay (ip:49160), empty for LocalDevVPN" : {
+
+    },
+    "Confirm Identity" : {
+
+    },
+    "Connect" : {
+
+    },
+    "Connected to" : {
+
+    },
+    "Connecting to %@…" : {
+
+    },
+    "Connecting to the build service…" : {
+
+    },
+    "Connecting…" : {
+
+    },
+    "Connection" : {
+
+    },
+    "Connection Conditions" : {
+
+    },
+    "Connection Settings" : {
+
+    },
+    "Connections" : {
+
+    },
+    "Console" : {
+
+    },
+    "Console · %@" : {
+
+    },
+    "Coordinates" : {
+
+    },
+    "Copied" : {
+
+    },
+    "Copy Password" : {
+
+    },
+    "Copy Shown Lines" : {
+
+    },
+    "Copy on This %@" : {
+
+    },
+    "Copying keeps it on this device's clipboard for two minutes, and not on your other devices. Send it apart from the file, over something other than where the file went." : {
+
+    },
+    "Create App Data Backup" : {
+
+    },
+    "Creating Backup…" : {
+
+    },
+    "Current checkout" : {
+
+    },
+    "Current checkout · %@" : {
+
+    },
+    "Data" : {
+
+    },
+    "Debug access" : {
+
+    },
+    "Debugging %@" : {
+
+    },
+    "Debugging %lld apps" : {
+
+    },
+    "Debugging from a Computer" : {
+
+    },
+    "Debugging from a computer is off, so it can't connect yet. Turn it on in the screen behind this one." : {
+
+    },
+    "Default (%@)" : {
+
+    },
+    "Delete" : {
+
+    },
+    "Delete App ID" : {
+
+    },
+    "Delete Existing Data and Install" : {
+
+    },
+    "Detaches the debugger: %@ keeps running, without JIT" : {
+
+    },
+    "Developer" : {
+
+    },
+    "Developer Disk Image" : {
+
+    },
+    "Developer Services" : {
+
+    },
+    "Development" : {
+
+    },
+    "Development Certificates" : {
+
+    },
+    "Device" : {
+
+    },
+    "Devices the Mac installs to" : {
+
+    },
+    "Disconnect" : {
+
+    },
+    "Dismiss" : {
+
+    },
+    "Documents" : {
+
+    },
+    "Does %@ show this code?" : {
+
+    },
+    "Don't Allow" : {
+
+    },
+    "Done" : {
+
+    },
+    "Download" : {
+
+    },
+    "Download (%@)" : {
+
+    },
+    "Download Again…" : {
+
+    },
+    "Download and Enable JIT" : {
+
+    },
+    "Download and Install" : {
+
+    },
+    "Download from GitHub?" : {
+
+    },
+    "Download from GitHub…" : {
+
+    },
+    "Downloaded" : {
+
+    },
+    "Downloading kept build…" : {
+
+    },
+    "Downloading the Developer Disk Image…" : {
+
+    },
+    "Downloading the build…" : {
+
+    },
+    "Downloading…" : {
+
+    },
+    "EU marketplace only" : {
+
+    },
+    "Each app you sign registers an App ID (and one per extension). A free Apple ID may register ten a week. On a free account Apple may refuse to delete an App ID; it frees its slot on its own 7 days after it was made." : {
+
+    },
+    "Each project lists the devices it installs on. Open one to build, install, re-sign or read its reports." : {
+
+    },
+    "Each selected extension can use another App ID. Leave optional widgets, sharing helpers, and Top Shelf extensions off to save slots. Features supplied by excluded extensions will be unavailable. New extensions stay off during automatic refreshes." : {
+
+    },
+    "Enable JIT" : {
+
+    },
+    "Enable JIT for %@?" : {
+
+    },
+    "End Process" : {
+
+    },
+    "Enter the code Apple texted you" : {
+
+    },
+    "Enter the code sent by SMS" : {
+
+    },
+    "Enter the code shown on your other Apple devices" : {
+
+    },
+    "Enter the six-digit code shown in Settings > General > Remote Devices." : {
+
+    },
+    "Every app sees %@" : {
+
+    },
+    "Every signed build the Mac made, kept exactly as signed." : {
+
+    },
+    "Everything on This %@" : {
+
+    },
+    "Existing copy" : {
+
+    },
+    "Existing files with matching names will be replaced. The backup must belong to %@." : {
+
+    },
+    "Expired %@" : {
+
+    },
+    "Expires" : {
+
+    },
+    "Expires %@" : {
+
+    },
+    "Export Certificate" : {
+
+    },
+    "Export Certificate as .p12…" : {
+
+    },
+    "Export your signing certificate?" : {
+
+    },
+    "ExtensionKit signing requires imported provisioning profiles." : {
+
+    },
+    "Failed %@" : {
+
+    },
+    "Failed earlier" : {
+
+    },
+    "Fetch every source again" : {
+
+    },
+    "File" : {
+
+    },
+    "Filter" : {
+
+    },
+    "Find Companion" : {
+
+    },
+    "Find companion" : {
+
+    },
+    "Finish Later" : {
+
+    },
+    "Finish Setup" : {
+
+    },
+    "Five words" : {
+
+    },
+    "Follow New Lines" : {
+
+    },
+    "For App ID" : {
+
+    },
+    "For Other Apps" : {
+
+    },
+    "For a companion Find Companion can't reach. Over Tailscale there is no Bonjour, so enter its Tailscale address with port 49160. The address is remembered while you use Local VPN." : {
+
+    },
+    "For a device that isn't on this network: a file only the five words shown with it open." : {
+
+    },
+    "For an Hour" : {
+
+    },
+    "For an app that signs with a certificate you give it, such as LiveContainer's JIT-less mode. It needs you signed in, and it makes no new certificate." : {
+
+    },
+    "For finding a problem with a computer's help, or working on Apparition itself. Off unless you turn it on." : {
+
+    },
+    "For finding out what Apple changed. Writes each request a sign-in sends to Apple, and the answer, as structure and sizes only: no password, token, key or anisette value. Apple's error text can still name a team or an app ID, so read apparition-verbose.log (in Apparition's folder in the Files app) before sharing it. Off until you turn it on." : {
+
+    },
+    "For finding out what Apple changed. Writes each request a sign-in sends to Apple, and the answer, as structure and sizes only: no password, token, key or anisette value. Apple's error text can still name a team or an app ID, so read it before sharing it. A connected computer can read it with the debug server's verboseLog. Off until you turn it on." : {
+
+    },
+    "For the same App ID as the copy on this %@, so it installs as an update of it." : {
+
+    },
+    "For tools that can't pair. It opens a second listener that takes this password and is not encrypted: on Wi-Fi, anyone on the network can capture the password and everything sent with it. Use it only over Tailscale or another VPN. Each computer that uses it is asked about here once. It listens only while debugging from a computer is on." : {
+
+    },
+    "Forget Apple ID" : {
+
+    },
+    "Forget Pairing" : {
+
+    },
+    "Forget Recent Places" : {
+
+    },
+    "Forget pairing" : {
+
+    },
+    "Forget this pairing?" : {
+
+    },
+    "Free-account apps expire after 7 days. To keep them fresh without opening Apparition, make a personal automation in the Shortcuts app (for example daily, at a time the %@ is usually on and the companion is reachable) that runs Apparition's refresh action." : {
+
+    },
+    "From %@" : {
+
+    },
+    "From Xcode on your Mac" : {
+
+    },
+    "From a computer this %@ is paired with, which already signs with the Apple ID:" : {
+
+    },
+    "From the Mac" : {
+
+    },
+    "Get It from Another Device…" : {
+
+    },
+    "Get Signing from Another Device" : {
+
+    },
+    "Get Signing from Another Device…" : {
+
+    },
+    "Get started" : {
+
+    },
+    "Give it this %@'s address. Over Tailscale, use its name or address there instead." : {
+
+    },
+    "Go to Library" : {
+
+    },
+    "Hide %@" : {
+
+    },
+    "Hide report" : {
+
+    },
+    "How Apparition reaches this %@'s own services for installs, refreshes and JIT, and the anisette server that goes with it." : {
+
+    },
+    "IPA URL" : {
+
+    },
+    "If It Finds Nothing" : {
+
+    },
+    "If the device needs a reinstall, its data is backed up on the Mac first." : {
+
+    },
+    "If this %@ is on cellular data, turn on Airplane Mode and try again: it can't reach its own pairing service otherwise." : {
+
+    },
+    "Import Certificate" : {
+
+    },
+    "Import Certificate (.p12)…" : {
+
+    },
+    "Import Profiles (.mobileprovision)…" : {
+
+    },
+    "Import a certificate (.p12) and provisioning profiles to sign offline, with no Apple ID and no requests to Apple. This also sets what signs apps by default." : {
+
+    },
+    "Import it in the other app with this password. This file is deleted when you close this screen." : {
+
+    },
+    "Imported" : {
+
+    },
+    "In Apparition there: Settings > Share Signing with Another Device, then choose “%@” under Nearby." : {
+
+    },
+    "In degrees, like 59.43696, 24.75353. Tap the map to choose a place there instead." : {
+
+    },
+    "Include prereleases" : {
+
+    },
+    "Install" : {
+
+    },
+    "Install %@" : {
+
+    },
+    "Install %@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Install %1$@ %2$@"
+          }
+        }
+      }
+    },
+    "Install an .ipa, or the app in a .deb package, from Files" : {
+
+    },
+    "Install apps from AltStore or SideStore sources, from a GitHub repository's releases, or from an .ipa or .deb file. Apparition signs them with your Apple ID and keeps them refreshed." : {
+
+    },
+    "Install from a File" : {
+
+    },
+    "Install on %@" : {
+
+    },
+    "Install under App ID" : {
+
+    },
+    "Install update · %@" : {
+
+    },
+    "Installed" : {
+
+    },
+    "Installed App" : {
+
+    },
+    "Installed apps keep working until it expires; the next refresh needs another profile that fits." : {
+
+    },
+    "Installed build %@" : {
+
+    },
+    "Installing %@…" : {
+
+    },
+    "Installs, refreshes and JIT stop working until you pair again in Setup. This deletes the pairing and the copy kept in the Keychain. Also remove Apparition from Settings > General > Remote Devices." : {
+
+    },
+    "Instruments service hub available" : {
+
+    },
+    "Instruments service hub unavailable" : {
+
+    },
+    "It Matches" : {
+
+    },
+    "It can no longer debug Apparition on this %@. To let it back in, pair it again." : {
+
+    },
+    "It finds this %@ on the local network and shows six digits. The same digits appear here, and nothing is paired until you allow it." : {
+
+    },
+    "It takes the account's other certificate slot, and the other device keeps its own. Choose this only if no device has Apparition's key any more (Apparition was deleted there, say). If both slots are taken, you'll be asked to revoke one." : {
+
+    },
+    "It's Different" : {
+
+    },
+    "Items · %lld" : {
+
+    },
+    "Its data on this %@ is deleted too. %@ installs right after." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Its data on this %1$@ is deleted too. %2$@ installs right after."
+          }
+        }
+      }
+    },
+    "JIT needs Apple's Developer Disk Image mounted, and a restart unmounts it. Installing Apparition from a Mac with Xcode hands this device Xcode's copy, so Apparition can mount it with no computer around. Without Xcode you can download the same image instead. Swipe the row right to download, or left to delete a downloaded copy." : {
+
+    },
+    "Job #%lld" : {
+
+    },
+    "Keep app data" : {
+
+    },
+    "Keep both, each with its own data" : {
+
+    },
+    "Keep the app's data" : {
+
+    },
+    "Keeps a signed IPA on the Mac to install here, or re-sign. Nothing is installed on any device." : {
+
+    },
+    "Keeps the app's original bundle ID while signing with the imported profile. This can install an older build over the existing app as a downgrade, subject to Apple's install checks. Some Apple services may still depend on the profile's App ID." : {
+
+    },
+    "Kept builds" : {
+
+    },
+    "Kept only in this %@'s Keychain (never synced), so refreshes can sign in with nobody present. Turning this off deletes it." : {
+
+    },
+    "Key File" : {
+
+    },
+    "Latitude, longitude" : {
+
+    },
+    "Launch ${app} with JIT" : {
+
+    },
+    "Launch after installing" : {
+
+    },
+    "Launch with JIT" : {
+
+    },
+    "Lets a computer you paired read Apparition's logs and state and run its debug commands, to find a problem or work on Apparition itself. The connection is encrypted with a key only that computer holds. Code changes and screen captures still ask here each time. Nothing listens while this is off." : {
+
+    },
+    "Level" : {
+
+    },
+    "Library" : {
+
+    },
+    "Library (spike 5)" : {
+
+    },
+    "Link to Project" : {
+
+    },
+    "Link to Project…" : {
+
+    },
+    "Link to a Different Project…" : {
+
+    },
+    "Linking shows this app with its project's builds, updates and reports, and installs new builds over it." : {
+
+    },
+    "Listing installed apps…" : {
+
+    },
+    "Listing processes…" : {
+
+    },
+    "Live patching" : {
+
+    },
+    "Load from Apple" : {
+
+    },
+    "Loading projects…" : {
+
+    },
+    "Location" : {
+
+    },
+    "Log" : {
+
+    },
+    "Look Again" : {
+
+    },
+    "Looking for Apparition waiting for a key…" : {
+
+    },
+    "Mac build service" : {
+
+    },
+    "Mac to device" : {
+
+    },
+    "Make a Key File" : {
+
+    },
+    "Make a New Certificate" : {
+
+    },
+    "Make a new certificate here?" : {
+
+    },
+    "Make a new password?" : {
+
+    },
+    "Manage Certificates & App IDs" : {
+
+    },
+    "Monitor" : {
+
+    },
+    "Monitoring Activity" : {
+
+    },
+    "Monitoring Network" : {
+
+    },
+    "Monitoring connections" : {
+
+    },
+    "More" : {
+
+    },
+    "Move data from %@ (team %@) and remove it" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Move data from %1$@ (team %2$@) and remove it"
+          }
+        }
+      }
+    },
+    "Move data when an app changes signer" : {
+
+    },
+    "Move to %@" : {
+
+    },
+    "Name, bundle ID or pid" : {
+
+    },
+    "Nearby" : {
+
+    },
+    "Network Monitor" : {
+
+    },
+    "New Password" : {
+
+    },
+    "No App IDs registered." : {
+
+    },
+    "No Apps Yet" : {
+
+    },
+    "No Profiles Available" : {
+
+    },
+    "No Sources" : {
+
+    },
+    "No apps yet." : {
+
+    },
+    "No builds yet. Start one from a project." : {
+
+    },
+    "No certificates imported." : {
+
+    },
+    "No configured project installs this app on a %@ device, so there is nothing to sign it for." : {
+
+    },
+    "No development certificates. Apparition makes one at the next install or refresh." : {
+
+    },
+    "No devices yet. Pair one with the Mac in Xcode." : {
+
+    },
+    "No imported profile covers this extension on this device." : {
+
+    },
+    "No installed apps match a configured project. Link one from Other Apps below." : {
+
+    },
+    "No other debuggable apps on this %@." : {
+
+    },
+    "No pairing file" : {
+
+    },
+    "No processes" : {
+
+    },
+    "No profiles imported." : {
+
+    },
+    "No projects yet. Register one from Apparition on the Mac, or add it to Apparition Store's config.json." : {
+
+    },
+    "No reports yet. Crash logs are pulled from your devices, and apps that link DebugTrace upload traces." : {
+
+    },
+    "No request is waiting." : {
+
+    },
+    "No usable provisioning profiles in the Mac's build-signing folder." : {
+
+    },
+    "Not Loaded" : {
+
+    },
+    "Not Now" : {
+
+    },
+    "Not Signed In" : {
+
+    },
+    "Not available" : {
+
+    },
+    "Not checked yet." : {
+
+    },
+    "Not fetched yet" : {
+
+    },
+    "Not on the same network: on the other device choose Share Signing > Make a Key File, send the file here (AirDrop, Messages, Files), open it in Apparition and type the five words it shows." : {
+
+    },
+    "Nothing yet" : {
+
+    },
+    "Notifications" : {
+
+    },
+    "Notifications are off for Apparition in the system's Settings, so this can't show anything." : {
+
+    },
+    "Notify about available updates" : {
+
+    },
+    "OK" : {
+
+    },
+    "Off, a connected computer gets what a released app gives: Apparition's own log, where private values are always left out, and the parts of its state that hold nothing personal. On adds the system's log of Apparition, debug-level lines, screenshots and the screen's text (each still asked for), and full snapshots of its state. A debug command a computer calls by name answers in full either way, so pair only computers you trust. Tools on the computer may send what they read to a cloud model. Problem reports you send are redacted whatever this says." : {
+
+    },
+    "On a computer that this %@ trusts, run apparition pair --usb, then apparition pairing hand-off (or install Apparition again from the Apparition desktop app). Wi-Fi is enough: a cable is only needed while the %@ doesn't trust the computer yet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "On a computer that this %1$@ trusts, run apparition pair --usb, then apparition pairing hand-off (or install Apparition again from the Apparition desktop app). Wi-Fi is enough: a cable is only needed while the %2$@ doesn't trust the computer yet."
+          }
+        }
+      }
+    },
+    "On a computer, in Apparition: Signing > Send to a Nearby Device. Or in a terminal:" : {
+
+    },
+    "On the Device That Has It" : {
+
+    },
+    "On the computer, from a checkout of DebugTrace with RAVESDK beside it, run:" : {
+
+    },
+    "On the other device, open Apparition and choose Settings > Get Signing from Another Device (or Get It from Another Device where its signing stopped); on a computer, Signing > Receive from a Nearby Device, or `apparition signing receive`. It's listed here while it waits. Not listed (another network, Tailscale)? Type the address it shows." : {
+
+    },
+    "On the other device: Settings > Share Signing with Another Device, then choose this %@ under Nearby." : {
+
+    },
+    "On this %@" : {
+
+    },
+    "Only apps whose development signature allows container access can be browsed. System apps and App Store-signed apps may be unavailable under Apple's sandbox rules." : {
+
+    },
+    "Open Apparition" : {
+
+    },
+    "Open Apparition on your computer and offer its anisette in Settings: a Mac you own (macOS 26 or earlier, or a macOS VM on it set up for it), or Apparition's own Android anisette on any computer. Then use Find Companion here and choose Pair and Use. Local VPN can still handle installs while the paired Mac handles Apple connections." : {
+
+    },
+    "Open Project" : {
+
+    },
+    "Open Settings > Remotes and Devices > Remote App and Devices on this Apple TV, run apparition pair on a computer on the same network (the Apple TV shows a code twice), then apparition pairing hand-off." : {
+
+    },
+    "Open Setup" : {
+
+    },
+    "Open a tunnel and read this %@'s name and UDID, which signing needs" : {
+
+    },
+    "Opening share options…" : {
+
+    },
+    "Opens %@ under a debugger so it can use JIT (UTM needs this to run VMs fast)" : {
+
+    },
+    "Opens Apparition and launches an app it installed under the debugger, so the app can use JIT (UTM, emulators). Uses the companion when one is set, otherwise LocalDevVPN." : {
+
+    },
+    "Opens Apparition." : {
+
+    },
+    "Other Ways" : {
+
+    },
+    "Pair" : {
+
+    },
+    "Pair Again" : {
+
+    },
+    "Pair Companion" : {
+
+    },
+    "Pair This Device" : {
+
+    },
+    "Pair a Computer…" : {
+
+    },
+    "Pair and Use" : {
+
+    },
+    "Pair in Setup > Pair This Headset, with Settings > General > Remote Devices open beside Apparition." : {
+
+    },
+    "Pair in Setup…" : {
+
+    },
+    "Pair with Apparition on your computer for Apple sign-in and signing. Your computer provides anisette and forwards encrypted Apple connections. This %@ verifies Apple's certificate and keeps your Apple ID, password and signing credentials." : {
+
+    },
+    "Paired %@" : {
+
+    },
+    "Paired Computers" : {
+
+    },
+    "Paired computers connect on port" : {
+
+    },
+    "Paired with %@" : {
+
+    },
+    "Pairing" : {
+
+    },
+    "Pairing file saved" : {
+
+    },
+    "Pairing file saved, but the device turned it down" : {
+
+    },
+    "Pairing shows six digits here and on the computer. If they match, you allow it here, and that computer gets a key of its own." : {
+
+    },
+    "Password" : {
+
+    },
+    "Patch backend" : {
+
+    },
+    "Path" : {
+
+    },
+    "Pause" : {
+
+    },
+    "Port %lld · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Port %1$lld · %2$@"
+          }
+        }
+      }
+    },
+    "Privacy" : {
+
+    },
+    "Process, bundle ID or pid" : {
+
+    },
+    "Processes" : {
+
+    },
+    "Profile" : {
+
+    },
+    "Profile: %@" : {
+
+    },
+    "Project" : {
+
+    },
+    "Projects" : {
+
+    },
+    "Provisioning Profiles" : {
+
+    },
+    "Queueing the build…" : {
+
+    },
+    "RTT %llu · retransmits %llu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "RTT %1$llu · retransmits %2$llu"
+          }
+        }
+      }
+    },
+    "RTT values use the units supplied by the device service. Connections may disappear when an app closes or the OS rotates its counters." : {
+
+    },
+    "Re-sign" : {
+
+    },
+    "Re-sign %@ on %@?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Re-sign %1$@ on %2$@?"
+          }
+        }
+      }
+    },
+    "Re-sign and discard data" : {
+
+    },
+    "Re-sign and keep data" : {
+
+    },
+    "Re-sign and reinstall the apps with 3 days or less left. Each app's own Refresh button refreshes it whatever it has left." : {
+
+    },
+    "Re-sign with another profile…" : {
+
+    },
+    "Re-signs and reinstalls the apps Apparition installed that expire within 3 days, or all of them. Can also look for updates while it signs. Opens Apparition and waits for the refresh to finish, which can take a few minutes. Returns how many apps were refreshed." : {
+
+    },
+    "Re-sign…" : {
+
+    },
+    "Reachability" : {
+
+    },
+    "Read %@" : {
+
+    },
+    "Read log" : {
+
+    },
+    "Read symbolicated report" : {
+
+    },
+    "Reading %@" : {
+
+    },
+    "Reading app data…" : {
+
+    },
+    "Reading available profiles…" : {
+
+    },
+    "Reading processes…" : {
+
+    },
+    "Recent" : {
+
+    },
+    "Recent builds" : {
+
+    },
+    "Record sign-in requests" : {
+
+    },
+    "Refresh" : {
+
+    },
+    "Refresh Apparition now?" : {
+
+    },
+    "Refresh Apps" : {
+
+    },
+    "Refresh Expiring" : {
+
+    },
+    "Refresh Services" : {
+
+    },
+    "Refresh all apps" : {
+
+    },
+    "Refresh all now" : {
+
+    },
+    "Refresh and Reinstall" : {
+
+    },
+    "Refresh apps that are due" : {
+
+    },
+    "Refresh every app, not only those expiring within 3 days" : {
+
+    },
+    "Refresh now" : {
+
+    },
+    "Refresh the process list or start monitoring." : {
+
+    },
+    "Refreshes itself with %@ once due, after the other apps. It never looks for a newer Apparition on its own: Check for Update asks, and so does the Refresh Apps shortcut's Check for Updates option. The update applies the next time Apparition closes." : {
+
+    },
+    "Release asset" : {
+
+    },
+    "Reload Sources" : {
+
+    },
+    "Remember password" : {
+
+    },
+    "Remember password on this device" : {
+
+    },
+    "Remember password on this device (for automatic refresh)" : {
+
+    },
+    "Removal Incomplete" : {
+
+    },
+    "Remove" : {
+
+    },
+    "Remove %@?" : {
+
+    },
+    "Remove App" : {
+
+    },
+    "Remove Certificate" : {
+
+    },
+    "Remove Profile" : {
+
+    },
+    "Remove Source" : {
+
+    },
+    "Remove and Install %@" : {
+
+    },
+    "Remove from Library" : {
+
+    },
+    "Remove this source" : {
+
+    },
+    "Removing a computer takes its key away at once. The others keep working." : {
+
+    },
+    "Reports · %@" : {
+
+    },
+    "Restore App Data Backup…" : {
+
+    },
+    "Restore and Merge" : {
+
+    },
+    "Restore this app's data?" : {
+
+    },
+    "Restoring app data…" : {
+
+    },
+    "Resume" : {
+
+    },
+    "Retry Developer Sign-In" : {
+
+    },
+    "Reuse an ID already registered with your Apple account, or use this app's ID. The chosen identity stays assigned for updates and refreshes. Assignments are stored on this device." : {
+
+    },
+    "Review Install Options" : {
+
+    },
+    "Revoke" : {
+
+    },
+    "Revoke Certificate" : {
+
+    },
+    "Run Setup Again" : {
+
+    },
+    "Running" : {
+
+    },
+    "Runs an anisette server" : {
+
+    },
+    "Sampling every second" : {
+
+    },
+    "Scan all candidates" : {
+
+    },
+    "Sealing the key…" : {
+
+    },
+    "Search" : {
+
+    },
+    "Searching…" : {
+
+    },
+    "Section" : {
+
+    },
+    "Send" : {
+
+    },
+    "Send to Devices Again" : {
+
+    },
+    "Send to devices" : {
+
+    },
+    "Sent from your computers" : {
+
+    },
+    "Sent. Waiting for %@ to confirm the code…" : {
+
+    },
+    "Service password" : {
+
+    },
+    "Set Up in Developer" : {
+
+    },
+    "Share Certificate File…" : {
+
+    },
+    "Share Key File…" : {
+
+    },
+    "Share Signing with Another Device…" : {
+
+    },
+    "Share personal detail with connected computers" : {
+
+    },
+    "Share the record" : {
+
+    },
+    "Share with Another Device" : {
+
+    },
+    "Shortcuts" : {
+
+    },
+    "Show %lld older" : {
+
+    },
+    "Show Diagnostics tab" : {
+
+    },
+    "Show Log" : {
+
+    },
+    "Show System Processes" : {
+
+    },
+    "Shows connection endpoints and per-process traffic reported by Instruments. This is not a packet capture; availability depends on the device's developer services." : {
+
+    },
+    "Sign" : {
+
+    },
+    "Sign Apps With" : {
+
+    },
+    "Sign In" : {
+
+    },
+    "Sign In and Load from Apple" : {
+
+    },
+    "Sign In with Remembered Password" : {
+
+    },
+    "Sign In…" : {
+
+    },
+    "Sign Out" : {
+
+    },
+    "Sign With" : {
+
+    },
+    "Sign an IPA" : {
+
+    },
+    "Sign and install" : {
+
+    },
+    "Sign apps with" : {
+
+    },
+    "Sign in" : {
+
+    },
+    "Sign in with your Apple ID to see the certificates and App IDs it uses." : {
+
+    },
+    "Sign out?" : {
+
+    },
+    "Sign with" : {
+
+    },
+    "Signed in: team %@ (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Signed in: team %1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "Signed with" : {
+
+    },
+    "Signs the app with another of the Mac's provisioning profiles and installs it over the copy on %@." : {
+
+    },
+    "Simulate %@" : {
+
+    },
+    "Simulated Condition" : {
+
+    },
+    "Simulated Location" : {
+
+    },
+    "Simulators are not listed." : {
+
+    },
+    "Skip" : {
+
+    },
+    "Some monitors, location simulation, and connection profiles require Apple's developer services. Have Xcode prepare this device; a restart may unmount its developer image." : {
+
+    },
+    "Source" : {
+
+    },
+    "Source URL or github:owner/repo" : {
+
+    },
+    "Start" : {
+
+    },
+    "Start Monitoring" : {
+
+    },
+    "Start Pairing" : {
+
+    },
+    "Start monitoring to list connections." : {
+
+    },
+    "Start the console to read the %@'s log." : {
+
+    },
+    "Start with empty data" : {
+
+    },
+    "Starting at %@…" : {
+
+    },
+    "Status" : {
+
+    },
+    "Steps" : {
+
+    },
+    "Stop" : {
+
+    },
+    "Stop Condition" : {
+
+    },
+    "Stop JIT" : {
+
+    },
+    "Stop Now" : {
+
+    },
+    "Stop Simulating" : {
+
+    },
+    "Stop and Use the Real Location" : {
+
+    },
+    "Stopping…" : {
+
+    },
+    "Stops" : {
+
+    },
+    "Stops in" : {
+
+    },
+    "Submit" : {
+
+    },
+    "Suggestions" : {
+
+    },
+    "Swift dynamic replacement" : {
+
+    },
+    "Sysdiagnose" : {
+
+    },
+    "System CPU fields" : {
+
+    },
+    "Takes effect at the next sign-in." : {
+
+    },
+    "Target" : {
+
+    },
+    "Team" : {
+
+    },
+    "Tell them to whoever opens the file; don't send them with it. Anyone with both can sign as this Apple ID." : {
+
+    },
+    "Text Again" : {
+
+    },
+    "Text a Code To…" : {
+
+    },
+    "The Developer tools work with Apparition Store, an open-source build service you run on your own Mac. It builds your Xcode projects with your developer certificate, installs them on devices paired with the Mac, keeps every signed build, and collects crash logs and debug traces. From here you can start builds, install kept builds on this %@, re-sign apps with another profile and read their reports." : {
+
+    },
+    "The Five Words" : {
+
+    },
+    "The Mac can't reach %@ right now, and re-signing replaces the app in place through the Xcode tunnel." : {
+
+    },
+    "The OS grants access only to this app's data container. Caches, saved state, symlinks, and system files are excluded." : {
+
+    },
+    "The Password" : {
+
+    },
+    "The app's data is not backed up and may be lost." : {
+
+    },
+    "The build service has no projects yet. Register one from Apparition on the Mac, or add it to Apparition Store's config.json." : {
+
+    },
+    "The file holds your certificate and its private key. With its password, anyone can sign apps as your Apple ID. Only give it to an app you trust." : {
+
+    },
+    "The newest release with an .ipa whose name contains this text is used; the shortest match wins, so \"visionOS\" picks UTM-visionOS.ipa over UTM-Remote-visionOS.ipa. A name ending in .ipa matches exactly. A release with only a .deb package (how Kodi is published) is unpacked, and its app installed." : {
+
+    },
+    "The old one stops working at once, and every computer you allowed with it is asked again." : {
+
+    },
+    "The password as a QR code" : {
+
+    },
+    "The password chosen when the certificate was exported. It opens the file once on this %@ and isn't stored." : {
+
+    },
+    "The profile this app's build was made for, or the one chosen for it before." : {
+
+    },
+    "The remembered password is deleted too, so refreshes stop until you sign in again." : {
+
+    },
+    "The service list is what this device advertises to the current pairing. It is a capability snapshot, not a guarantee that every Instruments channel or app container will accept access." : {
+
+    },
+    "The simulated location holds while Apparition runs (it stays running in the background meanwhile) and goes back to the real one when you stop it, or when the connection drops. It needs the developer disk image, which Xcode mounts and a restart removes." : {
+
+    },
+    "The update is waiting in %@ and applies as soon as Apparition closes. Open Apparition again afterwards." : {
+
+    },
+    "The words %@ shows with this file. They open it once on this %@ and aren't stored. Apps signed with that Apple ID here then use the same certificate, rather than another of the account's two." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The words %1$@ shows with this file. They open it once on this %2$@ and aren't stored. Apps signed with that Apple ID here then use the same certificate, rather than another of the account's two."
+          }
+        }
+      }
+    },
+    "These apply to every build started here. Live patching is a build setting: it adds instrumentation, so the app runs slower. You patch the running app from the Mac (the `inject` tool), which needs no tunnel. Debug access still asks for approval on the device." : {
+
+    },
+    "These reach this %@ through the same paired tunnel as JIT. The OS may hide services or data, and monitoring support varies by device and OS version." : {
+
+    },
+    "This %@" : {
+
+    },
+    "This %@ hasn't installed it from here yet. When it does, Apparition keeps it signed and refreshed like its other apps." : {
+
+    },
+    "This %@ no longer trusts Apparition's pairing, so Apparition can't reach it. Pair again: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This %1$@ no longer trusts Apparition's pairing, so Apparition can't reach it. Pair again: %2$@"
+          }
+        }
+      }
+    },
+    "This %@ reports its real location." : {
+
+    },
+    "This %@'s UDID" : {
+
+    },
+    "This %@'s free-account app limit is reached" : {
+
+    },
+    "This OS build may not expose Instruments' connection-condition service." : {
+
+    },
+    "This app has no extensions." : {
+
+    },
+    "This changes network or thermal conditions system-wide for as long as this session remains active." : {
+
+    },
+    "This collects full device diagnostics and writes the archive into Apparition's temporary storage." : {
+
+    },
+    "This copy was built by an Apparition Store, so a debug trace of this run (its log, breadcrumbs and app state) goes back to that Store, where you can read it next to the build. Copies from the release site don't offer this." : {
+
+    },
+    "This copy was built for development, so its own debug server already runs with the build's token. Turning this on adds the listener for paired computers beside it." : {
+
+    },
+    "This device" : {
+
+    },
+    "This fetches Xcode's disk image from a public GitHub mirror (doronz88/DeveloperDiskImage). Apple's servers still personalize it for this device before it mounts, so a changed file is refused. Nothing else is sent." : {
+
+    },
+    "This folder is empty or the OS didn't vend it." : {
+
+    },
+    "This lists what your Apple ID has registered with Apple, so Apparition asks Apple only when you press the button%@. Signing with your own certificate never needs this screen." : {
+
+    },
+    "This source lists no apps" : {
+
+    },
+    "This uses Instruments' device service. CPU and physical memory fields vary by OS; a dash means the device did not report that value." : {
+
+    },
+    "Tools" : {
+
+    },
+    "Tools/debugtrace-mcp pair" : {
+
+    },
+    "Tools/debugtrace-mcp pair --host %@%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Tools/debugtrace-mcp pair --host %1$@%2$@"
+          }
+        }
+      }
+    },
+    "Trace · %@" : {
+
+    },
+    "Troubleshooting" : {
+
+    },
+    "Try Again" : {
+
+    },
+    "Tunnel" : {
+
+    },
+    "Two-Factor Code" : {
+
+    },
+    "UDID" : {
+
+    },
+    "UTM for %@ (github:utmapp/UTM)" : {
+
+    },
+    "Unattended refreshes need Remember password on and the companion reachable." : {
+
+    },
+    "Unlink from %@" : {
+
+    },
+    "Until I Turn It Off" : {
+
+    },
+    "Up" : {
+
+    },
+    "Update Apparition to %@?" : {
+
+    },
+    "Update available" : {
+
+    },
+    "Update ready · %@" : {
+
+    },
+    "Update to %@" : {
+
+    },
+    "Use" : {
+
+    },
+    "Use My Devices" : {
+
+    },
+    "Use This Key" : {
+
+    },
+    "Use a Companion's Server" : {
+
+    },
+    "Use as relay" : {
+
+    },
+    "Use the HTTPS address the Mac is reachable at (for example through Tailscale) and the password set with node server.js set-password. Remembered passwords stay in this device's Keychain; Disconnect forgets it." : {
+
+    },
+    "Using %@'s server" : {
+
+    },
+    "Using Your Own Developer Account" : {
+
+    },
+    "Verify" : {
+
+    },
+    "Version" : {
+
+    },
+    "Version %@" : {
+
+    },
+    "Waiting as “%@”…" : {
+
+    },
+    "Waiting for %@ to confirm the code…" : {
+
+    },
+    "Waiting for a computer…" : {
+
+    },
+    "Waiting for lines…" : {
+
+    },
+    "Waiting for network activity…" : {
+
+    },
+    "When Instruments Is Missing" : {
+
+    },
+    "When changing IDs, Keep copies Documents and Library to the new copy, then removes the old copy only after every file arrives. Keychain items and app group data cannot be copied or cleared here and may remain after deletion. Starting empty leaves a copy under a different ID in place." : {
+
+    },
+    "When the Mac keeps a newer build, Apparition downloads it, signs it with this %@'s own identity and installs it, using the signing plan you chose the first time." : {
+
+    },
+    "Which app?" : {
+
+    },
+    "Working…" : {
+
+    },
+    "Your Apple ID is verified. Developer access can be retried for 15 minutes without entering your password or another code." : {
+
+    },
+    "Your Certificates" : {
+
+    },
+    "Your companion, %@, is remembered: choose Companion to switch back." : {
+
+    },
+    "Your other devices and computers can sign with this %@'s certificate too, rather than each making its own." : {
+
+    },
+    "^[%lld app](inflect: true)" : {
+
+    },
+    "^[%lld app](inflect: true) due for refresh" : {
+
+    },
+    "^[%lld app](inflect: true), %lld under Your Projects" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "^[%1$lld app](inflect: true), %2$lld under Your Projects"
+          }
+        }
+      }
+    },
+    "^[%lld app](inflect: true), under Your Projects" : {
+
+    },
+    "apparition signing hand-off --apple-id %@" : {
+
+    },
+    "expires %@" : {
+
+    },
+    "https://example.com/source.json or github:owner/repo" : {
+
+    },
+    "https://your-mac.example.com" : {
+
+    },
+    "next expiry %@" : {
+
+    },
+    "one has expired" : {
+
+    },
+    "peer: %@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "peer: %1$@ %2$@"
+          }
+        }
+      }
+    },
+    "pid %lld" : {
+
+    },
+    "process unavailable" : {
+
+    },
+    "·" : {
+
+    },
+    "↑ %@" : {
+
+    },
+    "↓ %@" : {
+
+    }
   },
   "version" : "1.0"
 }
