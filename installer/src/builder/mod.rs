@@ -746,6 +746,70 @@ struct Launch<'a> {
     state: &'a Path,
 }
 
+/// Whether the device's installed build (`CFBundleVersion`, which build-and-sign stamps with the git state) is `expected`.
+fn build_applied(installed: Option<&str>, expected: &str) -> bool {
+    installed == Some(expected)
+}
+
+/// The installed build number of `bundle_id` on the device, None when it can't be read or isn't installed.
+async fn installed_build(paired: &api::PairedDevice, bundle_id: &str) -> Option<String> {
+    let mut tunnel = connect_or_repair(paired).await.ok()?;
+    tunnel.installed_apps(false).await.ok()?.into_iter().find(|a| a.bundle_id == bundle_id).and_then(|a| a.build)
+}
+
+/// Polls `probe` every `every` until it says true or `limit` passes; whether it did.
+async fn poll_until<F, Fut>(limit: Duration, every: Duration, mut probe: F) -> bool
+where F: FnMut(u32) -> Fut, Fut: std::future::Future<Output = bool> {
+    let deadline = std::time::Instant::now() + limit;
+    let mut round = 0;
+    loop {
+        if probe(round).await { return true }
+        if std::time::Instant::now() >= deadline { return false }
+        round += 1;
+        tokio::time::sleep(every).await;
+    }
+}
+
+/// Waits until the device reports `expected` as `bundle_id`'s build. A held update (`queued`) is nudged along by
+/// closing the running app every few rounds, since installd applies it once the old build is gone.
+async fn await_installed_build(paired: &api::PairedDevice, device: &str, bundle_id: &str, expected: &str, queued: bool) -> Result<(), String> {
+    if build_applied(installed_build(paired, bundle_id).await.as_deref(), expected) { return Ok(()) }
+    println!("    waiting for {device} to report build {expected} installed{}...", if queued { " (the update is queued)" } else { "" });
+    let _ = std::io::stdout().flush();
+    let limit = Duration::from_secs(if queued { 120 } else { 30 });
+    let applied = poll_until(limit, Duration::from_secs(2), |round| async move {
+        if queued && round % 3 == 2 {
+            if let Ok(mut tunnel) = connect_or_repair(paired).await {
+                if let Ok(Some(pid)) = tunnel.running_pid(bundle_id).await {
+                    let _ = tunnel.signal_process(pid as u32, 15).await;
+                }
+            }
+        }
+        build_applied(installed_build(paired, bundle_id).await.as_deref(), expected)
+    }).await;
+    if applied { return Ok(()) }
+    let now = installed_build(paired, bundle_id).await;
+    Err(format!(
+        "{device} still has build {} of {bundle_id} installed, not {expected}, so it was not launched (it would start the previous build). Quit the app on the device and run the build again.",
+        now.as_deref().unwrap_or("(unknown)")
+    ))
+}
+
+/// After a launch: the installed build is the one just built and its process is running.
+async fn verify_running_build(paired: &api::PairedDevice, bundle_id: &str, expected: &str) -> Result<(), String> {
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    let installed = installed_build(paired, bundle_id).await;
+    if !build_applied(installed.as_deref(), expected) {
+        return Err(format!("the device reports build {} installed, not {expected}", installed.as_deref().unwrap_or("(unknown)")));
+    }
+    let mut tunnel = connect_or_repair(paired).await.map_err(|e| format!("couldn't check the running build: {e}"))?;
+    match tunnel.running_pid(bundle_id).await {
+        Ok(Some(_)) => Ok(()),
+        Ok(None) => Err(format!("{bundle_id} is not running after the launch")),
+        Err(e) => Err(format!("couldn't check the running build: {}", api::describe(&e))),
+    }
+}
+
 /// Step 10: launch the installed app (a plain run, with its console, as a debug session or with JIT).
 async fn launch_app(l: &Launch<'_>) -> Result<Launched, String> {
     let Launch { o, device, via, bundle_id, log_app, has_debugtrace, has_server, build_dir, root, platform, state, inject_dir, .. } = *l;
@@ -1457,6 +1521,7 @@ impl Build {
             println!("==> Installing to {}...", device.name);
             let _ = std::io::stdout().flush();
             let mut done = false;
+            let mut queued = false;
             if via != Via::Devicectl {
                 if let Some(paired) = &device.paired {
                     let attempt: Result<serde_json::Value, String> = async {
@@ -1472,6 +1537,7 @@ impl Build {
                             }
                             if reply["queued"].as_bool() == Some(true) {
                                 println!("    {} holds the update until the app is closed", device.name);
+                                queued = true;
                             }
                             done = true;
                         }
@@ -1488,6 +1554,13 @@ impl Build {
                 install_with_devicectl(&device.udid, &signed_ipa)?;
                 launch_via = Via::Devicectl;
                 println!("    installed through Xcode's tunnel (devicectl)");
+            }
+            // installd can say it is done, or hold the update, while the old build is still what is on the
+            // device: launching then starts the previous build. Wait until the device reports this one.
+            if done && !git_stamp.is_empty() && !sign_only {
+                if let Some(paired) = &device.paired {
+                    await_installed_build(paired, &device.name, &bundle_id, &git_stamp, queued).await?;
+                }
             }
             installed = true;
             if !sign_only && !mac && !o.unsigned && !git_stamp.is_empty() {
@@ -1512,11 +1585,28 @@ impl Build {
         if o.run {
             let device = device.as_ref().ok_or("no device to launch on")?;
             let app_name = bundle::read_info(&info_path).ok().and_then(|i| bundle::string(&i, "CFBundleDisplayName").or_else(|| bundle::string(&i, "CFBundleName")));
-            launched = launch_app(&Launch {
+            let spec = Launch {
                 o: &o, device, via: launch_via, bundle_id: &bundle_id, app_name, log_app, mcp_session, has_debugtrace, has_server,
                 command_token: credential.as_ref().and_then(|c| c.command_token.clone()), key_id: credential.as_ref().map(|c| c.key_id.as_str()),
                 inject_dir: inject_dir.as_deref(), platform: &platform, root: &root, build_dir: &build_dir, state: &state,
-            }).await.unwrap_or_else(Launched::Failed);
+            };
+            launched = launch_app(&spec).await.unwrap_or_else(Launched::Failed);
+            // The device must be running the build just installed: relaunch once if it is not, and never report
+            // a launch of the previous build as a success.
+            if installed && !sign_only && !git_stamp.is_empty() && !matches!(launched, Launched::None | Launched::Failed(_)) {
+                if let Some(paired) = &device.paired {
+                    if let Err(first) = verify_running_build(paired, &bundle_id, &git_stamp).await {
+                        println!("    {first}; relaunching once...");
+                        launched = launch_app(&spec).await.unwrap_or_else(Launched::Failed);
+                        if !matches!(launched, Launched::Failed(_)) {
+                            if let Err(second) = verify_running_build(paired, &bundle_id, &git_stamp).await {
+                                eprintln!("WARNING: {} is running the PREVIOUS build of {bundle_id}: {second}. Quit and reopen the app on the device (then `apparition build --run` again if it persists).", device.name);
+                                launched = Launched::Failed(format!("{second}: the device is running the previous build. Quit and reopen {bundle_id} on {}", device.name));
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         // The report, as build-and-sign prints it.
@@ -1602,6 +1692,25 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn only_the_stamped_build_counts_as_installed() {
+        assert!(build_applied(Some("abc123-dirty"), "abc123-dirty"));
+        assert!(!build_applied(Some("abc122"), "abc123-dirty"));
+        assert!(!build_applied(None, "abc123"));
+    }
+
+    #[tokio::test]
+    async fn polling_stops_when_the_build_lands_or_time_runs_out() {
+        let seen = std::sync::atomic::AtomicU32::new(0);
+        let landed = poll_until(Duration::from_secs(5), Duration::from_millis(5), |round| {
+            seen.store(round, std::sync::atomic::Ordering::SeqCst);
+            async move { round == 3 }
+        }).await;
+        assert!(landed);
+        assert_eq!(seen.load(std::sync::atomic::Ordering::SeqCst), 3);
+        assert!(!poll_until(Duration::from_millis(30), Duration::from_millis(10), |_| async { false }).await);
+    }
 
     #[test]
     fn flags_parse_as_build_and_sign_s() {

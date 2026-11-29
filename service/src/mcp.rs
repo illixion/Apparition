@@ -338,7 +338,7 @@ impl Mcp {
         let bundle = info.pointer("/data/app/bundleId").and_then(Value::as_str);
         let name = s(&session, "appName").unwrap_or("The app");
         if status == 401 {
-            return Err(err_hint(format!("{name} refused the token"), "the build on the device is not the one the ledger describes; reinstall it with apparition build"));
+            return Err(err_hint(format!("{name} refused the token"), "the build on the device is not the one the ledger describes: the device may still be running the previous build (an update waits until the app is closed). Quit and reopen the app on the device, then retry; if it persists, reinstall it with apparition build"));
         }
         if let Some(b) = bundle.filter(|b| Some(*b) != s(&session, "bundleId")) {
             return Err(err_hint(format!("{} is now served by {b}, not {}", key.0, s(&session, "bundleId").unwrap_or("")), "relaunch the app with `apparition build --run --mcp` to refresh its session").because("not-running"));
