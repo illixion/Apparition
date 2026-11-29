@@ -1,0 +1,50 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Launch ${app} with JIT in ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Launch ${app} with JIT in ${applicationName}",
+              "Start ${app} with ${applicationName} JIT",
+              "Launch an app with JIT in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Open ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Open ${applicationName}",
+              "Show ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Refresh apps in ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Refresh apps in ${applicationName}",
+              "Refresh my ${applicationName} apps",
+              "Re-sign apps with ${applicationName}"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
