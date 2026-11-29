@@ -73,6 +73,9 @@ struct StatusPill: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
             .background(tint.opacity(0.18), in: Capsule())
+            // A pill reads as one word; translations longer than the English must not wrap it.
+            .lineLimit(1)
+            .fixedSize()
     }
 }
 
