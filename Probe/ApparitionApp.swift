@@ -61,6 +61,7 @@ struct ApparitionApp: App {
         WindowGroup {
             RootView(model: model, account: account, library: library, companions: companions, debugAccess: debugAccess)
                 .debugApprovalPrompts()
+                .debugCrashReportPrompt(configuration: ProblemReport.configuration)
                 .raveSupportWelcome(RAVESupportConfig(appName: "Apparition", appID: "com.illixion.apparition"))
                 .task { await library.scheduleRefreshIfNeeded() }
                 // Asked at first launch, while Apparition is in front: the first update may be found

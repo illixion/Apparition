@@ -438,10 +438,14 @@ an encrypted problem report (`.trace`, [below](#problem-reports-from-public-copi
   again returns the existing record with `duplicate: true`. Behind `tailscale serve` the uploader's
   `Tailscale-User-Login` is recorded.
 - **API.** `POST /api/traces` (raw zip body; `X-DebugTrace-Source: web` marks page drops) answers `201
-  {ok, trace}` or `{error}`. `GET /api/traces`, `GET /api/traces/<id>.zip`, `GET
-  /api/traces/<id>/files/<path>` (text served as `text/plain` with `nosniff` and a `default-src
-  'none'` CSP, never HTML, since the content came from a device) and `POST /api/traces/<id>/delete`.
-  `POST /api/traces/report` takes an encrypted report, and needs a session.
+  {ok, trace}` or `{error}`. `POST /api/traces/incoming` (Ed25519-signed `debugtrace-incoming/1`
+  JSON over `X-DebugTrace-Key-Id` + `X-DebugTrace-Signature`) records an in-flight diagnostic
+  upload or transient failure (`202 {ok, incoming}`) until the full trace arrives or its TTL
+  (`5` min uploading, `15` min failed) expires. `GET /api/traces` returns `{traces, incoming}`,
+  `GET /api/traces/<id>.zip`, `GET /api/traces/<id>/files/<path>` (text served as `text/plain` with
+  `nosniff` and a `default-src 'none'` CSP, never HTML, since the content came from a device) and
+  `POST /api/traces/<id>/delete`. `POST /api/traces/report` takes an encrypted report, and needs a
+  session.
 - MetricKit reports a trace carries (`crashes/*.json`) are what link it to a crash log.
 
 ### Problem reports from public copies
@@ -519,8 +523,14 @@ symbolicated text and the trace linked by bundle ID, `pid` and time.
 
 - **`apparition crash-reports`** reads the Store's data folder directly (`STORE_DATA` names another),
   so it needs no login and works while the Store is stopped:
-  - `list [--app TEXT] [--device NAME]`: crash logs, then traces, newest first. A problem report
+  - `list [--app TEXT] [--device NAME] [--crashes]`: active `Uploading now` uploads (when any),
+    `Crash traces` with MetricKit signal/frame summaries, remaining `Traces` (omitted when
+    `--crashes` is given), then legacy `Crash logs from devices`, newest first. A problem report
     shows `report` where a trace shows its device, and `unsigned` when no key vouches for it.
+  - `watch [--app TEXT] [--device NAME] [--once] [--timeout S] [--since S] [--all-traces]`:
+    streams incoming crash upload announcements (`[uploading]` / `[failed]`) and newly arrived
+    traces (`[received]`, resolving the top app frame via `debugtrace-symbolicate` when dSYMs are
+    available) until `--once` sees a trace, `--timeout` expires, or interrupted.
   - `show <id>`: a crash log's symbolicated stack, or a trace's MetricKit reports. An id is any
     unambiguous prefix of what `list` prints.
   - `done <id>... [--dry-run]`: investigated and fixed. It moves the crash log's `.ips`, its text

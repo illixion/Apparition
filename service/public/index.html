@@ -493,9 +493,10 @@
     </table>
   </section>
   <section class="view traces" data-view="traces" id="traces">
+    <div id="incomingtraces" style="margin-bottom:14px"></div>
     <div class="tracehead">
       <h3>Traces</h3>
-      <span class="hint">Uploaded from an app's Debug Trace sheet, or drop a trace .zip or an encrypted report (.trace.zip or .trace) here</span>
+      <span class="hint">Uploaded from an app's Debug Trace sheet (and crash reports on relaunch), or drop a trace .zip or an encrypted report (.trace.zip or .trace) here</span>
       <span style="margin-left:auto"></span>
       <button class="ghost" id="traceUploadBtn">Upload trace…</button>
       <input type="file" id="traceFile" accept=".zip,.trace,application/zip" style="display:none">
@@ -506,7 +507,7 @@
     </table>
     <div class="tracehead" style="margin-top:28px">
       <h3>Crash logs</h3>
-      <span class="hint">Pulled from each device's crash logs every few minutes, even while it is locked</span>
+      <span class="hint">Device polling is disabled; older .ips logs stay here while new crashes arrive as traces</span>
       <span style="margin-left:auto"></span>
       <button class="ghost" id="crashRefreshBtn">Pull now</button>
     </div>
@@ -751,13 +752,34 @@ setInterval(poll, 4000);
 setInterval(pollLog, 1200);
 // ---- debug traces ----
 let traces = [];
+let incomingTraces = [];
 let crashLogs = [];
 const openTraces = new Set();
-async function pollTraces(){ try { traces = (await api('/api/traces')).traces || []; renderTraces(); } catch{} }
+async function pollTraces(){ try { const r = await api('/api/traces'); traces = r.traces || []; incomingTraces = r.incoming || []; renderTraces(); } catch{} }
+function renderIncoming(){
+  const box = $('#incomingtraces');
+  if (!box) return;
+  if (!incomingTraces.length) { box.innerHTML = ''; return; }
+  box.innerHTML = '<div class="tracehead"><h3>Uploading now</h3></div><table><tbody>' + incomingTraces.map(i => {
+    const b = i.build || {};
+    const kinds = (i.kinds || []).join(', ') || 'diagnostics';
+    const status = i.state === 'failed'
+      ? `<span class="reporttag unverified">failed (attempt ${esc(i.attempt||1)})</span> ${esc(i.error||'')}`
+      : `<span class="reporttag">uploading…</span> ${esc(kinds)} (attempt ${esc(i.attempt||1)})`;
+    return `<tr>
+      <td class="mono">${ago(i.updatedAt)}</td>
+      <td><b>${esc(i.app?.name || i.app?.bundleId)}</b><br><span class="muted">${esc(i.app?.bundleId)}</span></td>
+      <td class="mono">${esc(b.repo||'?')} · ${esc(b.branch||'?')}@${esc(i.app?.build||'?')}</td>
+      <td>${esc(b.installedTo||'')}<br><span class="muted">${esc(i.device?.model)} · ${esc(i.device?.os)}</span></td>
+      <td class="tracenote">${status}</td>
+    </tr>`;
+  }).join('') + '</tbody></table>';
+}
 function renderTraces(){
+  renderIncoming();
   renderAppReports();
   const tb = $('#tracelist');
-  $('#tracecount').textContent = traces.length || '';
+  $('#tracecount').textContent = (traces.length + incomingTraces.length) || '';
   if (!traces.length) { tb.innerHTML = '<tr><td colspan="6" class="muted">No traces yet.</td></tr>'; return; }
   tb.innerHTML = traces.map(t => {
     const b = t.build || {};

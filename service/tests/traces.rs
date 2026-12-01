@@ -419,3 +419,88 @@ async fn a_report_is_held_to_every_rule_but_the_signature() {
     }
     assert_eq!(apparition_service::traces::list(&work.path().join("store/data/traces")).len(), 5);
 }
+
+#[tokio::test]
+async fn incoming_announcements_verify_list_and_clear_when_trace_arrives() {
+    use base64::{Engine, engine::general_purpose::STANDARD};
+    let rng = SystemRandom::new();
+    let key = Ed25519KeyPair::from_pkcs8(Ed25519KeyPair::generate_pkcs8(&rng).unwrap().as_ref()).unwrap();
+    let other = Ed25519KeyPair::from_pkcs8(Ed25519KeyPair::generate_pkcs8(&rng).unwrap().as_ref()).unwrap();
+
+    let work = tempfile::tempdir().unwrap();
+    let keys = work.path().join("keys");
+    std::fs::create_dir(&keys).unwrap();
+    std::fs::write(
+        keys.join("key1.json"),
+        json!({ "keyId": "key1", "publicKey": STANDARD.encode(key.public_key().as_ref()), "bundleId": "com.x.app", "build": "42", "branch": "main", "platform": "iOS", "device": "iPhone", "createdAt": 5 }).to_string(),
+    ).unwrap();
+    let app = service(&work.path().join("store"), &keys);
+
+    let sign_body = |signer: &Ed25519KeyPair, body: Value| -> (Vec<u8>, String) {
+        let bytes = serde_json::to_vec(&body).unwrap();
+        let sig = STANDARD.encode(signer.sign(&bytes).as_ref());
+        (bytes, sig)
+    };
+    let base_body = || json!({
+        "format": "debugtrace-incoming/1",
+        "announcementId": "99999999-2222-3333-4444-555555555555",
+        "createdAt": "2026-12-01T09:00:00Z",
+        "state": "uploading",
+        "keyId": "key1",
+        "app": { "bundleId": "com.x.app", "build": "42", "name": "My App", "version": "1.0", "platform": "iOS" },
+        "device": { "model": "iPhone16,1", "os": "iOS 26.0" },
+        "diagnosticIds": ["diag1"],
+        "kinds": ["crash"],
+        "attempt": 1
+    });
+
+    // Forged signature rejected (403).
+    let (bytes, bad_sig) = sign_body(&other, base_body());
+    let (status, _) = post(&app, "/api/traces/incoming", &[("x-debugtrace-key-id", "key1"), ("x-debugtrace-signature", &bad_sig)], bytes).await;
+    assert_eq!(status, 403);
+
+    // Wrong bundleId rejected (403).
+    let mut wrong = base_body();
+    wrong["app"]["bundleId"] = json!("com.other.app");
+    let (bytes, sig) = sign_body(&key, wrong);
+    let (status, _) = post(&app, "/api/traces/incoming", &[("x-debugtrace-key-id", "key1"), ("x-debugtrace-signature", &sig)], bytes).await;
+    assert_eq!(status, 403);
+
+    // Wrong build rejected (403).
+    let mut wrong_b = base_body();
+    wrong_b["app"]["build"] = json!("99");
+    let (bytes, sig) = sign_body(&key, wrong_b);
+    let (status, _) = post(&app, "/api/traces/incoming", &[("x-debugtrace-key-id", "key1"), ("x-debugtrace-signature", &sig)], bytes).await;
+    assert_eq!(status, 403);
+
+    // Valid uploading announcement -> 202 and shows up in GET /api/traces.
+    let (bytes, sig) = sign_body(&key, base_body());
+    let (status, body) = post(&app, "/api/traces/incoming", &[("x-debugtrace-key-id", "key1"), ("x-debugtrace-signature", &sig)], bytes).await;
+    assert_eq!(status, 202, "{body}");
+    assert_eq!(body["incoming"]["build"]["installedTo"], "iPhone");
+
+    let res = app.clone().oneshot(Request::builder().uri("/api/traces").header("host", "localhost").body(Body::empty()).unwrap()).await.unwrap();
+    let listed: Value = serde_json::from_slice(&axum::body::to_bytes(res.into_body(), 1 << 20).await.unwrap()).unwrap();
+    assert_eq!(listed["incoming"].as_array().unwrap().len(), 1);
+    assert!(listed["traces"].as_array().unwrap().is_empty(), ".incoming.json is not listed as a trace");
+
+    // Failed update replaces existing entry by announcementId.
+    let mut failed = base_body();
+    failed["state"] = json!("failed");
+    failed["error"] = json!("timed out");
+    failed["traceId"] = json!(TRACE_ID);
+    let (bytes, sig) = sign_body(&key, failed);
+    let (status, _) = post(&app, "/api/traces/incoming", &[("x-debugtrace-key-id", "key1"), ("x-debugtrace-signature", &sig)], bytes).await;
+    assert_eq!(status, 202);
+    let res = app.clone().oneshot(Request::builder().uri("/api/traces").header("host", "localhost").body(Body::empty()).unwrap()).await.unwrap();
+    let listed: Value = serde_json::from_slice(&axum::body::to_bytes(res.into_body(), 1 << 20).await.unwrap()).unwrap();
+    assert_eq!(listed["incoming"].as_array().unwrap().len(), 1);
+    assert_eq!(listed["incoming"][0]["state"], "failed");
+
+    // Uploading the matching trace automatically clears the incoming entry.
+    let (status, _) = rust_post(&app, archive(&key, good_spec())).await;
+    assert_eq!(status, 201);
+    let res = app.clone().oneshot(Request::builder().uri("/api/traces").header("host", "localhost").body(Body::empty()).unwrap()).await.unwrap();
+    let listed: Value = serde_json::from_slice(&axum::body::to_bytes(res.into_body(), 1 << 20).await.unwrap()).unwrap();
+    assert!(listed["incoming"].as_array().unwrap().is_empty());
+}

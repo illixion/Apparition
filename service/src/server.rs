@@ -671,6 +671,32 @@ impl App {
         }
     }
 
+    /// `POST /api/traces/incoming`: a signed announcement that an app is uploading OS diagnostics
+    /// or hit a transient upload failure, so CLI `watch` and the Store page show it right away.
+    fn receive_incoming_trace(&self, req: &Req) -> Response {
+        let config = self.config();
+        let repo_for_bundle = |bundle: &str| -> Option<String> {
+            config.raw.get("repos")?.as_array()?.iter().find(|r| {
+                ["platforms", "macApps"].iter().filter_map(|k| r.get(k)?.as_array()).flatten().any(|p| p.get("bundleId").and_then(Value::as_str) == Some(bundle))
+            })?.get("name")?.as_str().map(String::from)
+        };
+        let key_id = req.header("x-debugtrace-key-id");
+        let sig = req.header("x-debugtrace-signature");
+        match traces::verify_incoming(&req.body, key_id, sig, &self.settings.key_dir) {
+            Ok((body, key)) => match traces::record_incoming(&self.traces_dir(), body, key, system_ms(), &repo_for_bundle) {
+                Ok(entry) => {
+                    eprintln!("incoming {} ({}) from {}",
+                        entry["state"].as_str().unwrap_or(""),
+                        entry["kinds"].as_array().into_iter().flatten().filter_map(Value::as_str).collect::<Vec<_>>().join(","),
+                        entry["app"]["bundleId"].as_str().unwrap_or(""));
+                    json_reply(202, json!({ "ok": true, "incoming": entry }))
+                }
+                Err(traces::TraceError(status, message)) => json_reply(status, json!({ "error": message })),
+            },
+            Err(traces::TraceError(status, message)) => json_reply(status, json!({ "error": message })),
+        }
+    }
+
     /// The routes behind a session (or the service API's bearer): `path` is `/api/...`.
     fn api(&self, req: &Req, path: &str) -> Option<Response> {
         let segments: Vec<&str> = path.trim_start_matches('/').split('/').collect();
@@ -765,7 +791,10 @@ impl App {
                 let res = with_header(reply(200, "text/plain; charset=utf-8", bytes), "x-content-type-options", "nosniff");
                 Some(with_header(res, "content-security-policy", "default-src 'none'"))
             }
-            ["api", "traces"] if get => Some(json_reply(200, json!({ "traces": traces::list(&traces) }))),
+            ["api", "traces"] if get => Some(json_reply(200, json!({
+                "traces": traces::list(&traces),
+                "incoming": traces::list_incoming(&traces, system_ms()),
+            }))),
             ["api", "traces", "report"] if post => Some(self.receive_trace(req, true)),
             ["api", "traces", file] if get && file.strip_suffix(".zip").is_some_and(is_id) => {
                 let id = file.strip_suffix(".zip").unwrap();
@@ -1159,7 +1188,7 @@ fn dispatch(app: &App, req: &Req) -> Response {
         let next = req.query.get("next").map(String::as_str).unwrap_or("/");
         return with_header(redirect(safe_next(next)), "set-cookie", &cookie);
     }
-    let machine_route = (req.method == Method::POST && req.path == "/api/traces")
+    let machine_route = (req.method == Method::POST && (req.path == "/api/traces" || req.path == "/api/traces/incoming"))
         || req.path == "/mcp"
         || (req.method == Method::GET && ["/ota/", "/altsource/", "/mac/"].iter().any(|p| req.path.starts_with(p)));
     if !app.web_ui_on() && !machine_route && !app.host_session(req) {
@@ -1206,6 +1235,9 @@ fn dispatch(app: &App, req: &Req) -> Response {
     // ---- everything below needs a session, or one of the signed links ----
     if req.method == Method::POST && req.path == "/api/traces" {
         return app.receive_trace(req, false);
+    }
+    if req.method == Method::POST && req.path == "/api/traces/incoming" {
+        return app.receive_incoming_trace(req);
     }
     // AltSource: clients have no cookie; the feed has its lasting token, its links their own.
     if let Some(routed) = app.alt_source_routes(req) {

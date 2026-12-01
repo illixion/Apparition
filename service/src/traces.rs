@@ -20,6 +20,12 @@ use std::{
 };
 
 pub const MAX_UPLOAD: usize = 64 * 1024 * 1024;
+pub const MAX_INCOMING_BODY: usize = 16 * 1024;
+pub const INCOMING_UPLOADING_TTL_MS: u64 = 5 * 60 * 1000;
+pub const INCOMING_FAILED_TTL_MS: u64 = 15 * 60 * 1000;
+const INCOMING_FILE: &str = ".incoming.json";
+const MAX_INCOMING_ENTRIES: usize = 50;
+static INCOMING_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 const MAX_FILES: usize = 512;
 /// The most a trace's files may inflate to, together: each is capped at its listed size, and
 /// this caps the sum, so a small zip can't fill memory.
@@ -298,9 +304,14 @@ fn read_meta(dir: &Path, id: &str) -> Option<Value> {
     serde_json::from_str(&fs::read_to_string(dir.join(id).join("meta.json")).ok()?).ok()
 }
 
+fn is_uuid_id(id: &str) -> bool {
+    id.len() == 36 && id.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b) || b == b'-')
+}
+
 /// Every stored trace's meta, newest first. Partial or foreign directories are skipped.
 pub fn list(dir: &Path) -> Vec<Value> {
     let mut out: Vec<Value> = fs::read_dir(dir).into_iter().flatten().flatten()
+        .filter(|e| !e.file_name().to_string_lossy().starts_with('.'))
         .filter_map(|e| read_meta(dir, e.file_name().to_str()?)).collect();
     out.sort_by(|a, b| b["receivedAt"].as_f64().partial_cmp(&a["receivedAt"].as_f64()).unwrap_or(std::cmp::Ordering::Equal));
     out
@@ -350,12 +361,36 @@ pub fn receive_report(sealed: &[u8], up: &Upload, report_keys: &Path) -> Result<
     store(&zip, verified, up, Some(&report_key))
 }
 
+fn build_metadata(key: Option<&Value>, repo_for_bundle: &dyn Fn(&str) -> Option<String>) -> Value {
+    let mut build = Map::new();
+    match key {
+        Some(key) => {
+            let bundle = key["bundleId"].as_str().unwrap_or("");
+            let key_id = key["keyId"].clone();
+            build.insert("keyId".into(), key_id.clone());
+            build.insert("buildId".into(), key.get("buildId").filter(|v| !v.is_null()).cloned().unwrap_or(key_id));
+            build.insert("repo".into(), repo_for_bundle(bundle).map_or(Value::Null, Value::String));
+            for (name, from) in [("branch", "branch"), ("platform", "platform"), ("configuration", "configuration"), ("installedTo", "device"), ("builtAt", "createdAt")] {
+                build.insert(name.into(), key.get(from).filter(|v| !v.is_null()).cloned().unwrap_or(Value::Null));
+            }
+        }
+        // No ledger record: nothing here is known about the build, and nothing is claimed.
+        None => {
+            for name in ["keyId", "buildId", "repo", "branch", "platform", "configuration", "installedTo", "builtAt"] {
+                build.insert(name.into(), Value::Null);
+            }
+        }
+    }
+    Value::Object(build)
+}
+
 /// Unpacks a checked trace into `<dir>/<trace id>/`. `report_key` is the id of the report key
 /// it was encrypted to, for one that came as a report.
 fn store(buf: &[u8], verified: Verified, up: &Upload, report_key: Option<&str>) -> Result<(u16, Value), TraceError> {
     let Verified { manifest, key, files } = verified;
     let id = manifest["traceId"].as_str().unwrap().to_string();
     if let Some(mut meta) = read_meta(up.dir, &id) {
+        clear_incoming_for_trace(up.dir, &meta);
         meta["duplicate"] = Value::Bool(true);
         return Ok((200, meta));
     }
@@ -371,25 +406,7 @@ fn store(buf: &[u8], verified: Verified, up: &Upload, report_key: Option<&str>) 
         fs::create_dir_all(dest.parent().unwrap()).map_err(io)?;
         fs::write(dest, data).map_err(io)?;
     }
-    let mut build = Map::new();
-    match &key {
-        Some(key) => {
-            let bundle = key["bundleId"].as_str().unwrap_or("");
-            let key_id = key["keyId"].clone();
-            build.insert("keyId".into(), key_id.clone());
-            build.insert("buildId".into(), key.get("buildId").filter(|v| !v.is_null()).cloned().unwrap_or(key_id));
-            build.insert("repo".into(), (up.repo_for_bundle)(bundle).map_or(Value::Null, Value::String));
-            for (name, from) in [("branch", "branch"), ("platform", "platform"), ("configuration", "configuration"), ("installedTo", "device"), ("builtAt", "createdAt")] {
-                build.insert(name.into(), key.get(from).filter(|v| !v.is_null()).cloned().unwrap_or(Value::Null));
-            }
-        }
-        // No ledger record: nothing here is known about the build, and nothing is claimed.
-        None => {
-            for name in ["keyId", "buildId", "repo", "branch", "platform", "configuration", "installedTo", "builtAt"] {
-                build.insert(name.into(), Value::Null);
-            }
-        }
-    }
+    let build = build_metadata(key.as_ref(), up.repo_for_bundle);
     let mut meta = json!({
         "id": id, "receivedAt": up.now_ms, "bytes": buf.len(),
         "via": if report_key.is_some() { "report" } else if up.via_web { "web" } else { "app" },
@@ -397,7 +414,7 @@ fn store(buf: &[u8], verified: Verified, up: &Upload, report_key: Option<&str>) 
         "createdAt": manifest.get("createdAt"), "session": manifest.get("session"),
         "note": manifest.get("note").filter(|n| !n.is_null() && n.as_str() != Some("")).cloned().unwrap_or(Value::Null),
         "app": manifest.get("app"), "device": manifest.get("device"),
-        "build": Value::Object(build),
+        "build": build,
         "files": files.iter().map(|(p, d)| json!({ "path": p, "bytes": d.len() })).collect::<Vec<_>>(),
     });
     if let Some(report_key) = report_key {
@@ -405,6 +422,364 @@ fn store(buf: &[u8], verified: Verified, up: &Upload, report_key: Option<&str>) 
     }
     fs::write(tmp.join("meta.json"), serde_json::to_string_pretty(&meta).unwrap()).map_err(io)?;
     fs::rename(&tmp, up.dir.join(&id)).map_err(io)?;
+    clear_incoming_for_trace(up.dir, &meta);
     prune(up.dir);
     Ok((201, meta))
+}
+
+// ---- incoming upload announcements ----
+
+/// Verifies a signed `debugtrace-incoming/1` announcement before it is recorded.
+pub fn verify_incoming(raw: &[u8], key_id_header: &str, sig_header: &str, key_dir: &Path) -> Result<(Value, Value), TraceError> {
+    use base64::{Engine, engine::general_purpose::STANDARD};
+    if raw.len() > MAX_INCOMING_BODY {
+        return Err(TraceError::new(413, "incoming announcement is too large"));
+    }
+    let body: Value = serde_json::from_slice(raw).map_err(|_| TraceError::new(400, "incoming body is not JSON"))?;
+    if body.get("format").and_then(Value::as_str) != Some("debugtrace-incoming/1") {
+        return Err(TraceError::new(400, format!("unknown incoming format {}", js(body.get("format")))));
+    }
+    let ann_id = body.get("announcementId").and_then(Value::as_str).unwrap_or("");
+    if !is_uuid_id(ann_id) {
+        return Err(TraceError::new(400, "incoming announcement has no valid announcementId"));
+    }
+    let state = body.get("state").and_then(Value::as_str).unwrap_or("");
+    if !matches!(state, "uploading" | "failed") {
+        return Err(TraceError::new(400, "incoming state must be 'uploading' or 'failed'"));
+    }
+    let key_id = body.get("keyId").and_then(Value::as_str).unwrap_or("");
+    if key_id.is_empty() || (!key_id_header.is_empty() && key_id_header != key_id) {
+        return Err(TraceError::new(403, "incoming keyId does not match header"));
+    }
+    let sig = STANDARD.decode(sig_header.trim()).map_err(|_| TraceError::new(403, "missing or invalid incoming signature"))?;
+    if sig.len() != 64 {
+        return Err(TraceError::new(403, "missing or invalid incoming signature"));
+    }
+    let key = trace_key(key_dir, key_id).ok_or_else(|| TraceError::new(
+        403, format!("signing key {} is not in this store's ledger (built on another Mac, or the ledger was cleared)", key_id)))?;
+    let public = STANDARD.decode(key.get("publicKey").and_then(Value::as_str).unwrap_or("")).unwrap_or_default();
+    if signature::UnparsedPublicKey::new(&signature::ED25519, &public).verify(raw, &sig).is_err() {
+        return Err(TraceError::new(403, "incoming signature does not verify"));
+    }
+    let claimed_bundle = string_at(&body, &["app", "bundleId"]);
+    if claimed_bundle != string_at(&key, &["bundleId"]) {
+        return Err(TraceError::new(403, format!("announcement claims {}, but key {} belongs to {}",
+            claimed_bundle.unwrap_or("undefined"), key_id, string_at(&key, &["bundleId"]).unwrap_or("undefined"))));
+    }
+    if let Some(build) = key.get("build").filter(|b| !b.is_null() && b.as_str() != Some("")) {
+        if body.get("app").and_then(|a| a.get("build")) != Some(build) {
+            return Err(TraceError::new(403, format!("announcement claims build {}, but key {} belongs to build {}",
+                js(body.get("app").and_then(|a| a.get("build"))).trim_matches('"'), key_id,
+                build.as_str().map_or(build.to_string(), String::from))));
+        }
+    }
+    Ok((body, key))
+}
+
+fn incoming_ttl_ms(state: &str) -> u64 {
+    if state == "failed" { INCOMING_FAILED_TTL_MS } else { INCOMING_UPLOADING_TTL_MS }
+}
+
+fn read_incoming_locked(dir: &Path) -> Vec<Value> {
+    fs::read_to_string(dir.join(INCOMING_FILE))
+        .ok()
+        .and_then(|text| serde_json::from_str::<Vec<Value>>(&text).ok())
+        .unwrap_or_default()
+}
+
+fn write_incoming_locked(dir: &Path, entries: &[Value]) -> std::io::Result<()> {
+    fs::create_dir_all(dir)?;
+    let tmp = dir.join(format!(".incoming.json.tmp-{}", std::process::id()));
+    fs::write(&tmp, serde_json::to_string_pretty(entries).unwrap_or_else(|_| "[]".into()))?;
+    fs::rename(tmp, dir.join(INCOMING_FILE))
+}
+
+fn prune_incoming(entries: Vec<Value>, now_ms: u64) -> Vec<Value> {
+    let mut kept: Vec<Value> = entries.into_iter().filter(|e| {
+        let updated = e["updatedAt"].as_u64().unwrap_or(0);
+        let ttl = incoming_ttl_ms(e["state"].as_str().unwrap_or("uploading"));
+        updated.saturating_add(ttl) > now_ms
+    }).collect();
+    kept.sort_by(|a, b| b["updatedAt"].as_u64().cmp(&a["updatedAt"].as_u64()));
+    kept.truncate(MAX_INCOMING_ENTRIES);
+    kept
+}
+
+fn diag_set(value: &Value) -> HashSet<String> {
+    value["diagnosticIds"].as_array().into_iter().flatten()
+        .filter_map(|v| v.as_str().map(String::from))
+        .collect()
+}
+
+pub fn record_incoming(dir: &Path, body: Value, key: Value, now_ms: u64, repo_for_bundle: &dyn Fn(&str) -> Option<String>) -> Result<Value, TraceError> {
+    let io = |e: std::io::Error| TraceError::new(500, format!("could not store incoming status: {e}"));
+    let announcement_id = body["announcementId"].as_str().unwrap_or("").to_string();
+    let key_id = key["keyId"].as_str().unwrap_or("").to_string();
+    let new_diags = diag_set(&body);
+    let build = build_metadata(Some(&key), repo_for_bundle);
+    let entry = json!({
+        "announcementId": announcement_id,
+        "createdAt": body.get("createdAt").cloned().unwrap_or(Value::Null),
+        "updatedAt": now_ms,
+        "state": body["state"],
+        "attempt": body.get("attempt").cloned().unwrap_or(json!(1)),
+        "traceId": body.get("traceId").cloned().unwrap_or(Value::Null),
+        "error": body.get("error").cloned().unwrap_or(Value::Null),
+        "diagnosticIds": body.get("diagnosticIds").cloned().unwrap_or_else(|| json!([])),
+        "kinds": body.get("kinds").cloned().unwrap_or_else(|| json!([])),
+        "app": body.get("app").cloned().unwrap_or(Value::Null),
+        "device": body.get("device").cloned().unwrap_or(Value::Null),
+        "build": build,
+    });
+    let _held = INCOMING_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let mut entries = prune_incoming(read_incoming_locked(dir), now_ms);
+    entries.retain(|e| {
+        if e["announcementId"].as_str() == Some(&announcement_id) {
+            return false;
+        }
+        let same_key = !key_id.is_empty() && e.pointer("/build/keyId").and_then(Value::as_str) == Some(&key_id);
+        if same_key && !new_diags.is_empty() && diag_set(e).intersection(&new_diags).next().is_some() {
+            return false;
+        }
+        true
+    });
+    entries.push(entry.clone());
+    entries = prune_incoming(entries, now_ms);
+    write_incoming_locked(dir, &entries).map_err(io)?;
+    Ok(entry)
+}
+
+pub fn list_incoming(dir: &Path, now_ms: u64) -> Vec<Value> {
+    let _held = INCOMING_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let raw = read_incoming_locked(dir);
+    if raw.is_empty() { return raw; }
+    let orig_len = raw.len();
+    let kept = prune_incoming(raw, now_ms);
+    if kept.len() != orig_len {
+        let _ = write_incoming_locked(dir, &kept);
+    }
+    kept
+}
+
+pub fn clear_incoming_for_trace(dir: &Path, meta: &Value) {
+    let trace_id = meta["id"].as_str().unwrap_or("");
+    let key_id = meta.pointer("/build/keyId").and_then(Value::as_str).unwrap_or("");
+    let crash_ids: HashSet<String> = meta["files"].as_array().into_iter().flatten()
+        .filter_map(|f| f["path"].as_str())
+        .filter_map(|p| p.strip_prefix("crashes/")?.strip_suffix(".json"))
+        .map(String::from)
+        .collect();
+    let _held = INCOMING_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let mut entries = read_incoming_locked(dir);
+    if entries.is_empty() { return; }
+    let before = entries.len();
+    entries.retain(|e| {
+        if !trace_id.is_empty() && e["traceId"].as_str() == Some(trace_id) {
+            return false;
+        }
+        let same_key = !key_id.is_empty() && e.pointer("/build/keyId").and_then(Value::as_str) == Some(key_id);
+        if same_key {
+            let e_diags = diag_set(e);
+            if !crash_ids.is_empty() && e_diags.intersection(&crash_ids).next().is_some() {
+                return false;
+            }
+            if !crash_ids.is_empty() && e["state"].as_str() == Some("uploading") {
+                return false;
+            }
+        }
+        true
+    });
+    if entries.len() != before {
+        let _ = write_incoming_locked(dir, &entries);
+    }
+}
+
+// ---- MetricKit crash summaries ----
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CrashSummary {
+    pub report_count: usize,
+    pub kinds: Vec<String>,
+    pub signal: Option<String>,
+    pub termination: Option<String>,
+    pub crashed_build: Option<String>,
+    pub top_frame: Option<String>,
+}
+
+impl CrashSummary {
+    pub fn headline(&self) -> String {
+        match (&self.signal, &self.termination) {
+            (Some(sig), Some(term)) if !term.contains(sig) => format!("{sig} ({term})"),
+            (Some(sig), _) => sig.clone(),
+            (None, Some(term)) => term.clone(),
+            (None, None) if !self.kinds.is_empty() => self.kinds.join(", "),
+            (None, None) => format!("{} MetricKit report(s)", self.report_count),
+        }
+    }
+}
+
+fn signal_name(sig: i64) -> Option<String> {
+    let name = match sig {
+        4 => "SIGILL",
+        5 => "SIGTRAP",
+        6 => "SIGABRT",
+        8 => "SIGFPE",
+        9 => "SIGKILL",
+        10 => "SIGBUS",
+        11 => "SIGSEGV",
+        13 => "SIGPIPE",
+        other => return Some(format!("signal {other}")),
+    };
+    Some(name.to_string())
+}
+
+fn flat_heaviest_chain(frames: &[Value]) -> Vec<&Value> {
+    let depth = |i: usize| frames[i]["depth"].as_i64().unwrap_or(0);
+    let samples = |i: usize| frames[i]["sampleCount"].as_i64().unwrap_or(0);
+    let Some(start) = (0..frames.len()).find(|&i| depth(i) == 0) else { return Vec::new() };
+    let mut chain = vec![&frames[start]];
+    let mut cur = start;
+    loop {
+        let level = depth(cur);
+        let mut best: Option<usize> = None;
+        let mut next = cur + 1;
+        while next < frames.len() && depth(next) > level {
+            if depth(next) == level + 1 && best.is_none_or(|b| samples(next) > samples(b)) {
+                best = Some(next);
+            }
+            next += 1;
+        }
+        let Some(chosen) = best else { break };
+        chain.push(&frames[chosen]);
+        cur = chosen;
+    }
+    chain
+}
+
+fn nested_heaviest_chain(root: &Value) -> Vec<&Value> {
+    let mut chain = Vec::new();
+    let mut cur = Some(root);
+    while let Some(node) = cur {
+        chain.push(node);
+        cur = node["subFrames"].as_array().and_then(|subs| {
+            subs.iter().max_by_key(|f| f["sampleCount"].as_i64().unwrap_or(0))
+        });
+    }
+    chain
+}
+
+fn extract_top_frame(tree: &Value, app_name: Option<&str>) -> Option<String> {
+    let mut names: HashMap<String, String> = HashMap::new();
+    for b in tree["binaryInfo"].as_array().into_iter().flatten() {
+        if let (Some(uuid), Some(name)) = (b["uuid"].as_str(), b["name"].as_str()) {
+            names.insert(uuid.to_string(), name.to_string());
+        }
+    }
+    let all_threads = tree["callStackThreads"].as_array().into_iter().flatten()
+        .chain(tree["callStacks"].as_array().into_iter().flatten())
+        .collect::<Vec<_>>();
+    let thread = all_threads.iter().copied().find(|t| t["threadAttributed"].as_bool() == Some(true))
+        .or_else(|| all_threads.first().copied())?;
+    let chain: Vec<&Value> = if let Some(flat) = thread["frames"].as_array() {
+        flat_heaviest_chain(flat)
+    } else if let Some(root) = thread["rootFrames"].as_array().and_then(|a| a.first()) {
+        nested_heaviest_chain(root)
+    } else if let Some(legacy) = thread.get("callStackRootFrames") {
+        if let Some(first) = legacy.as_array().and_then(|a| a.first()) {
+            nested_heaviest_chain(first)
+        } else if legacy.is_object() {
+            nested_heaviest_chain(legacy)
+        } else {
+            Vec::new()
+        }
+    } else {
+        Vec::new()
+    };
+    let resolve = |f: &Value| -> Option<(String, u64)> {
+        let name = f["binaryName"].as_str()
+            .or_else(|| f["binaryUUID"].as_str().and_then(|u| names.get(u).map(String::as_str)))
+            .unwrap_or("?")
+            .to_string();
+        let off = f["offsetIntoBinaryTextSegment"].as_u64().unwrap_or(0);
+        Some((name, off))
+    };
+    let resolved: Vec<(String, u64)> = chain.into_iter().filter_map(resolve).collect();
+    let app_lower = app_name.map(|n| n.to_lowercase());
+    let picked = resolved.iter().find(|(bin, _)| {
+        app_lower.as_deref().is_some_and(|a| !a.is_empty() && bin.to_lowercase().contains(a))
+    }).or_else(|| resolved.first())?;
+    Some(format!("{} +0x{:x}", picked.0, picked.1))
+}
+
+/// Summarizes MetricKit reports carried in a stored trace (`files/crashes/*.json`).
+pub fn crash_summary(trace_dir: &Path, meta: &Value) -> Option<CrashSummary> {
+    let id = meta["id"].as_str()?;
+    let crashes_dir = trace_dir.join(id).join("files").join("crashes");
+    let entries = fs::read_dir(&crashes_dir).ok()?;
+    let mut paths: Vec<PathBuf> = entries.flatten().map(|e| e.path())
+        .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("json"))
+        .collect();
+    paths.sort();
+    if paths.is_empty() { return None; }
+
+    let mut kinds: Vec<String> = Vec::new();
+    let mut signal: Option<String> = None;
+    let mut termination: Option<String> = None;
+    let mut crashed_build: Option<String> = None;
+    let mut top_frame: Option<String> = None;
+    let app_name = meta.pointer("/app/name").and_then(Value::as_str);
+
+    for path in &paths {
+        let Ok(text) = fs::read_to_string(path) else { continue };
+        let Ok(env) = serde_json::from_str::<Value>(&text) else { continue };
+        for k in env["kinds"].as_array().into_iter().flatten().filter_map(Value::as_str) {
+            if !kinds.iter().any(|existing| existing == k) {
+                kinds.push(k.to_string());
+            }
+        }
+        let report = env.get("report").unwrap_or(&env);
+        if crashed_build.is_none() {
+            crashed_build = report.pointer("/environment/applicationBuildVersion").and_then(Value::as_str).map(String::from);
+        }
+        let Some(obj) = report.as_object() else { continue };
+        for (key, val) in obj {
+            let items: Vec<&Value> = if key.ends_with("Diagnostics") {
+                val.as_array().map(|a| a.iter().collect()).unwrap_or_default()
+            } else if key.ends_with("Diagnostic") && val.is_object() {
+                vec![val]
+            } else {
+                continue;
+            };
+            for d in items {
+                let dm = d.get("diagnosticMetaData");
+                if signal.is_none() {
+                    let sig = d.get("signal").or_else(|| dm.and_then(|m| m.get("signal"))).and_then(Value::as_i64);
+                    signal = sig.and_then(signal_name);
+                }
+                if termination.is_none() {
+                    termination = d.get("terminationCategory").and_then(Value::as_str)
+                        .or_else(|| dm.and_then(|m| m.get("terminationReason")).and_then(Value::as_str))
+                        .or_else(|| d.get("terminationReason").and_then(Value::as_str))
+                        .map(|s| s.chars().take(48).collect());
+                }
+                if crashed_build.is_none() {
+                    crashed_build = dm.and_then(|m| m.get("appBuildVersion")).and_then(Value::as_str).map(String::from);
+                }
+                if top_frame.is_none() {
+                    if let Some(tree) = d.get("callStackTree") {
+                        top_frame = extract_top_frame(tree, app_name);
+                    }
+                }
+            }
+        }
+    }
+
+    Some(CrashSummary {
+        report_count: paths.len(),
+        kinds,
+        signal,
+        termination,
+        crashed_build,
+        top_frame,
+    })
 }

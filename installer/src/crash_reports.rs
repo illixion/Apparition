@@ -14,15 +14,19 @@
 //! release's dSYMs where the symbolicator looks, so those reports' crashes resolve.
 
 use std::{
+    collections::{HashMap, HashSet},
     io::Write,
     path::{Component, Path, PathBuf},
-    process::Command,
+    process::{Command, Stdio},
+    time::{Duration, Instant},
 };
 
 use rootcause::prelude::*;
 use serde_json::Value;
 
-pub const USAGE: &str = "usage: apparition crash-reports list [--app TEXT] [--device NAME]   crash logs, then traces, newest first
+pub const USAGE: &str = "usage: apparition crash-reports list [--app TEXT] [--device NAME] [--crashes]      crash traces, traces, then legacy crash logs, newest first
+       apparition crash-reports watch [--app TEXT] [--device NAME] [--once] [--timeout S] [--since S] [--all-traces]
+                                                                    follow incoming crash uploads and new traces live
        apparition crash-reports show <id>                           a crash log's symbolicated stack, or a trace's MetricKit reports
        apparition crash-reports done <id>... [--dry-run]            investigated and fixed: move it to the Trash
        apparition crash-reports add <file.trace.zip or .trace>...   open an encrypted problem report and keep its trace
@@ -189,18 +193,118 @@ fn write_line(out: &mut dyn Write, line: String) -> Result<(), String> {
     }
 }
 
+fn has_crash_files(trace: &Value) -> bool {
+    trace["files"].as_array().into_iter().flatten().any(|f| {
+        let p = str_of(&f["path"]);
+        p.starts_with("crashes/") && p.ends_with(".json")
+    })
+}
+
+fn matches_app_filter(app_filter: &str, name: &Value, bundle: &Value) -> bool {
+    app_filter.is_empty()
+        || format!("{} {}", js_string(name, "undefined"), js_string(bundle, "undefined"))
+            .to_lowercase()
+            .contains(app_filter)
+}
+
+fn format_trace_line(folders: &Folders, t: &Value, include_crash_summary: bool) -> String {
+    let report = t.get("report").filter(|r| r.is_object());
+    let unsigned = if report.is_some_and(|r| r["signed"] != true) { "unsigned  " } else { "" };
+    let device_col = if report.is_some() { "report" } else { truthy(&t["build"]["installedTo"]).unwrap_or("") };
+    let note = truthy(&t["note"]).unwrap_or("");
+    let detail = if include_crash_summary {
+        let count = t["files"].as_array().into_iter().flatten()
+            .filter(|f| {
+                let p = str_of(&f["path"]);
+                p.starts_with("crashes/") && p.ends_with(".json")
+            })
+            .count();
+        let summary = apparition_service::traces::crash_summary(&folders.trace_dir(), t);
+        let headline = summary.as_ref().map(|s| s.headline())
+            .unwrap_or_else(|| format!("{count} MetricKit report(s)"));
+        let top = summary.as_ref().and_then(|s| s.top_frame.as_ref())
+            .map(|f| format!("  @ {f}"))
+            .unwrap_or_default();
+        let note_part = if note.is_empty() { String::new() } else { format!("  {note}") };
+        format!("{headline}{top}{note_part}")
+    } else {
+        note.to_string()
+    };
+    format!(
+        "  {}  {}  {:<8} {:<16} {:<14} {unsigned}{detail}",
+        head(str_of(&t["id"])),
+        when(number(&t["receivedAt"])),
+        device_col,
+        js_string(&t["app"]["name"], "undefined"),
+        js_string(&t["app"]["build"], "undefined"),
+    )
+}
+
+fn format_incoming_row(i: &Value) -> String {
+    let kinds = i["kinds"].as_array().into_iter().flatten()
+        .filter_map(Value::as_str).collect::<Vec<_>>().join(", ");
+    let kinds_label = if kinds.is_empty() { "diagnostics".to_string() } else { kinds };
+    let attempt = i["attempt"].as_u64().unwrap_or(1);
+    let state = str_of(&i["state"]);
+    let status = if state == "failed" {
+        let err = truthy(&i["error"]).unwrap_or("upload failed");
+        format!("FAILED (attempt {attempt})  {kinds_label}: {err}")
+    } else {
+        format!("uploading...  {kinds_label} (attempt {attempt})")
+    };
+    format!(
+        "  {}  {}  {:<8} {:<16} {:<14} {status}",
+        head(str_of(&i["announcementId"])),
+        when(number(&i["updatedAt"])),
+        truthy(&i["build"]["installedTo"]).unwrap_or(""),
+        js_string(&i["app"]["name"], "undefined"),
+        js_string(&i["app"]["build"], "undefined"),
+    )
+}
+
 fn list(folders: &Folders, args: &[String], out: &mut dyn Write) -> Result<(), String> {
     let opt = |name: &str| args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).cloned();
     let app = opt("--app").unwrap_or_default().to_lowercase();
     let device = opt("--device");
-    let matches_app = |name: &Value, bundle: &Value| {
-        app.is_empty() || format!("{} {}", js_string(name, "undefined"), js_string(bundle, "undefined")).to_lowercase().contains(&app)
-    };
+    let crashes_only = args.iter().any(|a| a == "--crashes");
+
+    let incoming: Vec<Value> = apparition_service::traces::list_incoming(&folders.trace_dir(), now_ms().max(0) as u64)
+        .into_iter()
+        .filter(|i| matches_app_filter(&app, &i["app"]["name"], &i["app"]["bundleId"])
+            && device.as_deref().is_none_or(|d| i["build"]["installedTo"].as_str() == Some(d)))
+        .collect();
+    if !incoming.is_empty() {
+        write_line(out, format!("Uploading now ({}):", incoming.len()))?;
+        for i in &incoming {
+            write_line(out, format_incoming_row(i))?;
+        }
+    }
+
+    let traces: Vec<Value> = folders
+        .traces()
+        .into_iter()
+        .filter(|t| matches_app_filter(&app, &t["app"]["name"], &t["app"]["bundleId"])
+            && device.as_deref().is_none_or(|d| t["build"]["installedTo"].as_str() == Some(d)))
+        .collect();
+    let (crash_traces, other_traces): (Vec<&Value>, Vec<&Value>) = traces.iter().partition(|t| has_crash_files(t));
+
+    write_line(out, format!("Crash traces ({}):", crash_traces.len()))?;
+    for t in &crash_traces {
+        write_line(out, format_trace_line(folders, t, true))?;
+    }
+
+    if !crashes_only {
+        write_line(out, format!("Traces ({}):", other_traces.len()))?;
+        for t in &other_traces {
+            write_line(out, format_trace_line(folders, t, false))?;
+        }
+    }
 
     let logs: Vec<Value> = folders
         .crash_logs()
         .into_iter()
-        .filter(|e| matches_app(&e["appName"], &e["bundleId"]) && device.as_deref().is_none_or(|d| e["device"].as_str() == Some(d)))
+        .filter(|e| matches_app_filter(&app, &e["appName"], &e["bundleId"])
+            && device.as_deref().is_none_or(|d| e["device"].as_str() == Some(d)))
         .collect();
     write_line(out, format!("Crash logs from devices ({}):", logs.len()))?;
     for e in &logs {
@@ -220,34 +324,8 @@ fn list(folders: &Folders, args: &[String], out: &mut dyn Write) -> Result<(), S
         )?;
     }
 
-    let traces: Vec<Value> = folders
-        .traces()
-        .into_iter()
-        .filter(|t| matches_app(&t["app"]["name"], &t["app"]["bundleId"]) && device.as_deref().is_none_or(|d| t["build"]["installedTo"].as_str() == Some(d)))
-        .collect();
-    write_line(out, format!("Traces ({}):", traces.len()))?;
-    for t in &traces {
-        let reports = t["files"].as_array().into_iter().flatten().filter(|f| str_of(&f["path"]).starts_with("crashes/")).count();
-        let reports = if reports > 0 { format!("{reports} MetricKit report(s)  ") } else { String::new() };
-        // A problem report has no device this Mac installed to. Unsigned, its app and build are
-        // only what the sender's copy said.
-        let report = t.get("report").filter(|r| r.is_object());
-        let unsigned = if report.is_some_and(|r| r["signed"] != true) { "unsigned  " } else { "" };
-        write_line(
-            out,
-            format!(
-                "  {}  {}  {:<8} {:<16} {:<14} {unsigned}{reports}{}",
-                head(str_of(&t["id"])),
-                when(number(&t["receivedAt"])),
-                if report.is_some() { "report" } else { truthy(&t["build"]["installedTo"]).unwrap_or("") },
-                js_string(&t["app"]["name"], "undefined"),
-                js_string(&t["app"]["build"], "undefined"),
-                truthy(&t["note"]).unwrap_or(""),
-            ),
-        )?;
-    }
-    if logs.is_empty() && traces.is_empty() {
-        write_line(out, "  nothing: no crash has been pulled or uploaded (the poller runs every few minutes; the Traces page has \"Pull now\")".into())?;
+    if incoming.is_empty() && crash_traces.is_empty() && (crashes_only || other_traces.is_empty()) && logs.is_empty() {
+        write_line(out, "  nothing: no crash reports or traces yet (apps upload crash traces on relaunch)".into())?;
     }
     Ok(())
 }
@@ -515,10 +593,300 @@ fn percent_encode(path: &str) -> String {
         .collect()
 }
 
+// MARK: Watch
+
+#[derive(Debug, Default)]
+struct WatchOpts {
+    app: String,
+    device: Option<String>,
+    once: bool,
+    timeout_secs: Option<u64>,
+    since_secs: Option<u64>,
+    all_traces: bool,
+}
+
+impl WatchOpts {
+    fn parse(args: &[String]) -> Result<WatchOpts, String> {
+        let mut opts = WatchOpts::default();
+        let mut i = 0;
+        while i < args.len() {
+            match args[i].as_str() {
+                "--app" => {
+                    let val = args.get(i + 1).ok_or("--app needs a value")?;
+                    opts.app = val.to_lowercase();
+                    i += 2;
+                }
+                "--device" => {
+                    let val = args.get(i + 1).ok_or("--device needs a value")?;
+                    opts.device = Some(val.clone());
+                    i += 2;
+                }
+                "--once" => {
+                    opts.once = true;
+                    i += 1;
+                }
+                "--all-traces" => {
+                    opts.all_traces = true;
+                    i += 1;
+                }
+                "--timeout" => {
+                    let val = args.get(i + 1).ok_or("--timeout needs seconds")?;
+                    opts.timeout_secs = Some(val.parse::<u64>().map_err(|_| format!("invalid --timeout: {val}"))?);
+                    i += 2;
+                }
+                "--since" => {
+                    let val = args.get(i + 1).ok_or("--since needs seconds")?;
+                    opts.since_secs = Some(val.parse::<u64>().map_err(|_| format!("invalid --since: {val}"))?);
+                    i += 2;
+                }
+                other => return Err(format!("unknown option: {other}\n{USAGE}")),
+            }
+        }
+        Ok(opts)
+    }
+}
+
+#[derive(Default)]
+struct WatchState {
+    initialized: bool,
+    seen_traces: HashSet<String>,
+    seen_incoming: HashMap<String, (String, u64)>,
+}
+
+struct WatchStepOutcome {
+    emitted_traces: usize,
+}
+
+/// Extracts the first symbolicated frame from `debugtrace-symbolicate`'s stdout.
+fn parse_symbolicated_top_frame(output: &str) -> Option<String> {
+    for line in output.lines() {
+        let trimmed = line.trim_start();
+        let Some(after_hash) = trimmed.strip_prefix('#') else { continue };
+        let after_digits = after_hash.trim_start_matches(|c: char| c.is_ascii_digit());
+        if after_digits.len() == after_hash.len() { continue; }
+        let rest = after_digits.trim_start();
+        let Some(space) = rest.find(char::is_whitespace) else { continue };
+        let binary = &rest[..space];
+        let where_part = rest[space..].trim();
+        if where_part.is_empty() || where_part == "?" { continue; }
+        let unresolved_prefix = format!("{binary} +0x");
+        if !where_part.starts_with(&unresolved_prefix) {
+            return Some(where_part.to_string());
+        }
+    }
+    None
+}
+
+fn symbolicated_top_frame(folders: &Folders, trace_id: &str) -> Option<String> {
+    let tool = symbolicate_tool(folders).ok()?;
+    let python = if cfg!(target_os = "macos") { "/usr/bin/python3" } else if cfg!(windows) { "python" } else { "python3" };
+    let mut child = Command::new(python)
+        .arg("-I")
+        .arg(&tool)
+        .arg(trace_id)
+        .env("STORE_DATA", &folders.data)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .ok()?;
+    let mut stdout_pipe = child.stdout.take();
+    let reader = stdout_pipe.take().map(|mut pipe| {
+        std::thread::spawn(move || {
+            let mut s = String::new();
+            let _ = std::io::Read::read_to_string(&mut pipe, &mut s);
+            s
+        })
+    });
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => {
+                let text = reader.and_then(|h| h.join().ok()).unwrap_or_default();
+                return status.success().then(|| parse_symbolicated_top_frame(&text)).flatten();
+            }
+            Ok(None) if Instant::now() < deadline => {
+                std::thread::sleep(Duration::from_millis(25));
+            }
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return None;
+            }
+        }
+    }
+}
+
+fn format_watch_trace(
+    folders: &Folders,
+    t: &Value,
+    symbolicate_fn: &dyn Fn(&Folders, &str) -> Option<String>,
+) -> Vec<String> {
+    let trace_id = str_of(&t["id"]);
+    let report = t.get("report").filter(|r| r.is_object());
+    let device_col = if report.is_some() { "report" } else { truthy(&t["build"]["installedTo"]).unwrap_or("") };
+    let unsigned = if report.is_some_and(|r| r["signed"] != true) { "unsigned  " } else { "" };
+    let has_crash = has_crash_files(t);
+    let (headline, frame) = if has_crash {
+        let summary = apparition_service::traces::crash_summary(&folders.trace_dir(), t);
+        let headline = summary.as_ref().map(|s| s.headline()).unwrap_or_else(|| "MetricKit report".to_string());
+        let resolved = symbolicate_fn(folders, trace_id).or_else(|| summary.and_then(|s| s.top_frame));
+        (headline, resolved)
+    } else {
+        (truthy(&t["note"]).unwrap_or("trace").to_string(), None)
+    };
+    let frame_part = frame.map(|f| format!("  @ {f}")).unwrap_or_default();
+    let line1 = format!(
+        "[received]  {}  {}  {:<8} {:<16} {:<14} {unsigned}{headline}{frame_part}",
+        head(trace_id),
+        when(number(&t["receivedAt"])),
+        device_col,
+        js_string(&t["app"]["name"], "undefined"),
+        js_string(&t["app"]["build"], "undefined"),
+    );
+    let line2 = format!("  run: apparition crash-reports show {}", head(trace_id));
+    vec![line1, line2]
+}
+
+fn format_watch_incoming(i: &Value) -> String {
+    let state = str_of(&i["state"]);
+    let tag = if state == "failed" { "[failed]   " } else { "[uploading]" };
+    let kinds = i["kinds"].as_array().into_iter().flatten()
+        .filter_map(Value::as_str).collect::<Vec<_>>().join(", ");
+    let kinds_label = if kinds.is_empty() { "diagnostics".to_string() } else { kinds };
+    let attempt = i["attempt"].as_u64().unwrap_or(1);
+    let detail = if state == "failed" {
+        let err = truthy(&i["error"]).unwrap_or("upload failed");
+        format!("{kinds_label} (attempt {attempt}): {err}")
+    } else {
+        format!("{kinds_label} (attempt {attempt})")
+    };
+    format!(
+        "{tag} {}  {}  {:<8} {:<16} {:<14} {detail}",
+        head(str_of(&i["announcementId"])),
+        when(number(&i["updatedAt"])),
+        truthy(&i["build"]["installedTo"]).unwrap_or(""),
+        js_string(&i["app"]["name"], "undefined"),
+        js_string(&i["app"]["build"], "undefined"),
+    )
+}
+
+fn watch_step(
+    folders: &Folders,
+    opts: &WatchOpts,
+    state: &mut WatchState,
+    now: i64,
+    out: &mut dyn Write,
+    symbolicate_fn: &dyn Fn(&Folders, &str) -> Option<String>,
+) -> Result<WatchStepOutcome, String> {
+    let traces: Vec<Value> = folders
+        .traces()
+        .into_iter()
+        .filter(|t| {
+            matches_app_filter(&opts.app, &t["app"]["name"], &t["app"]["bundleId"])
+                && opts.device.as_deref().is_none_or(|d| t["build"]["installedTo"].as_str() == Some(d))
+                && (opts.all_traces || has_crash_files(t))
+        })
+        .collect();
+
+    let incoming: Vec<Value> = apparition_service::traces::list_incoming(&folders.trace_dir(), now.max(0) as u64)
+        .into_iter()
+        .filter(|i| {
+            matches_app_filter(&opts.app, &i["app"]["name"], &i["app"]["bundleId"])
+                && opts.device.as_deref().is_none_or(|d| i["build"]["installedTo"].as_str() == Some(d))
+        })
+        .collect();
+
+    let mut emitted_traces = 0usize;
+    let first_poll = !state.initialized;
+    state.initialized = true;
+
+    // Emit new or changed incoming announcements (oldest updatedAt first).
+    let mut incoming_chrono = incoming;
+    incoming_chrono.reverse();
+    for item in &incoming_chrono {
+        let ann_id = str_of(&item["announcementId"]).to_string();
+        let st = str_of(&item["state"]).to_string();
+        let attempt = item["attempt"].as_u64().unwrap_or(1);
+        let key = (st, attempt);
+        if state.seen_incoming.get(&ann_id) != Some(&key) {
+            state.seen_incoming.insert(ann_id, key);
+            write_line(out, format_watch_incoming(item))?;
+        }
+    }
+
+    if first_poll {
+        let since_cutoff = opts.since_secs.map(|s| now.saturating_sub((s as i64).saturating_mul(1000)));
+        let mut to_emit: Vec<&Value> = Vec::new();
+        for t in traces.iter().rev() {
+            let id = str_of(&t["id"]).to_string();
+            state.seen_traces.insert(id);
+            if let Some(cutoff) = since_cutoff {
+                let received = t["receivedAt"].as_f64().unwrap_or(0.0) as i64;
+                if received >= cutoff {
+                    to_emit.push(t);
+                }
+            }
+        }
+        for t in to_emit {
+            for line in format_watch_trace(folders, t, symbolicate_fn) {
+                write_line(out, line)?;
+            }
+            emitted_traces += 1;
+        }
+    } else {
+        for t in traces.iter().rev() {
+            let id = str_of(&t["id"]).to_string();
+            if state.seen_traces.insert(id) {
+                for line in format_watch_trace(folders, t, symbolicate_fn) {
+                    write_line(out, line)?;
+                }
+                emitted_traces += 1;
+            }
+        }
+    }
+    let _ = out.flush();
+    Ok(WatchStepOutcome { emitted_traces })
+}
+
+async fn watch_run(folders: &Folders, args: &[String]) -> Result<i32, String> {
+    let opts = WatchOpts::parse(args)?;
+    let mut state = WatchState::default();
+    let deadline = opts.timeout_secs.map(|s| tokio::time::Instant::now() + Duration::from_secs(s));
+    let mut stdout = std::io::stdout().lock();
+
+    loop {
+        let outcome = watch_step(folders, &opts, &mut state, now_ms(), &mut stdout, &symbolicated_top_frame)?;
+        if opts.once && outcome.emitted_traces > 0 {
+            return Ok(0);
+        }
+        if let Some(dl) = deadline {
+            if tokio::time::Instant::now() >= dl {
+                write_line(&mut stdout, "timed out waiting for a crash report or trace".into())?;
+                return Ok(1);
+            }
+        }
+        let step_wait = match deadline {
+            Some(dl) => dl.saturating_duration_since(tokio::time::Instant::now()).min(Duration::from_millis(250)),
+            None => Duration::from_millis(250),
+        };
+        tokio::select! {
+            _ = tokio::signal::ctrl_c() => return Ok(0),
+            _ = tokio::time::sleep(step_wait) => {}
+        }
+    }
+}
+
 // MARK: Entry point
 
 pub async fn run(args: &[String]) -> Result<(), Report> {
     let folders = Folders::from_environment();
+    if args.first().map(String::as_str) == Some("watch") {
+        let code = watch_run(&folders, &args[1..]).await.map_err(|message| report!("{message}"))?;
+        if code != 0 {
+            std::process::exit(code);
+        }
+        return Ok(());
+    }
     let mut stdout = std::io::stdout().lock();
     let code = execute(&folders, args, &mut stdout).map_err(|message| report!("{message}"))?;
     let _ = stdout.flush();
@@ -582,19 +950,26 @@ mod tests {
     }
 
     #[test]
-    fn list_shows_the_crash_log_and_the_trace_it_links_to() {
+    fn list_shows_crash_traces_first_then_traces_then_crash_logs() {
         let dir = data();
         let (result, out) = cli(&folders(&dir), &["list"]);
         assert_eq!(result, Ok(0));
         let lines: Vec<&str> = out.lines().collect();
-        assert_eq!(lines[0], "Crash logs from devices (1):");
+        assert_eq!(lines[0], "Crash traces (1):");
+        assert_eq!(lines[1], format!("  bbbb2222  {}  AVP      App              abc            1 MetricKit report(s)", when(1.0)));
+        assert_eq!(lines[2], "Traces (0):");
+        assert_eq!(lines[3], "Crash logs from devices (1):");
         assert_eq!(
-            lines[1],
+            lines[4],
             format!("  aaaa1111  {}  AVP      App              abc            EXC_BREAKPOINT SIGTRAP  trace bbbb2222", when(1_791_532_800_000.0))
         );
-        assert_eq!(lines[2], "Traces (1):");
-        assert_eq!(lines[3], format!("  bbbb2222  {}  AVP      App              abc            1 MetricKit report(s)  ", when(1.0)));
-        assert_eq!(lines.len(), 4);
+        assert_eq!(lines.len(), 5);
+
+        let (result, crashes_out) = cli(&folders(&dir), &["list", "--crashes"]);
+        assert_eq!(result, Ok(0));
+        assert!(crashes_out.contains("Crash traces (1):"));
+        assert!(!crashes_out.contains("\nTraces ("));
+        assert!(crashes_out.contains("Crash logs from devices (1):"));
     }
 
     /// The CryptoKit-sealed report and its throwaway key from the service's fixtures.
@@ -625,11 +1000,11 @@ mod tests {
         assert!(out.starts_with("already have aaaaaaaa  Public App 1.0.0 (298)\n"), "{out}");
 
         let (_, out) = cli(&f, &["list", "--app", "public"]);
-        assert_eq!(out.lines().nth(2).unwrap(), format!(
-            "  aaaaaaaa  {}  report   Public App       298            unsigned  It stopped refreshing after the update.", when(number(&meta["receivedAt"]))));
+        assert!(out.contains(&format!(
+            "  aaaaaaaa  {}  report   Public App       298            unsigned  It stopped refreshing after the update.", when(number(&meta["receivedAt"])))), "{out}");
         // A report was installed nowhere by this Mac, so no device filter finds it.
         let (_, out) = cli(&f, &["list", "--device", "report"]);
-        assert!(out.contains("Traces (0):"), "{out}");
+        assert!(out.contains("Crash traces (0):\nTraces (0):"), "{out}");
     }
 
     #[test]
@@ -652,14 +1027,14 @@ mod tests {
         let dir = data();
         let f = folders(&dir);
         let (_, out) = cli(&f, &["list", "--app", "nothing"]);
-        assert!(out.starts_with("Crash logs from devices (0):\nTraces (0):\n  nothing: no crash has been pulled or uploaded"), "{out}");
+        assert!(out.starts_with("Crash traces (0):\nTraces (0):\nCrash logs from devices (0):\n  nothing: no crash reports or traces yet"), "{out}");
         let (_, out) = cli(&f, &["list", "--app", "EXAMPLE"]);
         assert!(out.contains("Crash logs from devices (1):"), "{out}");
         // The trace has no bundle id, but its name matches.
         let (_, out) = cli(&f, &["list", "--app", "app", "--device", "Phone"]);
-        assert!(out.contains("Crash logs from devices (0):") && out.contains("Traces (0):"), "{out}");
+        assert!(out.contains("Crash traces (0):\nTraces (0):\nCrash logs from devices (0):"), "{out}");
         let (_, out) = cli(&f, &["list", "--device", "AVP"]);
-        assert!(out.contains("Crash logs from devices (1):") && out.contains("Traces (1):"), "{out}");
+        assert!(out.contains("Crash traces (1):") && out.contains("Crash logs from devices (1):"), "{out}");
     }
 
     #[test]
@@ -667,7 +1042,7 @@ mod tests {
         let dir = data();
         std::fs::remove_file(dir.path().join("data/crashlogs/AVP/App-1.ips")).unwrap();
         let (_, out) = cli(&folders(&dir), &["list"]);
-        assert!(out.starts_with("Crash logs from devices (0):"), "{out}");
+        assert!(out.contains("Crash logs from devices (0):"), "{out}");
     }
 
     #[test]
@@ -739,7 +1114,7 @@ mod tests {
         assert_eq!(std::fs::read_to_string(trash.join("App-1.txt")).unwrap(), "symbolicated stack\n");
         assert!(trash.join("bbbb2222-0000/meta.json").exists());
         // The crash log is gone from the list now, and a second `done` finds nothing to do.
-        assert!(cli(&f, &["list"]).1.starts_with("Crash logs from devices (0):"));
+        assert!(cli(&f, &["list"]).1.contains("Crash logs from devices (0):"));
         assert!(cli(&f, &["done", "aaaa"]).0.is_err());
     }
 
@@ -794,7 +1169,7 @@ mod tests {
             &dir.path().join("data/crashlogs/index.json"),
             &json!({ "entries": [{ "id": "cccc", "file": "../../outside.ips", "capturedAt": 1 }] }).to_string(),
         );
-        assert!(cli(&folders(&dir), &["list"]).1.starts_with("Crash logs from devices (0):"));
+        assert!(cli(&folders(&dir), &["list"]).1.contains("Crash logs from devices (0):"));
     }
 
     #[test]
@@ -803,5 +1178,181 @@ mod tests {
         assert_eq!(civil(1_791_532_800_000, 0), (2026, 10, 9, 8, 0, 0));
         assert_eq!(civil(1_791_532_800_000, 2 * 3600 + 1800), (2026, 10, 9, 10, 30, 0));
         assert_eq!(civil(-1000, 0), (1969, 12, 31, 23, 59, 59));
+    }
+
+    #[test]
+    fn list_shows_uploading_now_and_crash_summary_headlines() {
+        let dir = data();
+        let f = folders(&dir);
+        let traces = f.trace_dir();
+        write(&traces.join(".incoming.json"), &json!([{
+            "announcementId": "cccc3333-0000-0000-0000-000000000000",
+            "updatedAt": now_ms(),
+            "state": "uploading",
+            "attempt": 1,
+            "kinds": ["crash"],
+            "app": { "name": "Hypnos", "bundleId": "com.illixion.spatialstash", "build": "89770db" },
+            "build": { "installedTo": "AVP" }
+        }]).to_string());
+        // Add a MetricManager (flat frames) crash JSON to bbbb2222-0000.
+        write(&traces.join("bbbb2222-0000/files/crashes/r.json"), &json!({
+            "id": "deadbeef",
+            "kinds": ["crash"],
+            "report": {
+                "environment": { "applicationBuildVersion": "abc" },
+                "crashDiagnostic": {
+                    "signal": 10,
+                    "terminationCategory": "badAccess",
+                    "callStackTree": {
+                        "binaryInfo": [{ "uuid": "U1", "name": "App" }],
+                        "callStackThreads": [{
+                            "threadAttributed": true,
+                            "frames": [{ "binaryUUID": "U1", "depth": 0, "offsetIntoBinaryTextSegment": 64 }]
+                        }]
+                    }
+                }
+            }
+        }).to_string());
+
+        let (result, out) = cli(&f, &["list", "--crashes"]);
+        assert_eq!(result, Ok(0));
+        assert!(out.contains("Uploading now (1):"), "{out}");
+        assert!(out.contains("uploading...  crash (attempt 1)"), "{out}");
+        assert!(out.contains("SIGBUS (badAccess)  @ App +0x40"), "{out}");
+        assert!(!out.contains("\nTraces ("), "{out}");
+    }
+
+    #[test]
+    fn crash_summary_handles_legacy_nested_and_flat_layouts() {
+        let dir = tempfile::tempdir().unwrap();
+        let trace_dir = dir.path().join("traces");
+        let meta = json!({ "id": "t1", "app": { "name": "Convolution" } });
+        write(&trace_dir.join("t1/files/crashes/legacy.json"), &json!({
+            "kinds": ["crash"],
+            "report": {
+                "crashDiagnostics": [{
+                    "diagnosticMetaData": { "appBuildVersion": "oldbuild", "signal": 6, "terminationReason": "abort" },
+                    "callStackTree": {
+                        "binaryInfo": [{ "uuid": "U2", "name": "Convolution" }],
+                        "callStacks": [{
+                            "threadAttributed": true,
+                            "callStackRootFrames": [{
+                                "binaryUUID": "U2",
+                                "offsetIntoBinaryTextSegment": 128,
+                                "subFrames": [{ "binaryUUID": "U2", "offsetIntoBinaryTextSegment": 256 }]
+                            }]
+                        }]
+                    }
+                }]
+            }
+        }).to_string());
+        let summary = apparition_service::traces::crash_summary(&trace_dir, &meta).unwrap();
+        assert_eq!(summary.signal.as_deref(), Some("SIGABRT"));
+        assert_eq!(summary.crashed_build.as_deref(), Some("oldbuild"));
+        assert_eq!(summary.top_frame.as_deref(), Some("Convolution +0x80"));
+        assert_eq!(summary.headline(), "SIGABRT (abort)");
+    }
+
+    #[test]
+    fn parse_symbolicated_top_frame_skips_unresolved_offsets() {
+        let sample = "\
+== c.json  crash  received 2026-12-01  via MetricManager
+-- crashDiagnostic: crashed build f1ed804f  signal 10
+   thread 0 (blamed)
+     #0  libswiftCore.dylib           libswiftCore.dylib +0x1234
+     #1  RAVEMedia                    closure #2 in RAVEMediaLog.routing (in Hypnos) (RAVEMediaLog.swift:122)
+";
+        assert_eq!(
+            parse_symbolicated_top_frame(sample).as_deref(),
+            Some("closure #2 in RAVEMediaLog.routing (in Hypnos) (RAVEMediaLog.swift:122)")
+        );
+    }
+
+    #[test]
+    fn watch_step_tracks_incoming_state_changes_filters_and_new_traces() {
+        let dir = data();
+        let f = folders(&dir);
+        let traces = f.trace_dir();
+        // Mark bbbb2222-0000 with an older timestamp and add a crash JSON.
+        write(&traces.join("bbbb2222-0000/files/crashes/r.json"), &json!({
+            "kinds": ["crash"],
+            "report": { "crashDiagnostic": { "signal": 11 } }
+        }).to_string());
+        write(&traces.join(".incoming.json"), &json!([{
+            "announcementId": "eeee5555-0000-0000-0000-000000000000",
+            "updatedAt": 100_000,
+            "state": "uploading",
+            "attempt": 1,
+            "kinds": ["crash"],
+            "app": { "name": "App", "bundleId": "com.example.app", "build": "abc" },
+            "build": { "installedTo": "AVP" }
+        }]).to_string());
+
+        let mut state = WatchState::default();
+        let opts = WatchOpts { app: "app".into(), device: Some("AVP".into()), once: true, timeout_secs: None, since_secs: None, all_traces: false };
+        let no_sym = |_: &Folders, _: &str| None;
+
+        // First poll without --since emits active uploading, ignores pre-existing bbbb2222.
+        let mut out = Vec::new();
+        let res = watch_step(&f, &opts, &mut state, 102_000, &mut out, &no_sym).unwrap();
+        assert_eq!(res.emitted_traces, 0);
+        let text = String::from_utf8(out).unwrap();
+        assert!(text.contains("[uploading] eeee5555"), "{text}");
+        assert!(!text.contains("bbbb2222"), "{text}");
+
+        // Second poll with same incoming emits nothing.
+        let mut out = Vec::new();
+        let res = watch_step(&f, &opts, &mut state, 102_500, &mut out, &no_sym).unwrap();
+        assert_eq!(res.emitted_traces, 0);
+        assert!(out.is_empty());
+
+        // Transition incoming to failed attempt 1 -> emitted once.
+        write(&traces.join(".incoming.json"), &json!([{
+            "announcementId": "eeee5555-0000-0000-0000-000000000000",
+            "updatedAt": 103_000,
+            "state": "failed",
+            "attempt": 1,
+            "error": "timed out",
+            "kinds": ["crash"],
+            "app": { "name": "App", "bundleId": "com.example.app", "build": "abc" },
+            "build": { "installedTo": "AVP" }
+        }]).to_string());
+        let mut out = Vec::new();
+        watch_step(&f, &opts, &mut state, 103_100, &mut out, &no_sym).unwrap();
+        let text = String::from_utf8(out).unwrap();
+        assert!(text.contains("[failed]    eeee5555") && text.contains("timed out"), "{text}");
+
+        // A non-crash trace for App is ignored unless --all-traces; a crash trace for App emits [received].
+        write(&traces.join("dddd4444-0000/meta.json"), &json!({
+            "id": "dddd4444-0000", "receivedAt": 104_000, "app": { "name": "App", "build": "xyz" },
+            "files": [{ "path": "logs.txt" }], "build": { "installedTo": "AVP" }
+        }).to_string());
+        let mut out = Vec::new();
+        let res = watch_step(&f, &opts, &mut state, 104_100, &mut out, &no_sym).unwrap();
+        assert_eq!(res.emitted_traces, 0);
+
+        write(&traces.join("cccc6666-0000/meta.json"), &json!({
+            "id": "cccc6666-0000", "receivedAt": 105_000, "app": { "name": "App", "build": "xyz" },
+            "files": [{ "path": "crashes/c.json" }], "build": { "installedTo": "AVP" }
+        }).to_string());
+        write(&traces.join("cccc6666-0000/files/crashes/c.json"), &json!({
+            "kinds": ["crash"], "report": { "crashDiagnostic": { "signal": 11 } }
+        }).to_string());
+        let mut out = Vec::new();
+        let sym = |_: &Folders, _: &str| Some("Hypnos.crashHere (App.swift:42)".to_string());
+        let res = watch_step(&f, &opts, &mut state, 105_100, &mut out, &sym).unwrap();
+        assert_eq!(res.emitted_traces, 1);
+        let text = String::from_utf8(out).unwrap();
+        assert!(text.contains("[received]  cccc6666") && text.contains("SIGSEGV") && text.contains("App.swift:42"), "{text}");
+        assert!(text.contains("run: apparition crash-reports show cccc6666"), "{text}");
+
+        // --since picks up existing recent matching traces on first poll while skipping old bbbb2222 (receivedAt: 1).
+        let mut since_state = WatchState::default();
+        let since_opts = WatchOpts { app: "".into(), device: None, once: true, timeout_secs: None, since_secs: Some(60), all_traces: true };
+        let mut out = Vec::new();
+        let res = watch_step(&f, &since_opts, &mut since_state, 120_000, &mut out, &no_sym).unwrap();
+        assert_eq!(res.emitted_traces, 2);
+        let text = String::from_utf8(out).unwrap();
+        assert!(text.contains("dddd4444") && text.contains("cccc6666") && !text.contains("bbbb2222"), "{text}");
     }
 }
