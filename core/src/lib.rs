@@ -605,32 +605,44 @@ fn is_transient_srp_503(error: &Report) -> bool {
     srp_request && service_unavailable
 }
 
+/// Waits before each retry of a request GrandSlam answered 503, and so how many retries there are. Apple's 503s
+/// come in bursts that last a minute or more (a sample of 30 requests on 2026-12-03 got 25 of them, from two
+/// networks alike), so one retry after 10 s mostly failed too (#22); Xcode signs in through the same bursts.
+const GRANDSLAM_503_RETRY_DELAYS: [std::time::Duration; 4] = [
+    std::time::Duration::from_secs(5),
+    std::time::Duration::from_secs(10),
+    std::time::Duration::from_secs(20),
+    std::time::Duration::from_secs(30),
+];
+
+/// Whether `error` is an HTTP 503 from `request` (the message of the context that names the failed request).
+fn is_503_of(error: &Report, request: &str) -> bool {
+    error.iter_reports().any(|cause| cause.format_current_context().to_string() == request)
+        && error.iter_reports().any(|cause| {
+            if let Some(error) = cause.downcast_current_context::<reqwest::Error>() {
+                return error.status() == Some(reqwest::StatusCode::SERVICE_UNAVAILABLE);
+            }
+            if let Some(reqwest_middleware::Error::Reqwest(error)) = cause.downcast_current_context::<reqwest_middleware::Error>() {
+                return error.status() == Some(reqwest::StatusCode::SERVICE_UNAVAILABLE);
+            }
+            false
+        })
+}
+
 /// The Xcode app-token request is read-only and can be repeated when GrandSlam returns 503.
 async fn developer_session_with_retry(account: &mut AppleAccount) -> Result<DeveloperSession, Report> {
-    match DeveloperSession::from_account(account).await {
-        Ok(session) => Ok(session),
-        Err(error)
-            if error.iter_reports().any(|cause| {
-                cause.format_current_context().to_string() == "Failed to send app token request"
-            })
-                && error.iter_reports().any(|cause| {
-                    if let Some(error) = cause.downcast_current_context::<reqwest::Error>() {
-                        return error.status() == Some(reqwest::StatusCode::SERVICE_UNAVAILABLE);
-                    }
-                    if let Some(reqwest_middleware::Error::Reqwest(error)) =
-                        cause.downcast_current_context::<reqwest_middleware::Error>()
-                    {
-                        return error.status() == Some(reqwest::StatusCode::SERVICE_UNAVAILABLE);
-                    }
-                    false
-                }) =>
-        {
-            tracing::warn!("GrandSlam returned HTTP 503 during Xcode token request; retrying once after 10 seconds");
-            tokio::time::sleep(std::time::Duration::from_secs(10)).await;
-            DeveloperSession::from_account(account).await
+    let mut result = DeveloperSession::from_account(account).await;
+    for delay in GRANDSLAM_503_RETRY_DELAYS {
+        match &result {
+            Err(error) if is_503_of(error, "Failed to send app token request") => {
+                tracing::warn!("GrandSlam returned HTTP 503 during Xcode token request; retrying after {} seconds", delay.as_secs());
+                tokio::time::sleep(delay).await;
+                result = DeveloperSession::from_account(account).await;
+            }
+            _ => break,
         }
-        Err(error) => Err(error),
     }
+    result
 }
 
 /// Signs in with an Apple ID (anisette from the v3 server at `anisette_url`, or the built-in
@@ -693,14 +705,18 @@ async fn sign_in_with_proxy(
         }
     };
     let mut account = AppleAccount::builder(email).anisette_provider(anisette).proxy_url(apple_proxy).build().await.map_err(refused)?;
-    if let Err(error) = account.login(&password, callback).await {
-        if !is_transient_srp_503(&error) {
-            return Err(refused(error));
+    let mut login = account.login(&password, callback).await;
+    for delay in GRANDSLAM_503_RETRY_DELAYS {
+        match &login {
+            Err(error) if is_transient_srp_503(error) => {
+                tracing::warn!("GrandSlam returned HTTP 503 during SRP; retrying after {} seconds", delay.as_secs());
+                tokio::time::sleep(delay).await;
+                login = account.login(&password, callback).await;
+            }
+            _ => break,
         }
-        tracing::warn!("GrandSlam returned HTTP 503 during SRP; retrying once after 10 seconds");
-        tokio::time::sleep(std::time::Duration::from_secs(10)).await;
-        account.login(&password, callback).await.map_err(refused)?;
     }
+    login.map_err(refused)?;
 
     // The Xcode token, and the developer requests made with it, may need another claim than the
     // sign-in (claimed_platform, `after_sign_in`).
