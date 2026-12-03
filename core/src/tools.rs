@@ -927,7 +927,7 @@ pub fn service_readiness(handshake: &RsdHandshake) -> Value {
             json!({
                 "name": name,
                 "port": service.port,
-                "remoteXPC": service.uses_remote_xpc,
+                "remoteXpc": service.uses_remote_xpc,
             })
         })
         .collect::<Vec<_>>();
