@@ -305,6 +305,44 @@ fn live_client_info(model: &str, version: &str, build: &str, cfnetwork: &str, da
     )
 }
 
+/// This Mac's `IOPlatformUUID`, the hardware identifier Apple's own clients send as `X-Mme-Device-Id`.
+/// Apple refuses a native Mac sign-in whose device id isn't this one (`-22410` at GrandSlam's init, seen
+/// on macOS 13.7.8 and 15.8.3 in December 2026, #22), though it once accepted a random one.
+pub fn platform_uuid() -> Option<String> {
+    #[link(name = "IOKit", kind = "framework")]
+    unsafe extern "C" {
+        fn IOServiceMatching(name: *const c_char) -> *mut c_void;
+        fn IOServiceGetMatchingService(main_port: u32, matching: *mut c_void) -> u32;
+        fn IORegistryEntryCreateCFProperty(entry: u32, key: *const c_void, allocator: *const c_void, options: u32) -> *const c_void;
+        fn IOObjectRelease(object: u32) -> i32;
+    }
+    #[link(name = "CoreFoundation", kind = "framework")]
+    unsafe extern "C" {
+        fn CFStringCreateWithCString(allocator: *const c_void, text: *const c_char, encoding: u32) -> *const c_void;
+        fn CFStringGetCString(string: *const c_void, buffer: *mut c_char, size: isize, encoding: u32) -> u8;
+        fn CFRelease(object: *const c_void);
+    }
+    const UTF8: u32 = 0x0800_0100;
+    unsafe {
+        let service = IOServiceGetMatchingService(0, IOServiceMatching(c"IOPlatformExpertDevice".as_ptr()));
+        if service == 0 {
+            return None;
+        }
+        let key = CFStringCreateWithCString(std::ptr::null(), c"IOPlatformUUID".as_ptr(), UTF8);
+        let value = IORegistryEntryCreateCFProperty(service, key, std::ptr::null(), 0);
+        CFRelease(key);
+        IOObjectRelease(service);
+        if value.is_null() {
+            return None;
+        }
+        let mut buffer = [0 as c_char; 128];
+        let ok = CFStringGetCString(value, buffer.as_mut_ptr(), buffer.len() as isize, UTF8) != 0;
+        CFRelease(value);
+        let text = ok.then(|| CStr::from_ptr(buffer.as_ptr()).to_string_lossy().into_owned())?;
+        (text.len() == 36 && text.chars().all(|c| c.is_ascii_hexdigit() || c == '-')).then_some(text)
+    }
+}
+
 fn sysctl_string(name: &str) -> Option<String> {
     let name = CString::new(name).ok()?;
     let mut buffer = [0u8; 256];
@@ -345,6 +383,13 @@ pub fn helper_main() -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_platform_uuid_is_this_macs_hardware_uuid() {
+        let uuid = platform_uuid().expect("IOPlatformUUID");
+        assert_eq!(uuid.len(), 36);
+        assert_eq!(uuid, uuid.to_uppercase());
+    }
 
     #[test]
     fn live_client_info_uses_the_supplied_system_metadata() {

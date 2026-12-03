@@ -87,6 +87,18 @@ async fn headers_for(request: HeadersRequest) -> Result<Value, Report> {
     for (key, value) in headers.extra {
         reply[key] = Value::String(value);
     }
+    // AOSKit gives only the two anisette values, so this Mac's own device id is added: Apple refuses a
+    // sign-in with this Mac's anisette and a made-up device id (-22410, #22). The helper's headers carry
+    // what AuthKit sends and keep the client's, as before.
+    if super::native::source() == Some(super::native::Source::AOSKit) {
+        if let Some(uuid) = super::native::platform_uuid() {
+            reply["X-Mme-Device-Id"] = Value::String(uuid);
+        }
+    } else if let Some(object) = reply.as_object_mut() {
+        // Whatever else AuthKit lists, the device id stays the client's own, as it was before the client
+        // began to prefer a provider's.
+        object.remove("X-Mme-Device-Id");
+    }
     Ok(reply)
 }
 

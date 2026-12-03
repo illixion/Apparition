@@ -51,10 +51,6 @@ impl AnisetteData {
             // ("X-Apple-I-TimeZone".to_string(), "UTC".to_string()),
             // ("X-Apple-Locale".to_string(), "en_US".to_string()),
             // ("X-Apple-I-MD-LU".to_string(), self.local_user_id.clone()),
-            (
-                "X-Mme-Device-Id".to_string(),
-                self.device_unique_identifier.clone(),
-            ),
             ("X-Apple-I-MD".to_string(), self.one_time_password.clone()),
             ("X-Apple-I-MD-M".to_string(), self.machine_id.clone()),
             // (
@@ -62,6 +58,11 @@ impl AnisetteData {
             //     self.device_description.clone(),
             // ),
         ]);
+        // The device id is the provider's when it gives one (a native Mac's hardware UUID, which Apple wants),
+        // else this install's own.
+        headers
+            .entry("X-Mme-Device-Id".to_string())
+            .or_insert_with(|| self.device_unique_identifier.clone());
         // Identity fields Apple's own Windows client (AuthKitWin) always sends but Apparition
         // historically omitted: the local-user hash and the local-derived hardware anchor. Apple
         // appears to have begun requiring a hardware identity (Oct 2026). Fill only if the provider
@@ -281,6 +282,12 @@ mod tests {
         assert!(cpd.get("X-Apple-I-SRL-NO").is_none());
         assert!(cpd.get("X-Apple-I-MLB").is_none());
         assert!(cpd.get("X-Apple-I-ROM").is_none());
+    }
+
+    #[test]
+    fn a_providers_device_id_beats_the_installs_own() {
+        let cpd = sample(&[("X-Mme-Device-Id", "HARDWARE-UUID")]).get_client_provided_data();
+        assert_eq!(get(&cpd, "X-Mme-Device-Id"), Some("HARDWARE-UUID"));
     }
 
     #[test]
