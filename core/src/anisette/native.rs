@@ -18,7 +18,7 @@
 //!
 //! A sign-in with the helper's headers claims this Mac as it is ([`client_info`]): its model, macOS
 //! version and build, and CFNetwork's and Darwin's in the User-Agent, as AuthKit's own requests do.
-//! AOSKit's keep claiming `Mac15,7` (claimed_platform::MAC_CLIENT_INFO).
+//! AOSKit supplies only the two anisette values; `client_info` reports this Mac's live system metadata.
 //!
 //! A Mac is provisioned by macOS, so nothing else is: the server hands a client a placeholder `adi.pb`
 //! and serves this Mac's headers whatever the client stored (see `server`).
@@ -293,12 +293,16 @@ pub fn client_info() -> (String, String) {
             .unwrap_or_else(|| "3896.100.1.1.1".into());
         let model = sysctl_string("hw.model").unwrap_or_else(|| "Mac15,7".into());
         let darwin = sysctl_string("kern.osrelease").unwrap_or_else(|| "27.0.0".into());
-        (
-            format!("<{model}> <macOS;{version};{build}> <com.apple.AuthKit/1 (com.apple.akd/1.0)>"),
-            format!("akd/1.0 CFNetwork/{cfnetwork} Darwin/{darwin}"),
-        )
+        live_client_info(&model, &version, &build, &cfnetwork, &darwin)
     })
     .clone()
+}
+
+fn live_client_info(model: &str, version: &str, build: &str, cfnetwork: &str, darwin: &str) -> (String, String) {
+    (
+        format!("<{model}> <macOS;{version};{build}> <com.apple.AuthKit/1 (com.apple.akd/1.0)>"),
+        format!("akd/1.0 CFNetwork/{cfnetwork} Darwin/{darwin}"),
+    )
 }
 
 fn sysctl_string(name: &str) -> Option<String> {
@@ -341,6 +345,19 @@ pub fn helper_main() -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn live_client_info_uses_the_supplied_system_metadata() {
+        let (client_info, user_agent) = live_client_info(
+            "MacBookPro14,3",
+            "13.7.8",
+            "22H730",
+            "808.1.4",
+            "22.6.0",
+        );
+        assert_eq!(client_info, "<MacBookPro14,3> <macOS;13.7.8;22H730> <com.apple.AuthKit/1 (com.apple.akd/1.0)>");
+        assert_eq!(user_agent, "akd/1.0 CFNetwork/808.1.4 Darwin/22.6.0");
+    }
 
     #[test]
     fn helper_json_round_trips() {
