@@ -1492,6 +1492,29 @@
         }
       }
     },
+    "%@. JIT needs Apple's Developer Disk Image, which comes from Xcode on your Mac: reinstall Apparition from a Mac that has Xcode (open Xcode once first), or connect this Vision Pro to Xcode once." : {
+      "comment" : "JIT failure on visionOS. %1$@ is \"Developer Disk Image needed\" (keep it first)",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@. JIT benötigt das Developer Disk Image von Apple, das von Xcode auf Ihrem Mac stammt: Installieren Sie Apparition erneut von einem Mac mit Xcode (öffnen Sie Xcode vorher einmal) oder verbinden Sie dieses Vision Pro einmal mit Xcode."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@。JITにはAppleのデベロッパディスクイメージが必要です。MacのXcodeから提供されます：XcodeがインストールされたMacからApparitionを再インストールしてください（先にXcodeを一度開いてください）。または、このVision Proを一度Xcodeに接続してください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@. Для JIT нужен образ диска разработчика Apple из Xcode на вашем Mac: переустановите Apparition с Mac, на котором есть Xcode (сначала один раз откройте Xcode), либо один раз подключите этот Vision Pro к Xcode."
+          }
+        }
+      }
+    },
     "%@. JIT needs Apple's Developer Disk Image, which normally comes from Xcode on your Mac: reinstall Apparition from a Mac that has Xcode (open Xcode once first). Without Xcode, Apparition can download the same image (%@) from %@ if you allow it, in Settings › Developer Disk Image. Apple's servers still personalize it for this device." : {
       "comment" : "JIT failure. %1$@ is \"Developer Disk Image needed\" (keep it first), %2$@ the download size (\"about 18 MB\"), %3$@ the download's host, GitHub (raw.githubusercontent.com)",
       "localizations" : {
@@ -14246,6 +14269,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не удалось запустить с JIT: %@"
+          }
+        }
+      }
+    },
+    "JIT needs Apple's Developer Disk Image mounted, and a restart unmounts it. Installing Apparition from a Mac with Xcode hands this device Xcode's copy, so Apparition can mount it with no computer around." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JIT benötigt das eingebundene Developer Disk Image von Apple, und ein Neustart hebt die Einbindung auf. Wird Apparition von einem Mac mit Xcode installiert, erhält dieses Gerät die Kopie von Xcode, sodass Apparition sie ohne einen Computer einbinden kann."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JITにはAppleのデベロッパディスクイメージのマウントが必要で、再起動するとマウントが解除されます。XcodeがインストールされたMacからApparitionをインストールすると、Xcodeのコピーがこのデバイスに渡されるため、コンピュータがなくてもApparitionでマウントできます。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для JIT нужен подключенный образ диска разработчика Apple, а перезагрузка отключает его. При установке Apparition с Mac, на котором есть Xcode, устройство получает копию образа из Xcode, поэтому Apparition может подключить его без компьютера."
           }
         }
       }
