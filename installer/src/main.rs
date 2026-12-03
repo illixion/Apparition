@@ -1197,10 +1197,11 @@ async fn pairing(args: &[String]) -> Result<(), Error> {
     };
     store().hand_over_pairing(&mut tunnel, &bundle_id, &device.udid).await?;
     println!("Gave {bundle_id} on {} its pairing. Open Apparition there (close it first if it's open) and it can reach the device again.", device.name);
-    if device.platform() == api::Platform::IOS {
-        store().hand_over_ddi(&mut tunnel, &bundle_id, &ddi_consent).await
-            .context("Pairing sent, but the iOS Developer Disk Image wasn't sent")?;
-        println!("Gave {bundle_id} the iOS Developer Disk Image.");
+    let platform = device.platform();
+    if matches!(platform, api::Platform::IOS | api::Platform::VisionOS) {
+        store().hand_over_ddi_for(&mut tunnel, &bundle_id, platform, &ddi_consent).await
+            .context("Pairing sent, but the Developer Disk Image wasn't sent")?;
+        println!("Gave {bundle_id} the Developer Disk Image.");
     }
     Ok(())
 }
@@ -1699,10 +1700,11 @@ async fn sign_and_install(
             println!("Gave Apparition its pairing with this device.");
         }
         handoff(options, tunnel, &installed_id, apple_id.as_ref()).await?;
-        if api::Platform::of_product(&info.product_type) == api::Platform::IOS {
-            match store().hand_over_ddi(tunnel, &installed_id, &ddi_consent).await {
-                Ok(()) => println!("Gave Apparition the iOS Developer Disk Image."),
-                Err(error) => eprintln!("App installed, but the iOS Developer Disk Image wasn't sent: {error}"),
+        let platform = api::Platform::of_product(&info.product_type);
+        if matches!(platform, api::Platform::IOS | api::Platform::VisionOS) {
+            match store().hand_over_ddi_for(tunnel, &installed_id, platform, &ddi_consent).await {
+                Ok(()) => println!("Gave Apparition the Developer Disk Image."),
+                Err(error) => eprintln!("App installed, but the Developer Disk Image wasn't sent: {error}"),
             }
         }
     }

@@ -12,7 +12,11 @@ private let log = DebugLogger(subsystem: Bundle.main.bundleIdentifier ?? "Appari
 enum DeveloperDiskImage {
     /// Handed over by the Mac or its paired computer, from Xcode's own copy.
     static var bundle: URL {
+        #if os(visionOS)
+        AppFolders.documents.appendingPathComponent("Apparition-xrOS-DDI-v1.apddi")
+        #else
         AppFolders.documents.appendingPathComponent("Apparition-iOS-DDI-v1.apddi")
+        #endif
     }
 
     /// Where the download the person allowed is kept: Xcode's three files, as a public mirror serves them.
@@ -30,7 +34,9 @@ enum DeveloperDiskImage {
     static var availability: Availability {
         let fm = FileManager.default
         if fm.fileExists(atPath: bundle.path) { return .handedOver }
+        #if os(iOS)
         if files.allSatisfy({ fm.fileExists(atPath: downloadDirectory.appendingPathComponent($0).path) }) { return .downloaded }
+        #endif
         return .none
     }
 
@@ -53,8 +59,13 @@ enum DeveloperDiskImage {
     /// language, and carries it as an argument, so `contains(marker)` holds in every language.
     static let marker = String(localized: "Developer Disk Image needed", comment: "Start of the JIT failure that offers to download the Developer Disk Image; also the first argument of the message that follows it")
 
+    #if os(visionOS)
+    static let needsImage = String(localized: "\(marker). JIT needs Apple's Developer Disk Image, which comes from Xcode on your Mac: reinstall Apparition from a Mac that has Xcode (open Xcode once first), or connect this Vision Pro to Xcode once.",
+                                   comment: "JIT failure on visionOS. %1$@ is \"Developer Disk Image needed\" (keep it first)")
+    #else
     static let needsImage = String(localized: "\(marker). JIT needs Apple's Developer Disk Image, which normally comes from Xcode on your Mac: reinstall Apparition from a Mac that has Xcode (open Xcode once first). Without Xcode, Apparition can download the same image (\(downloadSize)) from \(sourceHost) if you allow it, in Settings › Developer Disk Image. Apple's servers still personalize it for this device.",
                                    comment: "JIT failure. %1$@ is \"Developer Disk Image needed\" (keep it first), %2$@ the download size (\"about 18 MB\"), %3$@ the download's host, GitHub (raw.githubusercontent.com)")
+    #endif
 
     /// Downloads Xcode's image from the public mirror into `downloadDirectory`, replacing any earlier
     /// copy. Only ever started by the person asking for it. Files go in a scratch folder first, so a
@@ -119,9 +130,9 @@ enum DeveloperDiskImage {
         var needsFiles = false
     }
 
-    /// Mounts the image (handed over, or downloaded with permission) if nothing is mounted. Other platforms use their own developer image.
+    /// Mounts the image (handed over, or on iOS downloaded with permission) if nothing is mounted. Other platforms use their own developer image.
     static func ensure(adapter: OpaquePointer?, handshake: OpaquePointer?) -> Outcome? {
-        #if os(iOS)
+        #if os(iOS) || os(visionOS)
         let reply = AccountModel.call(apparition_ensure_ddi(adapter, handshake, path))
         if reply["needsFiles"] as? Bool == true {
             // An event line (diagnostics), kept English; the person sees `needsImage`, thrown by the caller.

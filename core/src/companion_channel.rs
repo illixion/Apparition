@@ -215,9 +215,10 @@ async fn handle(
         }
         // A fixed Apple asset, not a file service. The developer grant covers the request
         // and the same channel can serve it without the Store being available.
-        if rest == "/ios-ddi" && header.starts_with(b"GET ") {
+        if (rest == "/ios-ddi" || rest == "/xros-ddi") && header.starts_with(b"GET ") {
+            let platform = if rest == "/xros-ddi" { crate::api::Platform::VisionOS } else { crate::api::Platform::IOS };
             #[cfg(target_os = "macos")]
-            match tokio::task::spawn_blocking(crate::ddi::local).await? {
+            match tokio::task::spawn_blocking(move || crate::ddi::local_for(platform)).await? {
                 Ok(bundle) => {
                     tls.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", bundle.len()).as_bytes()).await?;
                     tokio::time::timeout(Duration::from_secs(90), tls.write_all(&bundle)).await??;

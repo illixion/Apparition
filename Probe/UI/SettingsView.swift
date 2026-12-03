@@ -38,7 +38,7 @@ struct SettingsView: View {
                 #if !os(tvOS)
                 notificationsSection
                 #endif
-                #if os(iOS)
+                #if os(iOS) || os(visionOS)
                 diskImageSection
                 #endif
                 advancedSection
@@ -109,38 +109,40 @@ struct SettingsView: View {
         }
     }
 
-    #if os(iOS)
+    #if os(iOS) || os(visionOS)
     /// The Developer Disk Image JIT needs after a restart: where this device's copy came from, and
-    /// the one control that downloads it, behind a question, for a Mac with no Xcode to hand it over.
+    /// on iOS the control that downloads it, behind a question, for a Mac with no Xcode to hand it over.
     private var diskImageSection: some View {
         let _ = model.diskImageRevision
-        return Section {
-            LabeledContent("Developer Disk Image") {
-                switch DeveloperDiskImage.availability {
-                case .handedOver: Text("From Xcode on your Mac", comment: "Developer Disk Image: where this device's copy came from")
-                case .downloaded: Text("Downloaded", comment: "Developer Disk Image: a copy was downloaded")
-                case .none: Text("Not available", comment: "Developer Disk Image: this device has no copy")
-                }
+        let row = LabeledContent("Developer Disk Image") {
+            switch DeveloperDiskImage.availability {
+            case .handedOver: Text("From Xcode on your Mac", comment: "Developer Disk Image: where this device's copy came from")
+            case .downloaded: Text("Downloaded", comment: "Developer Disk Image: a copy was downloaded")
+            case .none: Text("Not available", comment: "Developer Disk Image: this device has no copy")
             }
+        }
+        let section = Section {
+            #if os(iOS)
             // Like Mail's flag: the row stays and only its state changes, so these are plain colored
             // actions, not destructive ones (those slide the row away, and this row is always there).
-            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                if DeveloperDiskImage.availability == .downloaded {
-                    Button { model.removeDownloadedDiskImage() } label: {
-                        Label { Text("Delete", comment: "Swipe action: delete the downloaded Developer Disk Image") } icon: { Image(systemName: "trash") }
+            row
+                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                    if DeveloperDiskImage.availability == .downloaded {
+                        Button { model.removeDownloadedDiskImage() } label: {
+                            Label { Text("Delete", comment: "Swipe action: delete the downloaded Developer Disk Image") } icon: { Image(systemName: "trash") }
+                        }
+                        .tint(.red)
                     }
-                    .tint(.red)
                 }
-            }
-            .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                // Asks first, like the button below: a swipe is not the consent.
-                if DeveloperDiskImage.availability != .handedOver, model.diskImageDownload != .downloading {
-                    Button { confirmDiskImageDownload = true } label: {
-                        Label { Text("Download", comment: "Swipe action: download the Developer Disk Image") } icon: { Image(systemName: "arrow.down.circle") }
+                .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                    // Asks first, like the button below: a swipe is not the consent.
+                    if DeveloperDiskImage.availability != .handedOver, model.diskImageDownload != .downloading {
+                        Button { confirmDiskImageDownload = true } label: {
+                            Label { Text("Download", comment: "Swipe action: download the Developer Disk Image") } icon: { Image(systemName: "arrow.down.circle") }
+                        }
+                        .tint(.blue)
                     }
-                    .tint(.blue)
                 }
-            }
             if DeveloperDiskImage.availability != .handedOver {
                 Button {
                     confirmDiskImageDownload = true
@@ -156,16 +158,30 @@ struct SettingsView: View {
             if case .failed(let message) = model.diskImageDownload {
                 Text(message).font(.footnote).foregroundStyle(.red)
             }
+            #else
+            row
+            #endif
         } header: {
             Text("Developer Disk Image")
         } footer: {
+            #if os(iOS)
             Text("JIT needs Apple's Developer Disk Image mounted, and a restart unmounts it. Installing Apparition from a Mac with Xcode hands this device Xcode's copy, so Apparition can mount it with no computer around. Without Xcode you can download the same image instead. Swipe the row right to download, or left to delete a downloaded copy.")
+            #else
+            Text("JIT needs Apple's Developer Disk Image mounted, and a restart unmounts it. Installing Apparition from a Mac with Xcode hands this device Xcode's copy, so Apparition can mount it with no computer around.")
+            #endif
         }
-        .confirmationDialog("Download from GitHub?", isPresented: $confirmDiskImageDownload, titleVisibility: .visible) {
-            Button("Download (\(DeveloperDiskImage.downloadSize))") { Task { await model.downloadDiskImage() } }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("This fetches Xcode's disk image from a public GitHub mirror (doronz88/DeveloperDiskImage). Apple's servers still personalize it for this device before it mounts, so a changed file is refused. Nothing else is sent.")
+        return Group {
+            #if os(iOS)
+            section
+                .confirmationDialog("Download from GitHub?", isPresented: $confirmDiskImageDownload, titleVisibility: .visible) {
+                    Button("Download (\(DeveloperDiskImage.downloadSize))") { Task { await model.downloadDiskImage() } }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("This fetches Xcode's disk image from a public GitHub mirror (doronz88/DeveloperDiskImage). Apple's servers still personalize it for this device before it mounts, so a changed file is refused. Nothing else is sent.")
+                }
+            #else
+            section
+            #endif
         }
     }
     #endif

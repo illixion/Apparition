@@ -531,7 +531,7 @@ pub async fn developer(dir: &Path, method: &str, path: &str, content_type: Optio
         Refusal::Unreachable(why) => report!("Can't reach {} ({why}). Check that it's on, awake and running Apparition, on this network or your tailnet.", paired.mac_name),
         Refusal::NotPaired => report!("{} no longer accepts this computer. Pair with it again.", paired.mac_name),
     }).map_err(|e| e.context(NoDeveloperAccess).into_dynamic())?;
-    if method == "GET" && path == "/ios-ddi" {
+    if method == "GET" && (path == "/ios-ddi" || path == "/xros-ddi") {
         let path = format!("{}{path}", crate::companion_channel::DEVELOPER_PREFIX);
         return tokio::time::timeout(Duration::from_secs(90), exchange(&mut tls, method, &path,
             "apparition-companion", None, content_type, body, Some(crate::ddi::MAX_BUNDLE + 8192))).await?

@@ -1057,7 +1057,7 @@ pub async fn send_developer_image(app: AppHandle, state: Shared<'_>, udid: Strin
                 [] => return Err(rootcause::report!("Apparition isn't installed on {}", device.name)),
                 several => return Err(rootcause::report!("Several Apparitions are installed on {}: {}", device.name, several.join(", "))),
             };
-            state.store.hand_over_ddi(&mut tunnel, &bundle_id, &|_| allow_download).await?;
+            state.store.hand_over_ddi_for(&mut tunnel, &bundle_id, device.platform(), &|_| allow_download).await?;
             Ok::<_, Report>(bundle_id)
         })?;
         Ok(json!({ "device": device.name, "bundleId": bundle_id }))
@@ -1313,9 +1313,10 @@ pub async fn install(app: AppHandle, state: Shared<'_>, options: InstallOptions)
                     Ok(handed) => pairing_handed_over = handed,
                     Err(error) => handoff_error = json!(error.to_string()),
                 }
-                if api::Platform::of_product(&info.product_type) == api::Platform::IOS {
+                let platform = api::Platform::of_product(&info.product_type);
+                if matches!(platform, api::Platform::IOS | api::Platform::VisionOS) {
                     // Nothing is downloaded here: with no Xcode image the page asks first (send_developer_image).
-                    if let Err(error) = state.store.hand_over_ddi(tunnel, &bundle_id, &|_| false).await {
+                    if let Err(error) = state.store.hand_over_ddi_for(tunnel, &bundle_id, platform, &|_| false).await {
                         ddi_needs_download = apparition_core::ddi::needs_download(&error).is_some();
                         ddi_handoff_error = json!(error.to_string());
                     }

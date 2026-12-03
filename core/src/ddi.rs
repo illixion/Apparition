@@ -4,7 +4,9 @@
 //! which only happens when the caller's `consent` says yes: the person is asked, since nothing
 //! else here reaches that server.
 
-use std::{io::Read, path::{Path, PathBuf}};
+use std::{io::Read, path::Path};
+#[cfg(feature = "desktop")]
+use std::path::PathBuf;
 use sha2::{Digest, Sha384};
 
 use idevice::{RsdService, lockdown::LockdownClient, mobile_image_mounter::ImageMounter, rsd::RsdHandshake, tcp::handle::AdapterHandle};
@@ -12,7 +14,12 @@ use rootcause::prelude::*;
 use serde_json::{Value, json};
 
 #[cfg(feature = "desktop")]
-pub(crate) const BUNDLE_NAME: &str = "Apparition-iOS-DDI-v1.apddi";
+pub(crate) fn bundle_name(platform: super::api::Platform) -> &'static str {
+    match platform {
+        super::api::Platform::VisionOS => "Apparition-xrOS-DDI-v1.apddi",
+        _ => "Apparition-iOS-DDI-v1.apddi",
+    }
+}
 pub(crate) const MAX_BUNDLE: usize = 64 * 1024 * 1024;
 const MAGIC: &[u8] = b"APDDI1\0";
 const LIMITS: [usize; 3] = [60 * 1024 * 1024, 256 * 1024, 3 * 1024 * 1024];
@@ -119,12 +126,16 @@ pub fn from_files(dir: &Path) -> Result<Vec<u8>, Report> {
     Ok(pack([&parts[0], &parts[1], &parts[2]]))
 }
 
-/// Xcode's iOS image: the folder Xcode's first launch fills from its own packages.
+/// Xcode's image: the folder Xcode's first launch fills from its own packages.
 #[cfg(all(feature = "desktop", target_os = "macos"))]
-const XCODE_IMAGE: &str = "/Library/Developer/DeveloperDiskImages/iOS_DDI";
+const XCODE_IMAGE_IOS: &str = "/Library/Developer/DeveloperDiskImages/iOS_DDI";
+#[cfg(all(feature = "desktop", target_os = "macos"))]
+const XCODE_IMAGE_XROS: &str = "/Library/Developer/DeveloperDiskImages/xrOS_DDI";
 /// What Xcode ships inside, before its first launch has installed it.
 #[cfg(all(feature = "desktop", target_os = "macos"))]
-const XCODE_CANDIDATE: &str = "/Library/Developer/CoreDevice/CandidateDDIs/iOS_DDI.dmg";
+const XCODE_CANDIDATE_IOS: &str = "/Library/Developer/CoreDevice/CandidateDDIs/iOS_DDI.dmg";
+#[cfg(all(feature = "desktop", target_os = "macos"))]
+const XCODE_CANDIDATE_XROS: &str = "/Library/Developer/CoreDevice/CandidateDDIs/xrOS_DDI.dmg";
 
 /// Reads the image from the folder `image` (`Restore/` inside), which must lie under `trusted`.
 /// Read in place: asking `xcrun` instead would open macOS's install-developer-tools window on a
@@ -166,7 +177,7 @@ fn from_folder(image: &Path, candidate: &Path, trusted: &Path) -> Result<Vec<u8>
 }
 
 #[cfg(all(feature = "desktop", target_os = "macos"))]
-pub(crate) fn from_xcode() -> Result<Vec<u8>, Report> {
+pub(crate) fn from_xcode_for(platform: super::api::Platform) -> Result<Vec<u8>, Report> {
     // Debug builds only: pretend Xcode's image lives elsewhere (or nowhere), to try a Mac without Xcode.
     #[cfg(debug_assertions)]
     if let Some(dir) = std::env::var_os("APPARITION_DDI_XCODE_DIR") {
@@ -174,7 +185,17 @@ pub(crate) fn from_xcode() -> Result<Vec<u8>, Report> {
         let trusted = dir.parent().and_then(|p| p.canonicalize().ok()).unwrap_or_else(|| PathBuf::from("/nonexistent"));
         return from_folder(&dir, &dir.join("no-candidate"), &trusted);
     }
-    from_folder(Path::new(XCODE_IMAGE), Path::new(XCODE_CANDIDATE), Path::new("/Library/Developer"))
+    let (image, candidate) = match platform {
+        super::api::Platform::VisionOS => (XCODE_IMAGE_XROS, XCODE_CANDIDATE_XROS),
+        _ => (XCODE_IMAGE_IOS, XCODE_CANDIDATE_IOS),
+    };
+    from_folder(Path::new(image), Path::new(candidate), Path::new("/Library/Developer"))
+}
+
+#[cfg(all(feature = "desktop", target_os = "macos"))]
+#[allow(dead_code)]
+pub(crate) fn from_xcode() -> Result<Vec<u8>, Report> {
+    from_xcode_for(super::api::Platform::IOS)
 }
 
 /// Where a downloaded image is kept, so asking is needed once. `APPARITION_DDI_CACHE` moves it (tests).
@@ -188,23 +209,30 @@ pub(crate) fn cache_dir() -> PathBuf {
 
 #[cfg(feature = "desktop")]
 fn cached(dir: &Path) -> Option<Vec<u8>> {
-    let bytes = bounded_file(&dir.join(BUNDLE_NAME), MAX_BUNDLE).ok()?;
+    let bytes = bounded_file(&dir.join(bundle_name(super::api::Platform::IOS)), MAX_BUNDLE).ok()?;
     unpack(&bytes).ok()?;
     Some(bytes)
 }
 
-/// What this computer has without asking anyone: Xcode's image on a Mac, else a download kept earlier.
+/// What this computer has without asking anyone: Xcode's image on a Mac, else a download kept earlier (iOS only).
 #[cfg(feature = "desktop")]
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub(crate) fn local() -> Result<Vec<u8>, Report> {
+pub(crate) fn local_for(platform: super::api::Platform) -> Result<Vec<u8>, Report> {
     #[cfg(target_os = "macos")]
-    let from_xcode = from_xcode();
+    let from_xcode = from_xcode_for(platform);
     #[cfg(not(target_os = "macos"))]
     let from_xcode: Result<Vec<u8>, Report> = Err(report!("This computer isn't a Mac."));
-    match (from_xcode, cached(&cache_dir())) {
+    let cached_bundle = if platform == super::api::Platform::IOS { cached(&cache_dir()) } else { None };
+    match (from_xcode, cached_bundle) {
         (Ok(bundle), _) | (Err(_), Some(bundle)) => Ok(bundle),
         (Err(error), None) => Err(error),
     }
+}
+
+#[cfg(all(feature = "desktop", test))]
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub(crate) fn local() -> Result<Vec<u8>, Report> {
+    local_for(super::api::Platform::IOS)
 }
 
 /// Downloads the image from [`DOWNLOAD_URL`], checks the files against each other and keeps them in `dir`.
@@ -232,9 +260,10 @@ async fn download(dir: &Path) -> Result<Vec<u8>, Report> {
     let bundle = pack([&parts[0], &parts[1], &parts[2]]);
     std::fs::create_dir_all(dir)?;
     // Its own name, so a second run (the app and the command line) can't interleave writes.
-    let partial = dir.join(format!("{BUNDLE_NAME}.{}.part", std::process::id()));
+    let name = bundle_name(super::api::Platform::IOS);
+    let partial = dir.join(format!("{name}.{}.part", std::process::id()));
     std::fs::write(&partial, &bundle)?;
-    std::fs::rename(&partial, dir.join(BUNDLE_NAME))?;
+    std::fs::rename(&partial, dir.join(name))?;
     Ok(bundle)
 }
 
@@ -261,14 +290,13 @@ impl Origin {
 }
 
 /// The image to hand a device or mount on it, and where it came from. Never downloads unless
-/// `consent` agrees, and `consent` is only asked when Xcode, the paired Mac and an earlier download
-/// all came up empty.
+/// `consent` agrees (and only for iOS, since the public mirror has no visionOS image).
 #[cfg(feature = "desktop")]
-pub(crate) async fn resolve(companion_dir: &Path, consent: Consent<'_>) -> Result<(Origin, Vec<u8>), Report> {
+pub(crate) async fn resolve_for(platform: super::api::Platform, companion_dir: &Path, consent: Consent<'_>) -> Result<(Origin, Vec<u8>), Report> {
     #[cfg(target_os = "macos")]
     let reason = {
         let _ = companion_dir;
-        let (xcode, cache) = tokio::task::spawn_blocking(|| (from_xcode(), cached(&cache_dir()))).await?;
+        let (xcode, cache) = tokio::task::spawn_blocking(move || (from_xcode_for(platform), if platform == super::api::Platform::IOS { cached(&cache_dir()) } else { None })).await?;
         match (xcode, cache) {
             (Ok(bundle), _) => return Ok((Origin::Xcode, bundle)),
             (Err(_), Some(bundle)) => return Ok((Origin::Cached, bundle)),
@@ -276,22 +304,36 @@ pub(crate) async fn resolve(companion_dir: &Path, consent: Consent<'_>) -> Resul
         }
     };
     #[cfg(not(target_os = "macos"))]
-    let reason = match from_paired_mac(companion_dir).await {
+    let reason = match from_paired_mac_for(platform, companion_dir).await {
         Ok(bundle) => return Ok((Origin::PairedMac, bundle)),
-        Err(error) => match cached(&cache_dir()) {
+        Err(error) => match if platform == super::api::Platform::IOS { cached(&cache_dir()) } else { None } {
             Some(bundle) => return Ok((Origin::Cached, bundle)),
             None => error,
         },
     };
-    if consent(&reason) {
-        return Ok((Origin::Downloaded, download(&cache_dir()).await?));
+    if platform == super::api::Platform::IOS {
+        if consent(&reason) {
+            return Ok((Origin::Downloaded, download(&cache_dir()).await?));
+        }
+        return Err(report!("{reason}").context(NeedsDownload(reason)).into_dynamic());
     }
-    Err(report!("{reason}").context(NeedsDownload(reason)).into_dynamic())
+    Err(report!("{reason}"))
 }
 
 #[cfg(feature = "desktop")]
+pub(crate) async fn resolve(companion_dir: &Path, consent: Consent<'_>) -> Result<(Origin, Vec<u8>), Report> {
+    resolve_for(super::api::Platform::IOS, companion_dir, consent).await
+}
+
+#[cfg(feature = "desktop")]
+pub(crate) async fn source_for(platform: super::api::Platform, companion_dir: &Path, consent: Consent<'_>) -> Result<Vec<u8>, Report> {
+    Ok(resolve_for(platform, companion_dir, consent).await?.1)
+}
+
+#[cfg(feature = "desktop")]
+#[allow(dead_code)]
 pub(crate) async fn source(companion_dir: &Path, consent: Consent<'_>) -> Result<Vec<u8>, Report> {
-    Ok(resolve(companion_dir, consent).await?.1)
+    source_for(super::api::Platform::IOS, companion_dir, consent).await
 }
 
 /// The Xcode build a bundle belongs to, for `apparition ddi`.
@@ -303,9 +345,13 @@ pub fn bundle_build(bundle: &[u8]) -> String {
 /// What a PC asks its paired Mac for. Compiled on a Mac too, where the tests run it against a real channel.
 #[cfg(feature = "desktop")]
 #[cfg_attr(target_os = "macos", allow(dead_code))]
-pub(crate) async fn from_paired_mac(companion_dir: &Path) -> Result<Vec<u8>, String> {
+pub(crate) async fn from_paired_mac_for(platform: super::api::Platform, companion_dir: &Path) -> Result<Vec<u8>, String> {
     const HELP: &str = "Pair this computer with a Mac that has Xcode (apparition mac pair) and allow developer access there";
-    let reply = crate::companion_client::developer(companion_dir, "GET", "/ios-ddi", None, crate::companion_client::Upload::None).await
+    let path = match platform {
+        super::api::Platform::VisionOS => "/xros-ddi",
+        _ => "/ios-ddi",
+    };
+    let reply = crate::companion_client::developer(companion_dir, "GET", path, None, crate::companion_client::Upload::None).await
         .map_err(|error| format!("{HELP}. {}", error.format_current_context()))?;
     if reply.status == 503 {
         return Err(format!("The paired Mac has no image to send: {}", String::from_utf8_lossy(&reply.body)));
@@ -316,6 +362,13 @@ pub(crate) async fn from_paired_mac(companion_dir: &Path) -> Result<Vec<u8>, Str
     }
     unpack(&reply.body).map_err(|error| error.format_current_context().to_string())?;
     Ok(reply.body)
+}
+
+#[cfg(feature = "desktop")]
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+#[allow(dead_code)]
+pub(crate) async fn from_paired_mac(companion_dir: &Path) -> Result<Vec<u8>, String> {
+    from_paired_mac_for(super::api::Platform::IOS, companion_dir).await
 }
 
 pub(crate) async fn mounted(adapter: &mut AdapterHandle, handshake: &mut RsdHandshake) -> Result<bool, Report> {
@@ -345,7 +398,7 @@ pub(crate) async fn mount(adapter: &mut AdapterHandle, handshake: &mut RsdHandsh
     mounter
         .mount_personalized_rsd(adapter, handshake, image.to_vec(), trust.to_vec(), manifest, None, ecid)
         .await
-        .context(format!("mounting the Developer Disk Image (Xcode build {}) failed. Check that Developer Mode is on and the device is unlocked; if this device's iOS is newer than that Xcode, update Xcode and send the image again", build(manifest)))?;
+        .context(format!("mounting the Developer Disk Image (Xcode build {}) failed. Check that Developer Mode is on and the device is unlocked; if this device's OS is newer than that Xcode, update Xcode and send the image again", build(manifest)))?;
     Ok(())
 }
 
