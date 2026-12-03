@@ -379,6 +379,8 @@ fn holder_alive(pid: i32) -> bool {
     #[cfg(unix)]
     // SAFETY: signal 0 only checks that the process exists.
     if unsafe { libc::kill(pid, 0) } != 0 { return false }
+    #[cfg(not(unix))]
+    let _ = pid;
     Command::new("ps").args(["-p", &pid.to_string(), "-o", "command="]).output()
         .map(|o| { let c = String::from_utf8_lossy(&o.stdout); c.contains("build-and-sign") || c.contains("apparition build") })
         .unwrap_or(false)
@@ -541,8 +543,11 @@ fn tree_in_use(tree: &Path, running: &[String]) -> Option<String> {
     if let Ok(meta) = fs::metadata(&lock) {
         let text = fs::read_to_string(&lock).unwrap_or_default();
         match text.trim().parse::<i32>() {
+            #[cfg(unix)]
             // SAFETY: signal 0 only checks that the process exists.
             Ok(pid) if pid > 0 && unsafe { libc::kill(pid, 0) } == 0 => return Some(format!("locked by running pid {pid}")),
+            #[cfg(not(unix))]
+            Ok(pid) if pid > 0 => {}
             Ok(_) => {}
             Err(_) if text.trim().is_empty() => {
                 let age = meta.modified().ok().and_then(|t| t.elapsed().ok());
