@@ -12449,6 +12449,29 @@
         }
       }
     },
+    "GitHub account" : {
+      "comment" : "Add Source sheet: header of the section that signs in to GitHub",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "GitHub-Konto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "GitHubアカウント"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Аккаунт GitHub"
+          }
+        }
+      }
+    },
     "GitHub gave an unexpected reply for %@." : {
       "comment" : "Error loading a GitHub source; the argument is owner/repo",
       "localizations" : {
@@ -12472,6 +12495,75 @@
         }
       }
     },
+    "GitHub has no repository %@ that it will show without an account. If it is private, sign in to GitHub in Add Source, then try again." : {
+      "comment" : "Error loading a GitHub source that answered 404 while signed out; the argument is owner/repo",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "GitHub kennt kein Repository %@, das ohne Konto angezeigt wird. Ist es privat, melde dich in „Quelle hinzufügen“ bei GitHub an und versuche es erneut."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "GitHubには、アカウントなしで表示できるリポジトリ %@ がありません。非公開の場合は、「ソースを追加」でGitHubにサインインしてから、もう一度お試しください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "На GitHub нет репозитория %@, который он показывает без аккаунта. Если он приватный, войдите в GitHub в разделе «Добавить источник» и повторите попытку."
+          }
+        }
+      }
+    },
+    "GitHub has no repository %@ that the account you signed in with can read. Check the name." : {
+      "comment" : "Error loading a GitHub source that answered 404 while signed in; the argument is owner/repo",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "GitHub kennt kein Repository %@, das das Konto, mit dem du angemeldet bist, lesen kann. Prüfe den Namen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "GitHubには、サインインしているアカウントで読み取れるリポジトリ %@ がありません。名前を確認してください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "На GitHub нет репозитория %@, который может прочитать аккаунт, в который вы вошли. Проверьте название."
+          }
+        }
+      }
+    },
+    "GitHub no longer accepts the saved sign-in. Sign in again in Add Source." : {
+      "comment" : "Error loading a GitHub source that answered 401",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "GitHub akzeptiert die gespeicherte Anmeldung nicht mehr. Melde dich in „Quelle hinzufügen“ erneut an."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "GitHubが保存されたサインインを受け付けなくなりました。「ソースを追加」でもう一度サインインしてください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "GitHub больше не принимает сохранённый вход. Войдите снова в разделе «Добавить источник»."
+          }
+        }
+      }
+    },
     "Give it this %@'s address. Over Tailscale, use its name or address there instead." : {
       "localizations" : {
         "de" : {
@@ -12490,6 +12582,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Укажите в нем адрес этого %@. Через Tailscale используйте вместо него имя или адрес в Tailscale."
+          }
+        }
+      }
+    },
+    "Go to %@ on any device and enter:" : {
+      "comment" : "GitHub sign-in: the argument is a web address; the code follows below it",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Öffne %@ auf einem beliebigen Gerät und gib Folgendes ein:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "任意のデバイスで %@ を開き、次を入力してください:"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Откройте %@ на любом устройстве и введите:"
           }
         }
       }
@@ -17610,6 +17725,29 @@
         }
       }
     },
+    "Only for a private repository. Apparition asks for GitHub's \"repo\" access, which is how GitHub lets anything read private releases; the token stays in this device's Keychain and is sent only to GitHub. GitHub's approval screen names the GitHub Copilot CLI, whose sign-in this borrows. Revoke it any time at github.com/settings/applications." : {
+      "comment" : "Add Source sheet: what signing in to GitHub does and where the token goes",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nur für ein privates Repository. Apparition fragt GitHubs „repo“-Zugriff an, denn nur so lässt GitHub private Releases lesen; das Token bleibt im Schlüsselbund dieses Geräts und wird nur an GitHub gesendet. Auf GitHubs Freigabeseite steht die GitHub Copilot CLI, deren Anmeldung hier mitgenutzt wird. Du kannst den Zugriff jederzeit unter github.com/settings/applications widerrufen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "非公開リポジトリ専用です。Apparitionは、GitHubが非公開リリースの読み取りを許可する唯一の方法であるGitHubの「repo」アクセスを要求します。トークンはこのデバイスのキーチェーンに保存され、GitHubにのみ送信されます。GitHubの承認画面には、このサインインを借用しているGitHub Copilot CLIの名前が表示されます。github.com/settings/applications でいつでも取り消せます。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Только для приватного репозитория. Apparition запрашивает доступ GitHub «repo» — только так GitHub позволяет читать приватные релизы; токен хранится в связке ключей этого устройства и отправляется только на GitHub. На экране подтверждения GitHub будет указан GitHub Copilot CLI, чей вход здесь используется. Отозвать доступ можно в любой момент на github.com/settings/applications."
+          }
+        }
+      }
+    },
     "Open Apparition" : {
       "localizations" : {
         "de" : {
@@ -22485,6 +22623,28 @@
         }
       }
     },
+    "Sign in to GitHub" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bei GitHub anmelden"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "GitHubにサインイン"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Войти в GitHub"
+          }
+        }
+      }
+    },
     "Sign in with an Apple ID or import a certificate to install here." : {
       "comment" : "Why a project's build can't install through Apparition here",
       "localizations" : {
@@ -22548,6 +22708,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Войдите со своим Apple ID, чтобы увидеть используемые им сертификаты и App ID."
+          }
+        }
+      }
+    },
+    "Sign out" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abmelden"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "サインアウト"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Выйти"
           }
         }
       }
@@ -22666,6 +22848,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Вход выполнен как %1$@, команда %2$@."
+          }
+        }
+      }
+    },
+    "Signed in to GitHub" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bei GitHub angemeldet"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "GitHubにサインイン済み"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Вы вошли в GitHub"
           }
         }
       }
@@ -26640,6 +26844,28 @@
         }
       }
     },
+    "Try again" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Erneut versuchen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "もう一度試す"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Повторить"
+          }
+        }
+      }
+    },
     "Tunnel" : {
       "comment" : "Diagnostics: button that opens a tunnel to this service",
       "localizations" : {
@@ -27876,6 +28102,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ожидание кода создания пары"
+          }
+        }
+      }
+    },
+    "Waiting for you to approve…" : {
+      "comment" : "GitHub sign-in: shown while the app waits for the person to approve the code",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Warte auf deine Bestätigung…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "承認をお待ちしています…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ждём вашего подтверждения…"
           }
         }
       }
