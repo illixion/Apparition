@@ -309,6 +309,12 @@ fn live_client_info(model: &str, version: &str, build: &str, cfnetwork: &str, da
 /// Apple refuses a native Mac sign-in whose device id isn't this one (`-22410` at GrandSlam's init, seen
 /// on macOS 13.7.8 and 15.8.3 in December 2026, #22), though it once accepted a random one.
 pub fn platform_uuid() -> Option<String> {
+    let text = platform_expert_string(c"IOPlatformUUID")?;
+    (text.len() == 36 && text.chars().all(|c| c.is_ascii_hexdigit() || c == '-')).then_some(text)
+}
+
+/// A string property of this Mac's `IOPlatformExpertDevice`.
+fn platform_expert_string(property: &CStr) -> Option<String> {
     #[link(name = "IOKit", kind = "framework")]
     unsafe extern "C" {
         fn IOServiceMatching(name: *const c_char) -> *mut c_void;
@@ -328,7 +334,7 @@ pub fn platform_uuid() -> Option<String> {
         if service == 0 {
             return None;
         }
-        let key = CFStringCreateWithCString(std::ptr::null(), c"IOPlatformUUID".as_ptr(), UTF8);
+        let key = CFStringCreateWithCString(std::ptr::null(), property.as_ptr(), UTF8);
         let value = IORegistryEntryCreateCFProperty(service, key, std::ptr::null(), 0);
         CFRelease(key);
         IOObjectRelease(service);
@@ -338,8 +344,69 @@ pub fn platform_uuid() -> Option<String> {
         let mut buffer = [0 as c_char; 128];
         let ok = CFStringGetCString(value, buffer.as_mut_ptr(), buffer.len() as isize, UTF8) != 0;
         CFRelease(value);
-        let text = ok.then(|| CStr::from_ptr(buffer.as_ptr()).to_string_lossy().into_owned())?;
-        (text.len() == 36 && text.chars().all(|c| c.is_ascii_hexdigit() || c == '-')).then_some(text)
+        ok.then(|| CStr::from_ptr(buffer.as_ptr()).to_string_lossy().into_owned())
+    }
+}
+
+/// The hardware fields AuthKit puts in a sign-in's client data, read from this Mac itself (never made up, never
+/// taken from a client): `X-Apple-I-SRL-NO` (serial number), `X-Apple-I-MLB` (logic board serial),
+/// `X-Apple-I-ROM` (the 12 hex digit ROM id Intel Macs keep in NVRAM; Apple silicon Macs have none, and AuthKit
+/// leaves it out as far as we can tell) and `X-Apple-I-Device-Configuration-Mode`. Only values of the right shape
+/// are returned, so a field that can't be read is simply left out.
+pub fn hardware_fields() -> Vec<(&'static str, String)> {
+    let nvram = |name: &str| -> Option<String> {
+        let output = std::process::Command::new("/usr/sbin/nvram").arg(format!("4D1EDE05-38C7-4A6A-9CC6-4BCCA8B38C14:{name}")).output().ok()?;
+        let text = String::from_utf8(output.stdout).ok()?;
+        let value = text.split('\t').nth(1)?.trim().to_string();
+        // `%ab%cd…` is how nvram prints raw bytes.
+        Some(if value.contains('%') { value.split('%').filter(|part| !part.is_empty()).map(|part| part.to_uppercase()).collect() } else { value })
+    };
+    let alnum = |text: &String, len: std::ops::RangeInclusive<usize>| len.contains(&text.len()) && text.chars().all(|c| c.is_ascii_alphanumeric());
+    let mut fields = Vec::new();
+    if let Some(serial) = platform_expert_string(c"IOPlatformSerialNumber").filter(|text| alnum(text, 8..=14)) {
+        fields.push(("X-Apple-I-SRL-NO", serial));
+    }
+    if let Some(board) = mobile_gestalt_string(c"MLBSerialNumber").or_else(|| nvram("MLB")).filter(|text| alnum(text, 13..=17)) {
+        fields.push(("X-Apple-I-MLB", board));
+    }
+    if let Some(rom) = nvram("ROM").filter(|text| text.len() == 12 && text.chars().all(|c| c.is_ascii_hexdigit())) {
+        fields.push(("X-Apple-I-ROM", rom.to_uppercase()));
+    }
+    fields.push(("X-Apple-I-Device-Configuration-Mode", "0".to_string()));
+    fields
+}
+
+/// A string answer of MobileGestalt (what AuthKit asks for the logic board serial).
+fn mobile_gestalt_string(key: &CStr) -> Option<String> {
+    #[link(name = "CoreFoundation", kind = "framework")]
+    unsafe extern "C" {
+        fn CFStringCreateWithCString(allocator: *const c_void, text: *const c_char, encoding: u32) -> *const c_void;
+        fn CFStringGetCString(string: *const c_void, buffer: *mut c_char, size: isize, encoding: u32) -> u8;
+        fn CFGetTypeID(object: *const c_void) -> usize;
+        fn CFStringGetTypeID() -> usize;
+        fn CFRelease(object: *const c_void);
+    }
+    const UTF8: u32 = 0x0800_0100;
+    unsafe {
+        let library = libc::dlopen(c"/usr/lib/libMobileGestalt.dylib".as_ptr(), libc::RTLD_LAZY);
+        if library.is_null() {
+            return None;
+        }
+        let symbol = libc::dlsym(library, c"MGCopyAnswer".as_ptr());
+        if symbol.is_null() {
+            return None;
+        }
+        let copy_answer: unsafe extern "C" fn(*const c_void) -> *const c_void = std::mem::transmute(symbol);
+        let name = CFStringCreateWithCString(std::ptr::null(), key.as_ptr(), UTF8);
+        let value = copy_answer(name);
+        CFRelease(name);
+        if value.is_null() {
+            return None;
+        }
+        let mut buffer = [0 as c_char; 128];
+        let ok = CFGetTypeID(value) == CFStringGetTypeID() && CFStringGetCString(value, buffer.as_mut_ptr(), buffer.len() as isize, UTF8) != 0;
+        CFRelease(value);
+        ok.then(|| CStr::from_ptr(buffer.as_ptr()).to_string_lossy().into_owned())
     }
 }
 

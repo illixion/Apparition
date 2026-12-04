@@ -98,6 +98,10 @@ async fn headers_for(request: HeadersRequest) -> Result<Value, Report> {
         if let Some(id) = super::native::local_user_id() {
             reply["X-Apple-I-MD-LU"] = Value::String(id);
         }
+        // The Mac's own hardware identifiers, read here from the hardware (the client can't pick them).
+        for (key, value) in super::native::hardware_fields() {
+            reply[key] = Value::String(value);
+        }
     } else if let Some(object) = reply.as_object_mut() {
         // Whatever else AuthKit lists, the device id stays the client's own, as it was before the client
         // began to prefer a provider's.
