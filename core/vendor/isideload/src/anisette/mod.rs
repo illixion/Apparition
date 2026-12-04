@@ -152,6 +152,10 @@ impl AnisetteData {
                 cpd.insert("fcd".into(), plist::Value::Boolean(true));
                 cpd.insert("generatePrk".into(), plist::Value::Boolean(true));
                 cpd.insert("webAccessEnabled".into(), plist::Value::Boolean(false));
+                // The kind of device signing in (a Mac is `1`), in both traces; AuthKit's own value stays if it gave one.
+                if !cpd.contains_key("x-apple-i-device-type") {
+                    cpd.insert("x-apple-i-device-type".into(), plist::Value::String("1".into()));
+                }
                 for key in ["X-Apple-I-Locale", "X-Apple-I-TimeZone", "X-Apple-I-TimeZone-Offset"] {
                     cpd.remove(key);
                 }
@@ -387,6 +391,7 @@ mod tests {
             assert_eq!(cpd.get(flag).and_then(|v| v.as_boolean()), Some(true), "{flag}");
         }
         assert_eq!(cpd.get("webAccessEnabled").and_then(|v| v.as_boolean()), Some(false));
+        assert_eq!(get(&cpd, "x-apple-i-device-type"), Some("1"));
         assert!(cpd.get("X-Apple-I-Locale").is_none() && cpd.get("X-Apple-I-TimeZone").is_none());
         assert_eq!(get(&cpd, "sdid"), Some("SDID"));
         // A physical Mac on 26 or later writes it the same way (traced on macOS 27.2.1).

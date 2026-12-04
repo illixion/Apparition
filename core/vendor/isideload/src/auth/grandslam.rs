@@ -219,13 +219,13 @@ impl GrandSlam {
                 }
             }
             // akd on macOS 26 and later (a 26.6.2 guest and a physical 27.2.1 Mac, traced with Xcode 27.2) also sends
-            // the rest of the anisette and the auth type as headers, and 27's the user, device and stable ids too.
+            // the rest of the anisette and the auth type as headers, and 27's the user, device and stable ids and the device type too.
             let description = &self.client_info.client_info;
             if crate::anisette::writes_like_akd(description, 26)
                 && let Some(cpd) = body.get("Request").and_then(|request| request.as_dictionary()).and_then(|request| request.get("cpd")).and_then(|cpd| cpd.as_dictionary())
             {
                 let newer: &[(&str, &'static str)] = if crate::anisette::writes_like_akd(description, 27) {
-                    &[("X-Apple-I-LDUID", "x-apple-i-lduid"), ("X-Apple-I-SDID", "x-apple-i-sdid"), ("X-Apple-I-Stable-ID", "x-apple-i-stable-id")]
+                    &[("X-Apple-I-LDUID", "x-apple-i-lduid"), ("X-Apple-I-SDID", "x-apple-i-sdid"), ("X-Apple-I-Stable-ID", "x-apple-i-stable-id"), ("x-apple-i-device-type", "x-apple-i-device-type")]
                 } else {
                     &[]
                 };

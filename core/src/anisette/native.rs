@@ -405,7 +405,8 @@ pub fn hardware_fields() -> Vec<(&'static str, String)> {
 }
 
 /// `loc` and `cou` as AuthKit writes them: the Mac's language and region (`en_US@rg=lvzzzz` is English with Latvia
-/// as the region: `en_LV` and `LV`, as Xcode sent on a Mac set that way).
+/// as the region: `en_LV` and `LV`, as Xcode sent on a Mac set that way on macOS 13; on 27 `loc` is
+/// `en_US@rg=lvzzzz` itself).
 pub fn locale_fields() -> Vec<(&'static str, String)> {
     let Ok(output) = std::process::Command::new("/usr/bin/defaults").args(["read", "-g", "AppleLocale"]).output() else { return Vec::new() };
     let Ok(text) = String::from_utf8(output.stdout) else { return Vec::new() };
@@ -419,7 +420,13 @@ pub fn locale_fields() -> Vec<(&'static str, String)> {
     if language.len() < 2 || !language.chars().all(|c| c.is_ascii_lowercase()) || region.len() != 2 || !region.chars().all(|c| c.is_ascii_uppercase()) {
         return Vec::new();
     }
-    vec![("loc", format!("{language}_{region}")), ("cou", region)]
+    // macOS 27's akd sends the locale as macOS keeps it (`en_US@rg=lvzzzz`, traced on 27.2.1); 13's sent `en_LV`.
+    let loc = if macos_major().is_some_and(|major| major >= 27) && text.chars().all(|c| c.is_ascii_alphanumeric() || "_@=-".contains(c)) {
+        text.to_string()
+    } else {
+        format!("{language}_{region}")
+    };
+    vec![("loc", loc), ("cou", region)]
 }
 
 /// This Mac's macOS major version (26 for 26.6.2).
