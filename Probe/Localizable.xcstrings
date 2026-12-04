@@ -13818,6 +13818,28 @@
         }
       }
     },
+    "App ID" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "App-ID"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "App ID"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "App ID"
+          }
+        }
+      }
+    },
     "Install under App ID" : {
       "localizations" : {
         "de" : {

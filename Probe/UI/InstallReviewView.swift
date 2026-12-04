@@ -19,6 +19,14 @@ struct InstallReviewView: View {
     }
 
     private var destination: ProbeModel.DeviceApp? { review.installed.first { $0.bundleId == target } }
+    /// Installing over the copy of the same team under the same ID, which keeps its data as an update does: no data moves,
+    /// so Keep is chosen already (Start with empty data stays one tap away).
+    private var inPlaceUpdate: Bool {
+        guard let destination else { return false }
+        let sameTeam = review.signingTeam == nil || destination.teamId == nil || destination.teamId == review.signingTeam
+        return sameTeam && (review.dataSource == nil || review.dataSource == target)
+    }
+    private var defaultDataChoice: String { inPlaceUpdate ? "keep" : "" }
     private var cost: Int {
         guard review.appleID else { return 0 }
         let registered = Set(review.candidates.map(\.identifier))
@@ -79,10 +87,16 @@ struct InstallReviewView: View {
             RAVEScreenHeading(String(localized: "Review \(review.inventory.name)", comment: "Heading of the install review; the argument is the app's name"))
             if review.appleID {
                 Section {
-                    Picker("Install under App ID", selection: $target) {
-                        Text(review.target).tag(review.target)
-                        ForEach(review.candidates.filter { $0.identifier != review.target && !review.reserved.contains($0.identifier) }) { candidate in
-                            Text("\(candidate.name) — \(candidate.identifier)").tag(candidate.identifier)
+                    let alternatives = review.candidates.filter { $0.identifier != review.target && !review.reserved.contains($0.identifier) }
+                    if alternatives.isEmpty {
+                        // Nothing else to choose: no picker with a single entry.
+                        LabeledContent("App ID", value: review.target)
+                    } else {
+                        Picker("Install under App ID", selection: $target) {
+                            Text(review.target).tag(review.target)
+                            ForEach(alternatives) { candidate in
+                                Text("\(candidate.name) — \(candidate.identifier)").tag(candidate.identifier)
+                            }
                         }
                     }
                     if let owner = review.owners[target] {
@@ -178,7 +192,7 @@ struct InstallReviewView: View {
                 Button("Cancel", role: .cancel) { library.finishInstallReview(nil) }
             }
         }
-        .onChange(of: target) { _, _ in dataChoice = "" }
+        .onChange(of: target) { _, _ in dataChoice = defaultDataChoice }
         .onChange(of: profile) { _, _ in
             guard let option else { return }
             target = option.target
@@ -190,6 +204,7 @@ struct InstallReviewView: View {
             selected = Set(review.selected.filter { id in
                 review.inventory.extensions.contains { $0.id == id && !unsupported.contains(id) }
             })
+            dataChoice = defaultDataChoice
         }
     }
 }

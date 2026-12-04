@@ -2041,7 +2041,10 @@ extension LibraryModel {
         var review = InstallReview(inventory: inventory, appleID: appleID, target: target,
             selected: record.selectedExtensions ?? (record.installedBundleId == nil ? [] : inventory.extensions.filter { !record.stripExtensions || !$0.extensionKit }.map(\.id)), unsupported: unsupported, candidates: ids?.appIds ?? [], available: ids?.availableQuantity, signingTeam: signingTeam,
             installed: probe.deviceApps, owners: owners, reserved: reserved, extensionOwners: extensionOwners,
-            dataSource: record.takeOver ?? record.installedBundleId ?? previousAssignment.flatMap { installedOnDevice($0.target)?.bundleId } ?? installedOnDevice("\(inventory.id).\(team)")?.bundleId)
+            // Data to offer to keep exists only in a copy that is on the device now: the library's record of an earlier
+            // install (an app since deleted, or signed under an account no longer used) is no data to choose about.
+            dataSource: [record.takeOver, record.installedBundleId, previousAssignment?.target, "\(inventory.id).\(team)"]
+                .compactMap { $0 }.first { installedOnDevice($0) != nil })
         review.profiles = profiles
         review.profile = resolved?["uuid"] as? String
         review.profileSource = resolved?["source"] as? String
