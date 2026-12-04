@@ -291,7 +291,10 @@ final class Delegate: NSObject, VZVirtualMachineDelegate, NSApplicationDelegate 
     func virtualMachine(_ vm: VZVirtualMachine, networkDevice: VZNetworkDevice, attachmentWasDisconnectedWithError error: Error) {
         print("NETWORK ERROR: \(error)")
     }
-    func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { true }
+    /// False for a VM whose window lives off screen (the appliance, a background job VM): hiding the window it was shown
+    /// in must not end the run.
+    var quitWhenWindowCloses = true
+    func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { quitWhenWindowCloses }
     /// Logging out, restarting or shutting the Mac down sends this app the quit event, as closing its window does:
     /// the VM is saved first, so the next start resumes it instead of booting it cold.
     func applicationShouldTerminate(_ app: NSApplication) -> NSApplication.TerminateReply {
@@ -1065,7 +1068,8 @@ final class ControlServer {
     func state() -> [String: Any] {
         var reply: [String: Any] = ["ok": true, "state": vm?.state.rawValue ?? -1, "phase": MainActor.assumeIsolated { machine.phase.rawValue },
                                     "network": vm?.networkDevices.first?.attachment != nil, "running": vm?.state == .running,
-                                    "recovery": recovery, "shown": MainActor.assumeIsolated { machine.attended }]
+                                    "recovery": recovery, "shown": MainActor.assumeIsolated { machine.attended },
+                                    "visible": MainActor.assumeIsolated { view?.window?.isVisible ?? false }]
         if let frontDoor { reply["anisette"] = "http://127.0.0.1:\(frontDoor.port)" }
         return reply
     }
@@ -1174,10 +1178,12 @@ final class ControlServer {
     win.contentView = view
     win.makeFirstResponder(view)
     // Serving, closing a window someone showed hides it again; the appliance carries on (quitting stays `vm quit`).
-    let closer = serving ? WindowCloser { MainActor.assumeIsolated { control.setShown(false) } } : nil
+    let closer = serving || profile.isolated ? WindowCloser { MainActor.assumeIsolated { control.setShown(false) } } : nil
     win.delegate = closer
-    if background && serving {
-        // The appliance has nothing to show: its window stays off screen (`apparition vm screen` still captures it).
+    if background && (serving || profile.isolated) { delegate.quitWhenWindowCloses = false }
+    if background && (serving || profile.isolated) {
+        // The appliance and a CI job have nothing to show: the window stays off screen, with no Dock icon. `vm control
+        // BUNDLE show` brings it up to troubleshoot a run, and closing it hides it again.
     } else if background {
         win.orderBack(nil)
     } else {
@@ -1201,7 +1207,7 @@ umask(0o077)
 setvbuf(stdout, nil, _IOLBF, 0)
 signal(SIGPIPE, SIG_IGN)  // a client that hangs up mid-reply must not take the runner with it
 let args = CommandLine.arguments
-let usage = "usage: vm create <ipsw> <new-bundle> [diskGB] | install <ipsw> <bundle> | run <bundle> --network=off|on [--share-in=DIR --share-out=DIR] [--ephemeral] [--background] | serve <bundle> [--background] | setup <bundle> [--background] | control <bundle> status|shutdown|force-stop|quit|suspend|resume [--wait SECONDS]"
+let usage = "usage: vm create <ipsw> <new-bundle> [diskGB] | install <ipsw> <bundle> | run <bundle> --network=off|on [--share-in=DIR --share-out=DIR] [--ephemeral] [--background] | serve <bundle> [--background] | setup <bundle> [--background] | control <bundle> status|show|hide|shutdown|force-stop|quit|suspend|resume [--wait SECONDS]"
 guard args.count >= 3 else { fail(usage) }
 switch args[1] {
 case "create", "install":
@@ -1220,10 +1226,10 @@ case "create", "install":
     }
     RunLoop.main.run()
 case "control":
-    // vm control BUNDLE status|shutdown|force-stop|quit|suspend|resume [--wait SECONDS]: the runner's control endpoint
+    // vm control BUNDLE status|show|hide|shutdown|force-stop|quit|suspend|resume [--wait SECONDS]: the runner's control endpoint
     // (control.json in the bundle) from a shell, for any bundle. With --wait, exits 0 once the runner has gone.
-    let controlUsage = "usage: vm control BUNDLE status|shutdown|force-stop|quit|suspend|resume [--wait SECONDS]"
-    guard args.count == 4 || args.count == 6, ["status", "shutdown", "force-stop", "quit", "suspend", "resume"].contains(args[3]) else { fail(controlUsage) }
+    let controlUsage = "usage: vm control BUNDLE status|show|hide|shutdown|force-stop|quit|suspend|resume [--wait SECONDS]"
+    guard args.count == 4 || args.count == 6, ["status", "show", "hide", "shutdown", "force-stop", "quit", "suspend", "resume"].contains(args[3]) else { fail(controlUsage) }
     var wait = 0
     if args.count == 6 { guard args[4] == "--wait", let seconds = Int(args[5]), seconds > 0 else { fail(controlUsage) }; wait = seconds }
     let endpoint = URL(fileURLWithPath: args[2]).appendingPathComponent("control.json")
