@@ -180,12 +180,15 @@ final class SafeSession: NSObject, URLSessionDelegate, URLSessionTaskDelegate, @
     static let shared: URLSession = URLSession(configuration: .default, delegate: SafeSession(), delegateQueue: nil)
 
     /// A redirect keeps its headers unless this says otherwise. A private GitHub release asset
-    /// redirects from `api.github.com` to a signed storage URL that refuses a second credential,
-    /// so the token goes only where `GitHubRedirectPolicy` allows.
+    /// redirects from `api.github.com` to a signed storage URL that has no use for a credential,
+    /// so when the request being redirected was GitHub's, the token goes only where
+    /// `GitHubRedirectPolicy` allows. Any other request's redirects are left exactly as they were:
+    /// this session serves every download in the app, and none of the others carries a token.
     func urlSession(_ session: URLSession, task: URLSessionTask,
                     willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
                     completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
-        completionHandler(GitHubRedirectPolicy.sanitized(request))
+        let from = task.currentRequest?.url ?? response.url
+        completionHandler(GitHubRedirectPolicy.mayReceiveToken(from) ? GitHubRedirectPolicy.sanitized(request) : request)
     }
 
     func urlSession(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge,

@@ -35,7 +35,7 @@ in Add Source. GitHub's device flow shows a short code; you type it at github.co
 any device and approve, and the token is saved in this device's Keychain only. Apparition asks
 for GitHub's `repo` access, because GitHub has no narrower way to let anything read private
 releases, and sends the token only to `api.github.com` and `github.com`: a private release asset
-redirects to a signed storage URL that refuses a second credential, so the token is dropped on
+redirects to a signed storage URL that has no use for it, so the token is dropped on
 that redirect. GitHub's approval screen names the GitHub Copilot CLI, whose sign-in this borrows
 until Apparition has an OAuth app of its own. Signing out forgets the token here; revoke it at
 github.com/settings/applications to end it everywhere. Signed in, a repository's asset is
