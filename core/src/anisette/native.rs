@@ -354,23 +354,38 @@ fn platform_expert_string(property: &CStr) -> Option<String> {
 /// leaves it out as far as we can tell) and `X-Apple-I-Device-Configuration-Mode`. Only values of the right shape
 /// are returned, so a field that can't be read is simply left out.
 pub fn hardware_fields() -> Vec<(&'static str, String)> {
-    let nvram = |name: &str| -> Option<String> {
+    // `nvram` prints raw bytes as `%xx` and everything printable as itself (`%bd%c5%b9h%ee%a5`).
+    let nvram = |name: &str| -> Option<Vec<u8>> {
         let output = std::process::Command::new("/usr/sbin/nvram").arg(format!("4D1EDE05-38C7-4A6A-9CC6-4BCCA8B38C14:{name}")).output().ok()?;
         let text = String::from_utf8(output.stdout).ok()?;
-        let value = text.split('\t').nth(1)?.trim().to_string();
-        // `%ab%cd…` is how nvram prints raw bytes.
-        Some(if value.contains('%') { value.split('%').filter(|part| !part.is_empty()).map(|part| part.to_uppercase()).collect() } else { value })
+        let value = text.split('\t').nth(1)?.trim_end_matches('\n').as_bytes().to_vec();
+        let mut bytes = Vec::new();
+        let mut index = 0;
+        while index < value.len() {
+            let escaped = (value[index] == b'%' && index + 3 <= value.len())
+                .then(|| std::str::from_utf8(&value[index + 1..index + 3]).ok().and_then(|hex| u8::from_str_radix(hex, 16).ok()))
+                .flatten();
+            if let Some(byte) = escaped {
+                bytes.push(byte);
+                index += 3;
+            } else {
+                bytes.push(value[index]);
+                index += 1;
+            }
+        }
+        Some(bytes)
     };
+    let nvram_text = |name: &str| nvram(name).and_then(|bytes| String::from_utf8(bytes).ok());
     let alnum = |text: &String, len: std::ops::RangeInclusive<usize>| len.contains(&text.len()) && text.chars().all(|c| c.is_ascii_alphanumeric());
     let mut fields = Vec::new();
     if let Some(serial) = platform_expert_string(c"IOPlatformSerialNumber").filter(|text| alnum(text, 8..=14)) {
         fields.push(("X-Apple-I-SRL-NO", serial));
     }
-    if let Some(board) = mobile_gestalt_string(c"MLBSerialNumber").or_else(|| nvram("MLB")).filter(|text| alnum(text, 13..=17)) {
+    if let Some(board) = mobile_gestalt_string(c"MLBSerialNumber").or_else(|| nvram_text("MLB")).filter(|text| alnum(text, 13..=17)) {
         fields.push(("X-Apple-I-MLB", board));
     }
-    if let Some(rom) = nvram("ROM").filter(|text| text.len() == 12 && text.chars().all(|c| c.is_ascii_hexdigit())) {
-        fields.push(("X-Apple-I-ROM", rom.to_uppercase()));
+    if let Some(rom) = nvram("ROM").filter(|bytes| bytes.len() == 6) {
+        fields.push(("X-Apple-I-ROM", rom.iter().map(|byte| format!("{byte:02X}")).collect()));
     }
     fields.push(("X-Apple-I-Device-Configuration-Mode", "0".to_string()));
     fields
