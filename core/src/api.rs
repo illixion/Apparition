@@ -649,6 +649,20 @@ impl Tunnel {
 
 /// Apparition's bundle ID. An installed app whose ID starts with it gets the signing handoff.
 pub const APPARITION_ID: &str = "com.illixion.apparition";
+
+/// The Apparition app among the apps a device has under its id's prefix: other Apparitions (the probes, a copy kept
+/// under another name) share the prefix, so the one named exactly is the app, and it is used whenever it is there.
+/// Without it, a single match is the answer; none or several is an error that says so.
+pub fn apparition_among(installed: &[String], device: &str) -> Result<String, rootcause::Report> {
+    if let Some(exact) = installed.iter().find(|id| id.as_str() == APPARITION_ID) {
+        return Ok(exact.clone());
+    }
+    match installed {
+        [one] => Ok(one.clone()),
+        [] => Err(rootcause::report!("Apparition isn't installed on {device}")),
+        several => Err(rootcause::report!("Several Apparitions are installed on {device}, none of them {APPARITION_ID}: {}", several.join(", "))),
+    }
+}
 /// The RemotePairing port on visionOS; mDNS says when it differs.
 pub const TUNNEL_PORT: u16 = 49152;
 
@@ -1453,6 +1467,15 @@ mod desktop {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_apparition_app_is_the_one_named_exactly_among_the_probes() {
+        let ids = |list: &[&str]| list.iter().map(|id| id.to_string()).collect::<Vec<_>>();
+        assert_eq!(apparition_among(&ids(&["com.illixion.apparition.probe", "com.illixion.apparition"]), "Phone").unwrap(), APPARITION_ID);
+        assert_eq!(apparition_among(&ids(&["com.illixion.apparition.copy"]), "Phone").unwrap(), "com.illixion.apparition.copy");
+        assert!(apparition_among(&[], "Phone").unwrap_err().to_string().contains("isn't installed"));
+        assert!(apparition_among(&ids(&["com.illixion.apparition.a", "com.illixion.apparition.b"]), "Phone").unwrap_err().to_string().contains("Several"));
+    }
+
     use super::{BuildSigning, Slot};
 
     #[cfg(feature = "desktop")]

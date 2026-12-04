@@ -1050,11 +1050,7 @@ pub async fn hand_off_build_signing(app: AppHandle, state: Shared<'_>, udid: Str
         };
         let bundle_id = block_on(async {
             let mut tunnel = state.store.connect_healing(&device, pin, &|what: &str| { let _ = app.emit("pair-status", what); }).await?;
-            let bundle_id = match tunnel.installed_like(APPARITION_ID).await?.as_slice() {
-                [one] => one.clone(),
-                [] => return Err(rootcause::report!("Apparition isn't installed on {}", device.name)),
-                several => return Err(rootcause::report!("Several Apparitions are installed on {}: {}", device.name, several.join(", "))),
-            };
+            let bundle_id = api::apparition_among(&tunnel.installed_like(APPARITION_ID).await?, &device.name)?;
             tunnel.hand_off_signing(&bundle_id, found.handoff()).await?;
             Ok::<_, Report>(bundle_id)
         })?;
@@ -1084,16 +1080,7 @@ pub async fn hand_off_pairing(app: AppHandle, state: Shared<'_>, udid: String) -
         };
         let bundle_id = block_on(async {
             let mut tunnel = state.store.connect_healing(&device, pin, &|what: &str| { let _ = app.emit("pair-status", what); }).await?;
-            let installed = tunnel.installed_like(APPARITION_ID).await?;
-            // Other Apparitions (the probes) share the prefix: the app itself is the one named exactly.
-            let bundle_id = match installed.iter().find(|id| id.as_str() == APPARITION_ID) {
-                Some(exact) => exact.clone(),
-                None => match installed.as_slice() {
-                    [one] => one.clone(),
-                    [] => return Err(rootcause::report!("Apparition isn't installed on {}", device.name)),
-                    several => return Err(rootcause::report!("Several Apparitions are installed on {}: {}", device.name, several.join(", "))),
-                },
-            };
+            let bundle_id = api::apparition_among(&tunnel.installed_like(APPARITION_ID).await?, &device.name)?;
             state.store.hand_over_pairing(&mut tunnel, &bundle_id, &device.udid).await?;
             Ok::<_, Report>(bundle_id)
         })?;
@@ -1120,11 +1107,7 @@ pub async fn send_developer_image(app: AppHandle, state: Shared<'_>, udid: Strin
         };
         let bundle_id = block_on(async {
             let mut tunnel = state.store.connect_healing(&device, pin, &|what: &str| { let _ = app.emit("pair-status", what); }).await?;
-            let bundle_id = match tunnel.installed_like(APPARITION_ID).await?.as_slice() {
-                [one] => one.clone(),
-                [] => return Err(rootcause::report!("Apparition isn't installed on {}", device.name)),
-                several => return Err(rootcause::report!("Several Apparitions are installed on {}: {}", device.name, several.join(", "))),
-            };
+            let bundle_id = api::apparition_among(&tunnel.installed_like(APPARITION_ID).await?, &device.name)?;
             state.store.hand_over_ddi_for(&mut tunnel, &bundle_id, device.platform(), &|_| allow_download).await?;
             Ok::<_, Report>(bundle_id)
         })?;

@@ -679,11 +679,8 @@ async fn signing(args: &[String]) -> Result<(), Error> {
             let mut tunnel = store().connect_healing(&device, pin, &crate::say).await?;
             let bundle_id = match bundle_id {
                 Some(id) => id,
-                None => match tunnel.installed_like(APPARITION_ID).await?.as_slice() {
-                    [one] => one.clone(),
-                    [] => return Err(fail(format!("Apparition isn't installed on {}", device.name))),
-                    several => return Err(fail(format!("several Apparitions on {}: choose one with --bundle-id ({})", device.name, several.join(", ")))),
-                },
+                None => api::apparition_among(&tunnel.installed_like(APPARITION_ID).await?, &device.name)
+                    .map_err(|error| fail(format!("{} Choose one with --bundle-id.", api::describe(&error))))?,
             };
             if let Some(email) = email {
                 tunnel.hand_off_signing(&bundle_id, Handoff::AppleId { data_dir: &data_dir, email, team_id: None }).await?;
