@@ -43,7 +43,7 @@ impl GrandSlam {
     ) -> Result<Self, Report> {
         let client =
             Self::build_reqwest_client(debug, proxy_url).context("Failed to build HTTP client")?;
-        let base_headers = Self::base_headers(&client_info, false)?;
+        let base_headers = Self::headers_for(&client_info, false, URL_BAG)?;
         let url_bag = Self::fetch_url_bag(&client, base_headers).await?;
         let windows_adi = client_info.client_info.contains("<Windows;");
         Ok(Self {
@@ -127,7 +127,7 @@ impl GrandSlam {
         let builder = self
             .client
             .get(url)
-            .headers(Self::base_headers(&self.client_info, false)?);
+            .headers(Self::headers_for(&self.client_info, false, url)?);
 
         Ok(builder)
     }
@@ -136,7 +136,7 @@ impl GrandSlam {
         let builder = self
             .client
             .get(url)
-            .headers(Self::base_headers(&self.client_info, true)?);
+            .headers(Self::headers_for(&self.client_info, true, url)?);
 
         Ok(builder)
     }
@@ -145,7 +145,7 @@ impl GrandSlam {
         let builder = self
             .client
             .put(url)
-            .headers(Self::base_headers(&self.client_info, true)?);
+            .headers(Self::headers_for(&self.client_info, true, url)?);
 
         Ok(builder)
     }
@@ -154,7 +154,7 @@ impl GrandSlam {
         let builder = self
             .client
             .post(url)
-            .headers(Self::base_headers(&self.client_info, false)?);
+            .headers(Self::headers_for(&self.client_info, false, url)?);
 
         Ok(builder)
     }
@@ -163,7 +163,7 @@ impl GrandSlam {
         let builder = self
             .client
             .post(url)
-            .headers(Self::base_headers(&self.client_info, true)?);
+            .headers(Self::headers_for(&self.client_info, true, url)?);
 
         Ok(builder)
     }
@@ -172,7 +172,7 @@ impl GrandSlam {
         let builder = self
             .client
             .patch(url)
-            .headers(Self::base_headers(&self.client_info, false)?);
+            .headers(Self::headers_for(&self.client_info, false, url)?);
 
         Ok(builder)
     }
@@ -311,6 +311,21 @@ impl GrandSlam {
         Ok(response_plist)
     }
 
+    /// `base_headers` for a request to `url`: a Mac's request to GrandSlam itself is written the way akd writes
+    /// it, without the Xcode headers; developer services and every other host keep them.
+    fn headers_for(
+        client_info: &AnisetteClientInfo,
+        sms: bool,
+        url: &str,
+    ) -> Result<reqwest::header::HeaderMap, Report> {
+        let mut headers = Self::base_headers(client_info, sms)?;
+        if client_info.client_info.contains("macOS;") && url.starts_with("https://gsa.apple.com/") {
+            headers.remove("X-Xcode-Version");
+            headers.remove("X-Apple-App-Info");
+        }
+        Ok(headers)
+    }
+
     fn base_headers(
         client_info: &AnisetteClientInfo,
         sms: bool,
@@ -341,13 +356,12 @@ impl GrandSlam {
             HeaderValue::from_str(&client_info.user_agent)?,
         );
         // A genuine Windows CoreADI sign-in carried these two (the one that got a trusted-device push and a
-        // successful re-login; see login_inner's cpd note), so the non-macOS paths keep them. akd on macOS sends
-        // neither on any GrandSlam request (traced on physical Macs running 15.8.3 and 27.2.1, December 2026), so a
-        // request that claims to be a Mac omits them, to match akd rather than stand out from it.
-        if !client_info.client_info.contains("macOS;") {
-            headers.insert("X-Xcode-Version", HeaderValue::from_static("27.0 (27A5218g)"));
-            headers.insert("X-Apple-App-Info", HeaderValue::from_static("com.apple.gs.xcode.auth"));
-        }
+        // successful re-login; see login_inner's cpd note), and developer services answers `1100 Your session has
+        // expired` without X-Xcode-Version, so every request carries them by default. akd on macOS sends neither
+        // on its GrandSlam requests (traced on physical Macs running 15.8.3 and 27.2.1, December 2026), so
+        // `grandslam_headers` takes them off a Mac's requests to gsa.apple.com, and only those.
+        headers.insert("X-Xcode-Version", HeaderValue::from_static("27.0 (27A5218g)"));
+        headers.insert("X-Apple-App-Info", HeaderValue::from_static("com.apple.gs.xcode.auth"));
         headers.insert(
             reqwest::header::CONNECTION,
             HeaderValue::from_static("close"),
@@ -442,16 +456,19 @@ mod windows_cpd_tests {
     }
 
     #[test]
-    fn only_a_non_mac_request_carries_the_xcode_headers() {
+    fn only_a_macs_grandslam_request_drops_the_xcode_headers() {
         let info = |platform: &str| AnisetteClientInfo { client_info: platform.into(), user_agent: "test".into() };
-        // A Windows (or other non-macOS) client carries them, as a genuine Windows capture did.
-        let windows = GrandSlam::base_headers(&info("<PC> <Windows;10>"), false).unwrap();
-        assert!(windows.contains_key("X-Xcode-Version"));
-        assert!(windows.contains_key("X-Apple-App-Info"));
-        // A Mac-claiming request omits them: genuine akd sends neither (traced on 15.8.3 and 27.2.1).
-        let mac = GrandSlam::base_headers(&info("<Mac15,7> <macOS;27>"), false).unwrap();
-        assert!(!mac.contains_key("X-Xcode-Version"));
-        assert!(!mac.contains_key("X-Apple-App-Info"));
+        let gsa = "https://gsa.apple.com/grandslam/GsService2";
+        let developer = "https://developerservices2.apple.com/services/QH65B2/listTeams.action";
+        // Windows carries them everywhere, as a genuine Windows capture did.
+        let windows = GrandSlam::headers_for(&info("<PC> <Windows;10>"), false, gsa).unwrap();
+        assert!(windows.contains_key("X-Xcode-Version") && windows.contains_key("X-Apple-App-Info"));
+        // A Mac's request to GrandSlam omits them: genuine akd sends neither (traced on 15.8.3 and 27.2.1).
+        let mac = GrandSlam::headers_for(&info("<Mac15,7> <macOS;27>"), false, gsa).unwrap();
+        assert!(!mac.contains_key("X-Xcode-Version") && !mac.contains_key("X-Apple-App-Info"));
+        // Developer services answers 1100 "session expired" without them, so a Mac's request there keeps them.
+        let mac_dev = GrandSlam::headers_for(&info("<Mac15,7> <macOS;27>"), false, developer).unwrap();
+        assert!(mac_dev.contains_key("X-Xcode-Version") && mac_dev.contains_key("X-Apple-App-Info"));
     }
 
     #[test]
