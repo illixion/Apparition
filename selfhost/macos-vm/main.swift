@@ -19,6 +19,38 @@ struct Bundle_ {
     var aux: URL { dir.appendingPathComponent("aux.img") }
     var hwModel: URL { dir.appendingPathComponent("hardware-model") }
     var machineID: URL { dir.appendingPathComponent("machine-identifier") }
+    var profileFile: URL { dir.appendingPathComponent("profile") }
+}
+
+/// What a bundle is for. `anisette` is the original and the default: the Mac's anisette VM, macOS 26.6.2, trimmed, 1.5 to
+/// 2 GiB. `ci` is a build machine for a CI runner (a stock macOS 27, 3 GiB, 4 CPUs) that is cloned (`cp -c` of the bundle)
+/// for each job. A bundle records its profile when it is made (`APPARITION_VM_PROFILE=ci vm create ...`) and keeps it, so
+/// each profile has its own verified builds and sizes and never widens the other's.
+struct Profile {
+    let name: String
+    let majorVersion: Int
+    let verifiedBuilds: [String]
+    let memoryMB: Int
+    let cpus: Int
+
+    static let anisette = Profile(name: "anisette", majorVersion: 26, verifiedBuilds: ["25G83"],  // macOS 26.6.2
+                                  memoryMB: ProcessInfo.processInfo.physicalMemory <= 9 << 30 ? 1536 : 2048, cpus: 2)
+    static let ci = Profile(name: "ci", majorVersion: 27, verifiedBuilds: ["26B131"],  // macOS 27.2.1
+                            memoryMB: 3072, cpus: 4)
+
+    static func named(_ name: String) -> Profile {
+        switch name {
+        case "anisette": return anisette
+        case "ci": return ci
+        default: fail("unknown profile \(name) (anisette or ci)")
+        }
+    }
+
+    /// The profile a made bundle recorded; bundles from before profiles existed are anisette bundles.
+    static func of(_ b: Bundle_) -> Profile {
+        guard let text = try? String(contentsOf: b.profileFile, encoding: .utf8) else { return anisette }
+        return named(text.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
 }
 
 /// How big one VM is, kept in the bundle's config.json so it stays the same between boots. The
@@ -41,16 +73,15 @@ struct VMSettings: Codable {
 
     /// The appliance needs 1.5 GiB: macOS 26 doesn't boot in 1.25 GiB, and once its desktop services are trimmed
     /// (appliance-trim.sh) 1.5 GiB runs with no swap. A Mac with 8 GB gets that floor, one with more gets headroom.
-    static func defaults() -> VMSettings {
-        let small = ProcessInfo.processInfo.physicalMemory <= 9 << 30
-        return VMSettings(memoryMB: small ? 1536 : 2048, cpus: 2, displayWidth: 1920, displayHeight: 1200, ppi: 144, audio: false,
+    static func defaults(_ profile: Profile = .anisette) -> VMSettings {
+        return VMSettings(memoryMB: profile.memoryMB, cpus: profile.cpus, displayWidth: 1920, displayHeight: 1200, ppi: 144, audio: false,
                           anisettePort: 6970, idleSuspendSeconds: 300)
     }
 
     static func url(_ b: Bundle_) -> URL { b.dir.appendingPathComponent("config.json") }
 
     static func load(_ b: Bundle_) -> VMSettings {
-        var settings = defaults()
+        var settings = defaults(Profile.of(b))
         if let data = try? Data(contentsOf: url(b)) {
             guard let saved = try? JSONDecoder().decode(VMSettings.self, from: data) else { fail("unreadable \(url(b).path)") }
             settings = saved
@@ -126,20 +157,22 @@ func makeConfig(_ b: Bundle_, hardwareModel: VZMacHardwareModel, machineID: VZMa
 
 // MARK: install
 
-/// The restore images this flow has been verified with, end to end (install, recovery automation, trim, Apple accepting
-/// the anisette). core/src/vm.rs pins the download of the first one. APPARITION_VM_ALLOW_UNVERIFIED=1 lets any other macOS 26 build
-/// through, for trying the next one.
-let verifiedBuilds = ["25G83"]  // macOS 26.6.2
-
-func checkVerified(_ image: VZMacOSRestoreImage) {
-    guard image.operatingSystemVersion.majorVersion == 26 else { fail("only macOS 26 is supported") }
-    guard verifiedBuilds.contains(image.buildVersion) || ProcessInfo.processInfo.environment["APPARITION_VM_ALLOW_UNVERIFIED"] == "1" else {
-        fail("macOS build \(image.buildVersion) hasn't been verified with this VM (verified: \(verifiedBuilds.joined(separator: ", "))); APPARITION_VM_ALLOW_UNVERIFIED=1 tries it anyway")
+/// The restore images each profile has been verified with, end to end. The anisette profile's is install, recovery
+/// automation, trim and Apple accepting the anisette (core/src/vm.rs pins the download of its image); the ci profile's is
+/// install, a manual first boot and the CI job's own test run. APPARITION_VM_ALLOW_UNVERIFIED=1 lets any other build of the
+/// profile's macOS through, for trying the next one.
+func checkVerified(_ image: VZMacOSRestoreImage, _ profile: Profile) {
+    guard image.operatingSystemVersion.majorVersion == profile.majorVersion else {
+        fail("the \(profile.name) profile supports only macOS \(profile.majorVersion)")
+    }
+    guard profile.verifiedBuilds.contains(image.buildVersion) || ProcessInfo.processInfo.environment["APPARITION_VM_ALLOW_UNVERIFIED"] == "1" else {
+        fail("macOS build \(image.buildVersion) hasn't been verified with the \(profile.name) profile (verified: \(profile.verifiedBuilds.joined(separator: ", "))); APPARITION_VM_ALLOW_UNVERIFIED=1 tries it anyway")
     }
 }
 
 func create(ipsw: URL, dir: URL, diskGB: Int) async throws {
     let b = Bundle_(dir: dir)
+    let profile = Profile.named(ProcessInfo.processInfo.environment["APPARITION_VM_PROFILE"] ?? "anisette")
     guard diskGB >= 40, diskGB <= 1024 else { fail("diskGB must be 40...1024") }
     guard !FileManager.default.fileExists(atPath: dir.path) else { fail("bundle already exists; refusing to overwrite") }
     print("loading restore image…")
@@ -148,9 +181,10 @@ func create(ipsw: URL, dir: URL, diskGB: Int) async throws {
     guard let req = image.mostFeaturefulSupportedConfiguration else {
         fail("host can't run this image (no supported configuration)")
     }
-    checkVerified(image)
+    checkVerified(image, profile)
     try FileManager.default.createDirectory(at: dir.deletingLastPathComponent(), withIntermediateDirectories: true)
     guard mkdir(dir.path, 0o700) == 0 else { fail("could not create a new bundle; refusing to overwrite") }
+    try profile.name.write(to: b.profileFile, atomically: true, encoding: .utf8)
     try image.buildVersion.write(to: dir.appendingPathComponent("restore-build"), atomically: true, encoding: .utf8)
     let hw = req.hardwareModel
     let mid = VZMacMachineIdentifier()
@@ -163,7 +197,7 @@ func create(ipsw: URL, dir: URL, diskGB: Int) async throws {
     close(fd)
 
     let aux = try VZMacAuxiliaryStorage(creatingStorageAt: b.aux, hardwareModel: hw, options: [.allowOverwrite])
-    let settings = VMSettings.defaults()
+    let settings = VMSettings.defaults(profile)
     try settings.save(b)
     _ = try makeConfig(b, hardwareModel: hw, machineID: mid, aux: aux, settings: settings)
     print("CREATED \(dir.path)")
@@ -182,7 +216,7 @@ func configuration(_ dir: URL, network: Bool = false, minimumMemoryMB: Int = 0) 
 
 @MainActor func install(ipsw: URL, dir: URL) async throws {
     let image = try await VZMacOSRestoreImage.image(from: ipsw)
-    checkVerified(image)
+    checkVerified(image, Profile.of(Bundle_(dir: dir)))
     guard !FileManager.default.fileExists(atPath: dir.appendingPathComponent("installed").path) else {
         fail("already installed; refusing to erase this VM")
     }

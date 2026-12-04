@@ -97,6 +97,23 @@ arrive, use the newest.
 What to do: if your account needs the device prompt, or you'd rather not rely on SMS, use a real Mac as the companion (the
 desktop app's Companion tab, no VM). The VM is for when no Mac is available.
 
+## Profiles: a CI build machine
+
+A bundle has a profile, recorded when it is made and kept: `anisette` (everything above, and the default for bundles made
+before profiles) or `ci`, a stock macOS 27.2.1 (26B131) guest at 3 GiB and 4 CPUs with no trim, meant to be set up once by hand
+and then cloned (`cp -c` of the bundle, disk, aux and saved state, on one APFS volume) for each job of a self-hosted CI runner.
+Each profile has its own verified builds, and the runner refuses another profile's macOS.
+
+```sh
+APPARITION_VM_PROFILE=ci vm create UniversalMac_27.2.1_26B131_Restore.ipsw ci-golden.vm 80
+vm install UniversalMac_27.2.1_26B131_Restore.ipsw ci-golden.vm   # about 4 minutes
+vm run ci-golden.vm --network=on                                  # first-time setup in its window, by hand
+```
+
+A restore deletes the saved state it used (the disk moves on), so a clone needs its own copy of `suspended.vzvmsave`.
+The window is the way to do the first-time setup (Setup Assistant, automatic login, the runner, the Screen Recording and
+Automation permissions), and over Screen Sharing on a headless Mac.
+
 ## Without Apparition's app: UTM
 
 You can also make the VM yourself. Install macOS 26 or later in UTM, go through Setup Assistant, turn on automatic login, then
