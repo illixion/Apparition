@@ -1067,9 +1067,6 @@ pub async fn hand_off_pairing(app: AppHandle, state: Shared<'_>, udid: String) -
     let state = state.inner().clone();
     blocking(move || {
         let device = state.store.device(&udid).ok_or("That device isn't paired any more. Pair it again.")?;
-        if !state.store.has_app_pairing(&device.udid) {
-            return Err(rootcause::report!("There's no pairing for Apparition on {} yet: pair it again here first (an iPhone or iPad needs a cable, plugged straight into this computer), then try this.", device.name).into());
-        }
         let cancelled = AtomicBool::new(false);
         let pin = || match state.ask(&app, json!({ "kind": "pin", "again": true })) {
             Answer::Pin { pin } => digits(&pin),
@@ -1079,7 +1076,7 @@ pub async fn hand_off_pairing(app: AppHandle, state: Shared<'_>, udid: String) -
             }
         };
         let bundle_id = block_on(async {
-            let mut tunnel = state.store.connect_healing(&device, pin, &|what: &str| { let _ = app.emit("pair-status", what); }).await?;
+            let mut tunnel = reach_device(&state, &app, &device, pin).await?;
             // Every copy: installed under more than one signing account, each keeps its own pairing record.
             let copies = api::apparition_copies(&tunnel.installed_like(APPARITION_ID).await?);
             if copies.is_empty() { return Err(rootcause::report!("Apparition isn't installed on {}", device.name)); }
@@ -1091,6 +1088,38 @@ pub async fn hand_off_pairing(app: AppHandle, state: Shared<'_>, udid: String) -
         Ok(json!({ "device": device.name, "bundleId": bundle_id }))
     })
     .await
+}
+
+/// A tunnel to `device` for a troubleshooting action. It is tried over the network first, which pairs an iPhone or iPad
+/// again by itself when it turned this computer's pairing down. When that fails (no pairing for Apparition here yet,
+/// the device not answering on the network), a device on a cable is paired over USB and then reached with the new
+/// pairing. Says what it tried and what to check when neither works.
+async fn reach_device(state: &Arc<State>, app: &AppHandle, device: &api::PairedDevice, pin: impl Fn() -> String) -> Result<api::Tunnel, Report> {
+    let waiting = |what: &str| { let _ = app.emit("pair-status", what); };
+    let has_pairing = state.store.has_app_pairing(&device.udid);
+    let first = if has_pairing {
+        match state.store.connect_healing(device, &pin, &waiting).await {
+            Ok(tunnel) => return Ok(tunnel),
+            Err(error) => error,
+        }
+    } else {
+        rootcause::report!("There's no pairing for Apparition on {} yet", device.name)
+    };
+    if device.platform() != api::Platform::IOS {
+        return Err(first);
+    }
+    waiting(&format!("Couldn't reach {} over the network. Pairing over USB…", device.name));
+    match tokio::time::timeout(std::time::Duration::from_secs(90), state.store.pair_usb(&device.udid, &waiting)).await {
+        Ok(Ok((fresh, _))) => state.store.connect_verified(&fresh).await,
+        Ok(Err(usb)) => Err(rootcause::report!(
+            "{} (it needs a pairing, and pairing over USB failed too: {}). Plug it straight into this computer with a cable (a dock or hub can make pairing fail), unlock it, tap Trust if it asks, and try again.",
+            api::describe(&first), api::describe(&usb)
+        )),
+        Err(_) => Err(rootcause::report!(
+            "{} and pairing over USB didn't finish in time. Plug it straight into this computer with a cable, unlock it, tap Trust if it asks, and try again.",
+            api::describe(&first)
+        )),
+    }
 }
 
 /// Puts the iOS Developer Disk Image in Apparition on a paired iPhone or iPad, without reinstalling:
@@ -1110,7 +1139,7 @@ pub async fn send_developer_image(app: AppHandle, state: Shared<'_>, udid: Strin
             }
         };
         let bundle_id = block_on(async {
-            let mut tunnel = state.store.connect_healing(&device, pin, &|what: &str| { let _ = app.emit("pair-status", what); }).await?;
+            let mut tunnel = reach_device(&state, &app, &device, pin).await?;
             // The copy the install just made is known by its bundle id; otherwise every copy there is.
             let installed = tunnel.installed_like(APPARITION_ID).await?;
             let copies = match bundle_id.filter(|id| installed.contains(id)) {

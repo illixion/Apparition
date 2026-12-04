@@ -5326,19 +5326,19 @@
     }
   },
   "fix_pairing_hint": {
-    "en": "This computer made the pairing Apparition on the device uses, and can give it again without reinstalling anything. If the device no longer trusts this computer, pair it again first: an iPhone or iPad needs a cable plugged straight into this computer (a dock or hub can make pairing fail).",
+    "en": "This computer made the pairing Apparition on the device uses, and can give it again without reinstalling anything. If the device can't be reached or no longer trusts this computer, plug an iPhone or iPad straight into this computer first: it is paired over USB, then given the pairing (a dock or hub can make pairing fail).",
     "translations": {
       "de": {
         "state": "needs_review",
-        "value": "Dieser Computer hat die Kopplung erstellt, die Apparition auf dem Gerät verwendet, und kann sie erneut übergeben, ohne etwas neu zu installieren. Vertraut das Gerät diesem Computer nicht mehr, koppeln Sie es zuerst erneut: Ein iPhone oder iPad braucht ein Kabel direkt an diesem Computer (ein Dock oder Hub kann die Kopplung scheitern lassen)."
+        "value": "Dieser Computer hat die Kopplung erstellt, die Apparition auf dem Gerät verwendet, und kann sie erneut übergeben, ohne etwas neu zu installieren. Ist das Gerät nicht erreichbar oder vertraut es diesem Computer nicht mehr, schließen Sie ein iPhone oder iPad zuerst direkt an diesen Computer an: Es wird über USB gekoppelt und erhält dann die Kopplung (ein Dock oder Hub kann die Kopplung scheitern lassen)."
       },
       "ja": {
         "state": "needs_review",
-        "value": "このコンピュータが、デバイス上の Apparition が使うペアリングを作成しており、何も再インストールせずにもう一度渡せます。デバイスがこのコンピュータを信頼しなくなった場合は、先にペアリングし直してください。iPhone や iPad は、このコンピュータに直接つないだケーブルが必要です（ドックやハブを使うとペアリングに失敗することがあります）。"
+        "value": "このコンピュータが、デバイス上の Apparition が使うペアリングを作成しており、何も再インストールせずにもう一度渡せます。デバイスに接続できない、またはデバイスがこのコンピュータを信頼しなくなった場合は、先に iPhone や iPad をこのコンピュータに直接つないでください。USB でペアリングしてからペアリングを渡します（ドックやハブを使うとペアリングに失敗することがあります）。"
       },
       "ru": {
         "state": "needs_review",
-        "value": "Этот компьютер создал сопряжение, которое использует Apparition на устройстве, и может передать его снова без переустановки. Если устройство больше не доверяет этому компьютеру, сначала создайте сопряжение заново: iPhone или iPad нужно подключить кабелем прямо к этому компьютеру (док-станция или хаб могут помешать сопряжению)."
+        "value": "Этот компьютер создал сопряжение, которое использует Apparition на устройстве, и может передать его снова без переустановки. Если устройство недоступно или больше не доверяет этому компьютеру, сначала подключите iPhone или iPad кабелем прямо к этому компьютеру: сопряжение создаётся по USB, затем передаётся устройству (док-станция или хаб могут помешать сопряжению)."
       }
     }
   },
