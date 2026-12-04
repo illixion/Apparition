@@ -350,8 +350,9 @@ fn platform_expert_string(property: &CStr) -> Option<String> {
 
 /// The hardware fields AuthKit puts in a sign-in's client data, read from this Mac itself (never made up, never
 /// taken from a client): `X-Apple-I-SRL-NO` (serial number), `X-Apple-I-MLB` (logic board serial),
-/// `X-Apple-I-ROM` (the 12 hex digit ROM id Intel Macs keep in NVRAM; Apple silicon Macs have none, and AuthKit
-/// leaves it out as far as we can tell) and `X-Apple-I-Device-Configuration-Mode`. Only values of the right shape
+/// `X-Apple-I-ROM` (the 12 hex digit ROM id Intel Macs keep in NVRAM; an Apple silicon Mac keeps none, and from
+/// macOS 26 its akd sends one derived from the chip id, see `apple_silicon_rom`), `dc` (the colour) and
+/// `X-Apple-I-Device-Configuration-Mode`. Only values of the right shape
 /// are returned, so a field that can't be read is simply left out.
 pub fn hardware_fields() -> Vec<(&'static str, String)> {
     // `nvram` prints raw bytes as `%xx` and everything printable as itself (`%bd%c5%b9h%ee%a5`).
@@ -388,12 +389,17 @@ pub fn hardware_fields() -> Vec<(&'static str, String)> {
         Some(board) if board.is_empty() => fields.push(("X-Apple-I-MLB", board)),
         _ => {}
     }
+    let modern = writes_like_akd_26();
     if let Some(rom) = nvram("ROM").filter(|bytes| bytes.len() == 6) {
         // Lower case, as akd writes it.
         fields.push(("X-Apple-I-ROM", rom.iter().map(|byte| format!("{byte:02x}")).collect()));
+    } else if let Some(rom) = apple_silicon_rom().filter(|_| modern) {
+        fields.push(("X-Apple-I-ROM", rom));
     }
-    // `unknown` is what AuthKit itself reports when the machine has no colour (the VM's akd sent it).
-    fields.push(("dc", device_color().unwrap_or_else(|| "unknown".to_string())));
+    // `unknown` is what AuthKit itself reports when the machine has no colour (the VM's akd sent it). macOS 13's akd
+    // asked IOKit; 26's asks MobileGestalt (see `akd_26_fields`).
+    let color = if modern { mobile_gestalt_string(c"DeviceEnclosureColor").filter(|text| !text.is_empty()) } else { device_color() };
+    fields.push(("dc", color.unwrap_or_else(|| "unknown".to_string())));
     fields.push(("X-Apple-I-Device-Configuration-Mode", "0".to_string()));
     fields
 }
@@ -416,31 +422,67 @@ pub fn locale_fields() -> Vec<(&'static str, String)> {
     vec![("loc", format!("{language}_{region}")), ("cou", region)]
 }
 
-/// The fields a virtual machine's akd adds to an Xcode sign-in's client data, read from the machine and its user
-/// (traced in a macOS 26.6.2 guest, Xcode 27.2, December 2026; each value matched to the `AKDevice` getter that
-/// gives it): `lduid` (the user's GeneratedUID, `localUserUUID`), `X-Apple-I-MD-EUID` (the user id,
-/// `effectiveUserIdentifier`), `sdid` (MobileGestalt's UniqueDeviceID, `secureDeviceId`), `stableId` (that id, `_`
-/// and the GeneratedUID), and `dc` and `dec` as MobileGestalt's `DeviceColor` and `DeviceEnclosureColor` (`color`
-/// and `enclosureColor`; that akd doesn't ask IOKit's `IOPlatformGetDeviceColor` as macOS 13's does, which in a VM
-/// answers a made-up `#e1e1df`). Both are `unknown` in a VM.
-pub fn virtual_machine_fields() -> Vec<(&'static str, String)> {
-    let gestalt = |key: &CStr| mobile_gestalt_string(key).filter(|text| !text.is_empty()).unwrap_or_else(|| "unknown".to_string());
+/// This Mac's macOS major version (26 for 26.6.2).
+pub fn macos_major() -> Option<u32> {
+    sysctl_string("kern.osproductversion")?.split('.').next()?.parse().ok()
+}
+
+/// Whether this Mac's akd writes a sign-in the way macOS 26 and later do (traced in a macOS 26.6.2 virtual machine and
+/// on a physical Mac14,6 with macOS 27.2.1, Xcode 27.2, December 2026), rather than as macOS 13's does. A virtual
+/// machine counts whatever its version, as the anisette VM's guest has signed in this way.
+pub fn writes_like_akd_26() -> bool {
+    is_virtual_machine() || macos_major().is_some_and(|major| major >= 26)
+}
+
+/// `X-Apple-I-ROM` on an Apple silicon Mac, which keeps no ROM in NVRAM: AuthKit's `-[AKDevice
+/// _appleSiliconROMAddress]` takes the SHA-256 of the chip's ECID (MobileGestalt's `UniqueChipID`, its eight bytes
+/// as they lie in memory) and writes the digest's last six bytes in lower-case hex (read from AuthKit on macOS 27.2.1
+/// and checked against akd's own request, December 2026).
+fn apple_silicon_rom() -> Option<String> {
+    use sha2::{Digest, Sha256};
+    let chip = mobile_gestalt_i64(c"UniqueChipID").filter(|&chip| chip != 0)?;
+    Some(Sha256::digest(chip.to_le_bytes())[26..].iter().map(|byte| format!("{byte:02x}")).collect())
+}
+
+/// The fields akd on macOS 26 and later adds to an Xcode sign-in's client data beyond `hardware_fields`, read from
+/// the machine and its user (traced in a macOS 26.6.2 guest and on a physical macOS 27.2.1 Mac, Xcode 27.2, December
+/// 2026; each value matched to the `AKDevice` getter that gives it): `dec` (`color`, MobileGestalt's `DeviceColor`;
+/// `dc` is `enclosureColor`, `DeviceEnclosureColor`: the physical Mac answered `unknown` and `2`),
+/// `X-Apple-I-MD-EUID` (the user id, `effectiveUserIdentifier`), `lduid` (the user's GeneratedUID, `localUserUUID`),
+/// `sdid` and `X-Apple-I-SDID` (MobileGestalt's UniqueDeviceID, `secureDeviceId`: 40 hex digits in a VM,
+/// `00006xxx-…` on Apple silicon) and `stableId` (that id, `_` and the GeneratedUID). macOS 27's akd also copies the
+/// user and stable ids to `X-Apple-I-LDUID` and `X-Apple-I-Stable-ID`; 26's wasn't seen to.
+pub fn akd_26_fields() -> Vec<(&'static str, String)> {
     let mut fields = vec![
-        ("dc", gestalt(c"DeviceColor")),
-        ("dec", gestalt(c"DeviceEnclosureColor")),
+        ("dec", mobile_gestalt_string(c"DeviceColor").filter(|text| !text.is_empty()).unwrap_or_else(|| "unknown".to_string())),
         ("X-Apple-I-MD-EUID", unsafe { libc::geteuid() }.to_string()),
     ];
+    let newer = macos_major().is_some_and(|major| major >= 27);
     let user = generated_uid();
     if let Some(user) = &user {
         fields.push(("lduid", user.clone()));
+        if newer {
+            fields.push(("X-Apple-I-LDUID", user.clone()));
+        }
     }
-    if let Some(device) = mobile_gestalt_string(c"UniqueDeviceID").filter(|id| id.len() == 40 && id.chars().all(|c| c.is_ascii_hexdigit())) {
+    if let Some(device) = mobile_gestalt_string(c"UniqueDeviceID").filter(|id| is_device_udid(id)) {
         if let Some(user) = &user {
             fields.push(("stableId", format!("{device}_{user}")));
+            if newer {
+                fields.push(("X-Apple-I-Stable-ID", format!("{device}_{user}")));
+            }
         }
+        fields.push(("X-Apple-I-SDID", device.clone()));
         fields.push(("sdid", device));
     }
     fields
+}
+
+/// A device UDID as MobileGestalt gives it: 40 hex digits (Intel Macs and VMs), or Apple silicon's 8 hex digits, a
+/// hyphen and 16 more.
+fn is_device_udid(id: &str) -> bool {
+    let hex = |text: &str| text.chars().all(|c| c.is_ascii_hexdigit());
+    (id.len() == 40 && hex(id)) || (id.len() == 25 && id.as_bytes()[8] == b'-' && hex(&id[..8]) && hex(&id[9..]))
 }
 
 /// `dc`: the enclosure colour as `#rrggbb`, from IOKit's `IOPlatformGetDeviceColor("DeviceEnclosureColor")`, which
@@ -468,6 +510,40 @@ fn device_color() -> Option<String> {
         let status = get_color(key, &mut red, &mut green, &mut blue);
         CFRelease(key);
         (status == 0).then(|| format!("#{red:02x}{green:02x}{blue:02x}"))
+    }
+}
+
+/// A number answer of MobileGestalt (the chip's ECID, `UniqueChipID`).
+fn mobile_gestalt_i64(key: &CStr) -> Option<i64> {
+    #[link(name = "CoreFoundation", kind = "framework")]
+    unsafe extern "C" {
+        fn CFStringCreateWithCString(allocator: *const c_void, text: *const c_char, encoding: u32) -> *const c_void;
+        fn CFGetTypeID(object: *const c_void) -> usize;
+        fn CFNumberGetTypeID() -> usize;
+        fn CFNumberGetValue(number: *const c_void, kind: isize, value: *mut c_void) -> u8;
+        fn CFRelease(object: *const c_void);
+    }
+    const SINT64: isize = 4;
+    unsafe {
+        let library = libc::dlopen(c"/usr/lib/libMobileGestalt.dylib".as_ptr(), libc::RTLD_LAZY);
+        if library.is_null() {
+            return None;
+        }
+        let symbol = libc::dlsym(library, c"MGCopyAnswer".as_ptr());
+        if symbol.is_null() {
+            return None;
+        }
+        let copy_answer: unsafe extern "C" fn(*const c_void) -> *const c_void = std::mem::transmute(symbol);
+        let name = CFStringCreateWithCString(std::ptr::null(), key.as_ptr(), 0x0800_0100);
+        let value = copy_answer(name);
+        CFRelease(name);
+        if value.is_null() {
+            return None;
+        }
+        let mut number: i64 = 0;
+        let ok = CFGetTypeID(value) == CFNumberGetTypeID() && CFNumberGetValue(value, SINT64, (&mut number as *mut i64).cast()) != 0;
+        CFRelease(value);
+        ok.then_some(number)
     }
 }
 
@@ -508,7 +584,7 @@ fn mobile_gestalt_string(key: &CStr) -> Option<String> {
 /// `X-Apple-I-MD-RINFO`, the routing info AuthKit sends: 84215040 on macOS 11 and later and 17106176 on macOS 10
 /// (captured from akd on macOS 13.7.8 and 10.15.7).
 pub fn routing_info() -> &'static str {
-    match sysctl_string("kern.osproductversion").and_then(|version| version.split('.').next()?.parse::<u32>().ok()) {
+    match macos_major() {
         Some(major) if major < 11 => "17106176",
         _ => "84215040",
     }
@@ -611,6 +687,29 @@ mod tests {
         assert_eq!(Headers::from_json(&headers.to_json()), Some(headers));
         assert_eq!(Headers::from_json("{\"X-Apple-I-MD\": \"b3Rw\"}"), None);
         assert_eq!(Headers::from_json("not json"), None);
+    }
+
+    #[test]
+    fn a_device_udid_has_either_shape() {
+        assert!(is_device_udid(&"A".repeat(40)));
+        assert!(is_device_udid("00006021-0011223344556677"));
+        assert!(!is_device_udid("00006021_0011223344556677") && !is_device_udid("unknown") && !is_device_udid(""));
+    }
+
+    /// Prints the akd 26+ fields this Mac gives, as SHA-256 prefixes (short constants as they are), to compare with a
+    /// trace of akd's own request. `APPARITION_NATIVE=1`.
+    #[test]
+    fn reports_this_macs_akd_fields() {
+        use sha2::{Digest, Sha256};
+        if std::env::var_os("APPARITION_NATIVE").is_none() {
+            return;
+        }
+        let show = |value: &str| if value.len() <= 8 { format!("{value:?}") } else { format!("len {} h={}", value.len(), &format!("{:x}", Sha256::digest(value.as_bytes()))[..8]) };
+        println!("akd 26+: {}", writes_like_akd_26());
+        let fields = [("X-Mme-Device-Id", platform_uuid()), ("X-Apple-I-MD-LU", local_user_id())];
+        for (key, value) in fields.into_iter().chain(hardware_fields().into_iter().chain(akd_26_fields()).map(|(k, v)| (k, Some(v)))) {
+            println!("{key} = {}", value.as_deref().map(show).unwrap_or_else(|| "none".into()));
+        }
     }
 
     /// Prints which source works on this Mac, never the values. `APPARITION_NATIVE=1`.

@@ -218,16 +218,25 @@ impl GrandSlam {
                     extra.insert(name, HeaderValue::from_static(value));
                 }
             }
-            // A virtual Mac's akd (macOS 26.6.2, traced with Xcode 27.2) also sends the rest of the anisette and the
-            // auth type as headers.
-            if self.client_info.client_info.starts_with("<VirtualMac")
+            // akd on macOS 26 and later (a 26.6.2 guest and a physical 27.2.1 Mac, traced with Xcode 27.2) also sends
+            // the rest of the anisette and the auth type as headers, and 27's the user, device and stable ids too.
+            let description = &self.client_info.client_info;
+            if crate::anisette::writes_like_akd(description, 26)
                 && let Some(cpd) = body.get("Request").and_then(|request| request.as_dictionary()).and_then(|request| request.get("cpd")).and_then(|cpd| cpd.as_dictionary())
             {
-                for (key, header) in [
+                let newer: &[(&str, &'static str)] = if crate::anisette::writes_like_akd(description, 27) {
+                    &[("X-Apple-I-LDUID", "x-apple-i-lduid"), ("X-Apple-I-SDID", "x-apple-i-sdid"), ("X-Apple-I-Stable-ID", "x-apple-i-stable-id")]
+                } else {
+                    &[]
+                };
+                for &(key, header) in [
                     ("X-Apple-I-MD", "x-apple-i-md"),
                     ("X-Apple-I-MD-LU", "x-apple-i-md-lu"),
                     ("X-Apple-I-MD-RINFO", "x-apple-i-md-rinfo"),
-                ] {
+                ]
+                .iter()
+                .chain(newer)
+                {
                     let header = reqwest::header::HeaderName::from_static(header);
                     if let Some(value) = cpd.get(key).and_then(|value| value.as_string()).and_then(|value| HeaderValue::from_str(value).ok()) {
                         extra.entry(header).or_insert(value);

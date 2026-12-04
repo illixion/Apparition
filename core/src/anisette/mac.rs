@@ -91,7 +91,8 @@ async fn headers_for(request: HeadersRequest) -> Result<Value, Report> {
     // same whatever its source: its akd signs Xcode in with the guest's own IOPlatformUUID, user hash, serial,
     // ROM, empty MLB, colour and locale (traced in a macOS 26.6.2 guest with Xcode 27.2, December 2026). On a
     // real Mac the helper's headers carry what AuthKit sends and keep the client's device id, as before.
-    if super::native::source() == Some(super::native::Source::AOSKit) || super::native::is_virtual_machine() {
+    let filled = super::native::source() == Some(super::native::Source::AOSKit) || super::native::is_virtual_machine();
+    if filled {
         if let Some(uuid) = super::native::platform_uuid() {
             reply["X-Mme-Device-Id"] = Value::String(uuid);
         }
@@ -109,10 +110,13 @@ async fn headers_for(request: HeadersRequest) -> Result<Value, Report> {
         // began to prefer a provider's.
         object.remove("X-Mme-Device-Id");
     }
-    // And the user and device ids a virtual machine's akd adds.
-    if super::native::is_virtual_machine() {
-        for (key, value) in super::native::virtual_machine_fields() {
-            reply[key] = Value::String(value);
+    // And the user and device ids akd adds on macOS 26 and later, in a virtual machine or not (traced in a 26.6.2
+    // guest and on a physical 27.2.1 Mac). What AuthKit itself gave stays.
+    if filled && super::native::writes_like_akd_26() {
+        if let Some(object) = reply.as_object_mut() {
+            for (key, value) in super::native::akd_26_fields() {
+                object.entry(key).or_insert(Value::String(value));
+            }
         }
     }
     // A real Mac's own sign-in is written the way its akd writes it (cpd types and keys: isideload's

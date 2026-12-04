@@ -142,10 +142,11 @@ impl AnisetteData {
             cpd.insert("capp".into(), plist::Value::String("Xcode".into()));
             cpd.insert("cbid".into(), plist::Value::String("com.apple.dt.Xcode".into()));
             cpd.insert("icdrsDisabled".into(), plist::Value::Boolean(false));
-            if self.device_description.starts_with("<VirtualMac") {
-                // A virtual Mac's akd (the anisette VM's guest, macOS 26.6.2, traced with Xcode 27.2 in December
-                // 2026) writes the request id in upper case and adds the sign-in's flow id and these flags. It
-                // sends the locale and time zone AuthKit lists only to fetchAuthMode, not in the client data.
+            if writes_like_akd(&self.device_description, 26) {
+                // akd on macOS 26 and later (the anisette VM's 26.6.2 guest and a physical Mac on 27.2.1, traced with
+                // Xcode 27.2 in December 2026) writes the request id in upper case and adds the sign-in's flow id and
+                // these flags. It sends the locale and time zone AuthKit lists only to fetchAuthMode, not in the
+                // client data.
                 cpd.insert("X-Apple-I-Request-UUID".into(), plist::Value::String(uuid::Uuid::new_v4().to_string().to_uppercase()));
                 cpd.insert("X-Apple-I-Flow-Id".into(), plist::Value::String(self.flow_id.clone()));
                 cpd.insert("fcd".into(), plist::Value::Boolean(true));
@@ -170,6 +171,16 @@ impl AnisetteData {
             }
         }
     }
+}
+
+/// Whether the Mac an `X-MMe-Client-Info` describes (`<Mac14,6> <macOS;27.2.1;26B131> <…>`) runs macOS `major` or
+/// later, so that its akd writes a sign-in that version's way. A virtual Mac counts from 26 whatever it claims: the
+/// anisette VM's guest signs in that way.
+pub fn writes_like_akd(device_description: &str, major: u32) -> bool {
+    let claimed = device_description
+        .split_once("<macOS;")
+        .and_then(|(_, rest)| rest.split(['.', ';', '>']).next()?.parse::<u32>().ok());
+    claimed.is_some_and(|claimed| claimed >= major) || (major <= 26 && device_description.starts_with("<VirtualMac"))
 }
 
 /// `2026-11-12T09:30:05Z`: an instant as Apple's clients write `X-Apple-I-Client-Time`.
@@ -378,7 +389,16 @@ mod tests {
         assert_eq!(cpd.get("webAccessEnabled").and_then(|v| v.as_boolean()), Some(false));
         assert!(cpd.get("X-Apple-I-Locale").is_none() && cpd.get("X-Apple-I-TimeZone").is_none());
         assert_eq!(get(&cpd, "sdid"), Some("SDID"));
-        // A physical Mac keeps the macOS 13 profile: lower-case request id, none of these.
+        // A physical Mac on 26 or later writes it the same way (traced on macOS 27.2.1).
+        let mut physical = sample(&guest);
+        physical.native_mac = true;
+        physical.device_description = "<Mac14,6> <macOS;27.2.1;26B131> <com.apple.AuthKit/1 (com.apple.akd/1.0)>".into();
+        let cpd = physical.get_client_provided_data();
+        let id = cpd.get("X-Apple-I-Request-UUID").and_then(|v| v.as_string()).unwrap();
+        assert_eq!(id.to_uppercase(), id);
+        assert_eq!(cpd.get("fcd").and_then(|v| v.as_boolean()), Some(true));
+        assert!(cpd.get("X-Apple-I-Locale").is_none());
+        // A physical Mac before 26 keeps the macOS 13 profile: lower-case request id, none of these.
         let mut real = sample(&guest);
         real.native_mac = true;
         real.device_description = "<MacBookPro15,2> <macOS;13.7.8;22H730> <com.apple.AuthKit/1 (com.apple.akd/1.0)>".into();
@@ -388,6 +408,16 @@ mod tests {
         for absent in ["X-Apple-I-Flow-Id", "fcd", "generatePrk", "webAccessEnabled"] {
             assert!(cpd.get(absent).is_none(), "{absent}");
         }
+    }
+
+    #[test]
+    fn the_akd_version_is_read_from_the_description() {
+        let akd = |text: &str, major| writes_like_akd(&format!("{text} <com.apple.AuthKit/1 (com.apple.akd/1.0)>"), major);
+        assert!(akd("<Mac14,6> <macOS;27.2.1;26B131>", 26) && akd("<Mac14,6> <macOS;27.2.1;26B131>", 27));
+        assert!(akd("<Mac16,1> <macOS;26.1;25B78>", 26) && !akd("<Mac16,1> <macOS;26.1;25B78>", 27));
+        assert!(!akd("<MacBookPro15,2> <macOS;13.7.8;22H730>", 26) && !akd("<MacBookPro15,2> <macOS;15.8.3;24H1>", 26));
+        assert!(akd("<VirtualMac2,1> <macOS;26.6.2;25G83>", 26) && !akd("<VirtualMac2,1> <macOS;26.6.2;25G83>", 27));
+        assert!(!akd("<iMac20,1> <Mac OS X;10.15.7;19H2026>", 26) && !akd("", 26));
     }
 
     #[test]
