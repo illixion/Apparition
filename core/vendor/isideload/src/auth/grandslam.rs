@@ -112,10 +112,13 @@ impl GrandSlam {
             .url_bag
             .get_string(key)
             .context("Unable to find key in URL bag")?;
-        // Apple's edge answers a bare HTML 403 to a POST on exactly `/grandslam/GsService2` and takes
-        // `/grandslam/GsService2/`. The URL bag still lists the first form.
-        if key == "gsService" && url.ends_with("/grandslam/GsService2") {
-            url.push('/');
+        // Apple's edge answered a bare HTML 403 to a POST on exactly `/grandslam/GsService2` from clients that
+        // didn't send `X-Apple-I-MD-M` as a header, and took `/grandslam/GsService2/`. That slashed path is the
+        // legacy one: a sample of requests on it got 503 about 70% of the time (#22), while every request that
+        // goes to the form the URL bag lists, as Apple's own clients do, and carries the header was answered
+        // (see `plist_request`, which sends it). So gsa.apple.com gets the bag's form; other hosts keep the slash.
+        if key == "gsService" {
+            url = gs_service_url(url);
         }
         Ok(url)
     }
@@ -181,13 +184,31 @@ impl GrandSlam {
         additional_headers: Option<HeaderMap>,
         retry_limit: Option<u32>,
     ) -> Result<Dictionary, Report> {
+        // Apple's own clients (akd) send the machine ID and the device ID as HTTP headers as well as inside the
+        // cpd. A request without `X-Apple-I-MD-M` is answered 503 far more often (Xcode's own requests, rewritten
+        // without it, turned from 200 to 503 in every sample; #22), so they are sent the way akd sends them.
+        let mut extra = additional_headers.clone().unwrap_or_else(reqwest::header::HeaderMap::new);
+        if let Some(cpd) = body.get("Request").and_then(|request| request.as_dictionary()).and_then(|request| request.get("cpd")).and_then(|cpd| cpd.as_dictionary()) {
+            for (key, header) in [
+                ("X-Apple-I-MD-M", reqwest::header::HeaderName::from_static("x-apple-i-md-m")),
+                ("X-Mme-Device-Id", reqwest::header::HeaderName::from_static("x-mme-device-id")),
+            ] {
+                if extra.contains_key(&header) {
+                    continue;
+                }
+                if let Some(value) = cpd.get(key).and_then(|value| value.as_string()).and_then(|value| HeaderValue::from_str(value).ok()) {
+                    extra.insert(header, value);
+                }
+            }
+        }
+        // gsa.apple.com is sent the content type Apple's own clients send there; the other hosts keep `text/xml`,
+        // the one value both hosts' edge rules let through (see `base_headers`).
+        if url.starts_with("https://gsa.apple.com/") && !extra.contains_key(reqwest::header::CONTENT_TYPE) {
+            extra.insert(reqwest::header::CONTENT_TYPE, HeaderValue::from_static("text/x-xml-plist"));
+        }
         let result = self
             .post(url)?
-            .headers(
-                additional_headers
-                    .clone()
-                    .unwrap_or_else(reqwest::header::HeaderMap::new),
-            )
+            .headers(extra)
             .body(plist_to_xml_string(body))
             .send()
             .await
@@ -343,6 +364,15 @@ impl GrandSlam {
     }
 }
 
+/// The sign-in service's address as it is requested: gsa.apple.com gets the form the URL bag lists, which is what
+/// Apple's own clients request; the other hosts get a trailing slash (see `GrandSlam::get_url`).
+fn gs_service_url(mut url: String) -> String {
+    if url.ends_with("/grandslam/GsService2") && !url.starts_with("https://gsa.apple.com/") {
+        url.push('/');
+    }
+    url
+}
+
 fn windows_client_provided_data(cpd: &mut Dictionary) {
     for key in ["bootstrap", "ckgen", "icscrec", "pbe", "winprot", "wpbe"] {
         cpd.insert(key.into(), plist::Value::Boolean(true));
@@ -355,6 +385,13 @@ fn windows_client_provided_data(cpd: &mut Dictionary) {
 #[cfg(test)]
 mod windows_cpd_tests {
     use super::*;
+    #[test]
+    fn gsa_is_requested_as_the_url_bag_lists_it_and_other_hosts_keep_the_slash() {
+        assert_eq!(gs_service_url("https://gsa.apple.com/grandslam/GsService2".into()), "https://gsa.apple.com/grandslam/GsService2");
+        assert_eq!(gs_service_url("https://gsd.apple.com/grandslam/GsService2".into()), "https://gsd.apple.com/grandslam/GsService2/");
+        assert_eq!(gs_service_url("https://gsd.apple.com/grandslam/GsService2/".into()), "https://gsd.apple.com/grandslam/GsService2/");
+    }
+
     #[test]
     fn windows_and_mac_requests_both_carry_the_xcode_headers() {
         let info = |platform: &str| AnisetteClientInfo { client_info: platform.into(), user_agent: "test".into() };
