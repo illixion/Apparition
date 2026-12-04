@@ -589,12 +589,23 @@ fn mobile_gestalt_string(key: &CStr) -> Option<String> {
     }
 }
 
-/// `X-Apple-I-MD-RINFO`, the routing info AuthKit sends: 84215040 on macOS 11 and later and 17106176 on macOS 10
-/// (captured from akd on macOS 13.7.8 and 10.15.7).
+/// `X-Apple-I-MD-RINFO`, the routing info Apple's clients send. It tracks the provisioning generation, not the
+/// hardware: the same Mac sent 84215040 on macOS 13 and 50660608 on macOS 15 (traced December 2026). Only the
+/// AOSKit path uses this, as a fallback: there AOSKit returns the machine id and one-time password but no routing
+/// info, and no clean API on a SIP-on Mac exposes the real value (AuthKit gates it behind an entitlement only the
+/// SIP-off helper has; `+[AOSUtilities retrieveOTPHeadersForDSID:]` omits it; a FairPlay/ADI read is off limits).
+/// On the helper and VM paths AuthKit's own value is used instead (it overwrites this in `mac.rs`), so those are
+/// exact. Values observed from genuine akd: 10.15.7 → 17106176, 13.7.8 → 84215040, 15.8.3 and 27.2.1 → 50660608;
+/// macOS 14 is grouped with 15 (its own value was never traced).
 pub fn routing_info() -> &'static str {
-    match macos_major() {
+    routing_info_for(macos_major())
+}
+
+fn routing_info_for(major: Option<u32>) -> &'static str {
+    match major {
         Some(major) if major < 11 => "17106176",
-        _ => "84215040",
+        Some(major) if major < 14 => "84215040",
+        _ => "50660608",
     }
 }
 
@@ -695,6 +706,20 @@ mod tests {
         assert_eq!(Headers::from_json(&headers.to_json()), Some(headers));
         assert_eq!(Headers::from_json("{\"X-Apple-I-MD\": \"b3Rw\"}"), None);
         assert_eq!(Headers::from_json("not json"), None);
+    }
+
+    #[test]
+    fn routing_info_matches_the_traced_value_for_each_macos_generation() {
+        // Anchors from genuine akd (December 2026): 10.15.7, 13.7.8, and 15.8.3 / 27.2.1. This is only the AOSKit
+        // fallback; the helper and VM paths send AuthKit's own value.
+        assert_eq!(routing_info_for(Some(10)), "17106176");
+        assert_eq!(routing_info_for(Some(13)), "84215040");
+        assert_eq!(routing_info_for(Some(15)), "50660608");
+        assert_eq!(routing_info_for(Some(27)), "50660608");
+        // macOS 14 is untraced; it is grouped with 15.
+        assert_eq!(routing_info_for(Some(14)), "50660608");
+        // An unknown version falls to the current value rather than nothing.
+        assert_eq!(routing_info_for(None), "50660608");
     }
 
     #[test]
