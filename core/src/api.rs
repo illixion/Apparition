@@ -650,17 +650,34 @@ impl Tunnel {
 /// Apparition's bundle ID. An installed app whose ID starts with it gets the signing handoff.
 pub const APPARITION_ID: &str = "com.illixion.apparition";
 
-/// The Apparition app among the apps a device has under its id's prefix: other Apparitions (the probes, a copy kept
-/// under another name) share the prefix, so the one named exactly is the app, and it is used whenever it is there.
-/// Without it, a single match is the answer; none or several is an error that says so.
-pub fn apparition_among(installed: &[String], device: &str) -> Result<String, rootcause::Report> {
-    if let Some(exact) = installed.iter().find(|id| id.as_str() == APPARITION_ID) {
-        return Ok(exact.clone());
+/// Whether `id` is a copy of the Apparition app: the id itself, or it with one more segment, the signing team's id
+/// (what a free Apple ID's install gets, `com.illixion.apparition.ABCDE12345`). The probes and other apps that share the
+/// prefix have segments of their own after it.
+fn is_apparition_copy(id: &str) -> bool {
+    id == APPARITION_ID
+        || id.strip_prefix(APPARITION_ID).and_then(|rest| rest.strip_prefix('.')).is_some_and(|team| {
+            team.len() == 10 && team.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit())
+        })
+}
+
+/// The copies of the Apparition app among the apps a device has under its id's prefix. More than one when it was
+/// installed under more than one signing account. With none recognised, a lone app under the prefix counts.
+pub fn apparition_copies(installed: &[String]) -> Vec<String> {
+    let copies: Vec<String> = installed.iter().filter(|id| is_apparition_copy(id)).cloned().collect();
+    match (copies.is_empty(), installed) {
+        (true, [one]) => vec![one.clone()],
+        _ => copies,
     }
-    match installed {
+}
+
+/// The one Apparition app on a device, for what can go to only one: an error that says so for none, or for copies under
+/// several accounts, where the install that put it there knows which (its bundle id) and this does not.
+pub fn apparition_among(installed: &[String], device: &str) -> Result<String, rootcause::Report> {
+    match apparition_copies(installed).as_slice() {
         [one] => Ok(one.clone()),
-        [] => Err(rootcause::report!("Apparition isn't installed on {device}")),
-        several => Err(rootcause::report!("Several Apparitions are installed on {device}, none of them {APPARITION_ID}: {}", several.join(", "))),
+        [] if installed.is_empty() => Err(rootcause::report!("Apparition isn't installed on {device}")),
+        [] => Err(rootcause::report!("None of the apps starting {APPARITION_ID} on {device} is Apparition itself: {}", installed.join(", "))),
+        several => Err(rootcause::report!("{device} has Apparition under more than one signing account: {}", several.join(", "))),
     }
 }
 /// The RemotePairing port on visionOS; mDNS says when it differs.
@@ -1468,12 +1485,20 @@ mod desktop {
 #[cfg(test)]
 mod tests {
     #[test]
-    fn the_apparition_app_is_the_one_named_exactly_among_the_probes() {
+    fn the_apparition_app_is_told_from_the_probes_and_found_under_each_account() {
         let ids = |list: &[&str]| list.iter().map(|id| id.to_string()).collect::<Vec<_>>();
-        assert_eq!(super::apparition_among(&ids(&["com.illixion.apparition.probe", "com.illixion.apparition"]), "Phone").unwrap(), super::APPARITION_ID);
+        // A free account's copy carries the team's id; the probes have a segment of their own.
+        let installed = ids(&["com.illixion.apparition.tailnetprobe.ABCDE12345", "com.illixion.apparition.ABCDE12345"]);
+        assert_eq!(super::apparition_among(&installed, "Phone").unwrap(), "com.illixion.apparition.ABCDE12345");
+        assert_eq!(super::apparition_among(&ids(&["com.illixion.apparition", "com.illixion.apparition.probe"]), "Phone").unwrap(), super::APPARITION_ID);
+        // Installed under two accounts: both are copies, and the one-only callers are told so.
+        let two = ids(&["com.illixion.apparition.ABCDE12345", "com.illixion.apparition.FGHIJ67890", "com.illixion.apparition.probe"]);
+        assert_eq!(super::apparition_copies(&two).len(), 2);
+        assert!(super::apparition_among(&two, "Phone").unwrap_err().to_string().contains("more than one signing account"));
+        // A lone app under the prefix is taken as it is; probes alone are not Apparition.
         assert_eq!(super::apparition_among(&ids(&["com.illixion.apparition.copy"]), "Phone").unwrap(), "com.illixion.apparition.copy");
+        assert!(super::apparition_among(&ids(&["com.illixion.apparition.a", "com.illixion.apparition.b"]), "Phone").is_err());
         assert!(super::apparition_among(&[], "Phone").unwrap_err().to_string().contains("isn't installed"));
-        assert!(super::apparition_among(&ids(&["com.illixion.apparition.a", "com.illixion.apparition.b"]), "Phone").unwrap_err().to_string().contains("Several"));
     }
 
     use super::{BuildSigning, Slot};

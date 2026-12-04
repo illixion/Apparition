@@ -1638,7 +1638,7 @@ function offerDeveloperImage(/** @type {HTMLElement} */ after, /** @type {any} *
     setBusy(get, true);
     skip.disabled = true;
     try {
-      await invoke("send_developer_image", { udid: result.udid, allowDownload: true });
+      await invoke("send_developer_image", { udid: result.udid, allowDownload: true, bundleId: result.bundleId ?? null });
       status.textContent = `The image is on ${result.deviceName ?? "the device"}. JIT can mount it after a restart.`;
       get.hidden = skip.hidden = true;
     } catch (error) {

@@ -1080,9 +1080,13 @@ pub async fn hand_off_pairing(app: AppHandle, state: Shared<'_>, udid: String) -
         };
         let bundle_id = block_on(async {
             let mut tunnel = state.store.connect_healing(&device, pin, &|what: &str| { let _ = app.emit("pair-status", what); }).await?;
-            let bundle_id = api::apparition_among(&tunnel.installed_like(APPARITION_ID).await?, &device.name)?;
-            state.store.hand_over_pairing(&mut tunnel, &bundle_id, &device.udid).await?;
-            Ok::<_, Report>(bundle_id)
+            // Every copy: installed under more than one signing account, each keeps its own pairing record.
+            let copies = api::apparition_copies(&tunnel.installed_like(APPARITION_ID).await?);
+            if copies.is_empty() { return Err(rootcause::report!("Apparition isn't installed on {}", device.name)); }
+            for copy in &copies {
+                state.store.hand_over_pairing(&mut tunnel, copy, &device.udid).await?;
+            }
+            Ok::<_, Report>(copies.join(", "))
         })?;
         Ok(json!({ "device": device.name, "bundleId": bundle_id }))
     })
@@ -1093,7 +1097,7 @@ pub async fn hand_off_pairing(app: AppHandle, state: Shared<'_>, udid: String) -
 /// Xcode's if this Mac has it, else the copy downloaded earlier, else (only with `allow_download`,
 /// which the page sets after asking) a download from github.com.
 #[tauri::command]
-pub async fn send_developer_image(app: AppHandle, state: Shared<'_>, udid: String, allow_download: bool) -> Result<Value, Failure> {
+pub async fn send_developer_image(app: AppHandle, state: Shared<'_>, udid: String, allow_download: bool, bundle_id: Option<String>) -> Result<Value, Failure> {
     let state = state.inner().clone();
     blocking(move || {
         let device = state.store.device(&udid).ok_or("That device isn't paired any more. Pair it again.")?;
@@ -1107,9 +1111,17 @@ pub async fn send_developer_image(app: AppHandle, state: Shared<'_>, udid: Strin
         };
         let bundle_id = block_on(async {
             let mut tunnel = state.store.connect_healing(&device, pin, &|what: &str| { let _ = app.emit("pair-status", what); }).await?;
-            let bundle_id = api::apparition_among(&tunnel.installed_like(APPARITION_ID).await?, &device.name)?;
-            state.store.hand_over_ddi_for(&mut tunnel, &bundle_id, device.platform(), &|_| allow_download).await?;
-            Ok::<_, Report>(bundle_id)
+            // The copy the install just made is known by its bundle id; otherwise every copy there is.
+            let installed = tunnel.installed_like(APPARITION_ID).await?;
+            let copies = match bundle_id.filter(|id| installed.contains(id)) {
+                Some(known) => vec![known],
+                None => api::apparition_copies(&installed),
+            };
+            if copies.is_empty() { return Err(rootcause::report!("Apparition isn't installed on {}", device.name)); }
+            for copy in &copies {
+                state.store.hand_over_ddi_for(&mut tunnel, copy, device.platform(), &|_| allow_download).await?;
+            }
+            Ok::<_, Report>(copies.join(", "))
         })?;
         Ok(json!({ "device": device.name, "bundleId": bundle_id }))
     })
