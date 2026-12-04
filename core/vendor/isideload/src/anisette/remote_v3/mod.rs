@@ -259,7 +259,11 @@ impl RemoteV3AnisetteProvider {
                 extra,
             } => {
                 // Apparition's own server marks the anisette of the Mac it runs on (see anisette/mac.rs).
-                let native_mac = extra.get(NATIVE_MAC_MARKER).and_then(|value| value.as_str()) == Some("mac");
+                // So does a macOS guest's AuthKit (the anisette VM's): it claims a Mac and carries Apple's device
+                // attestation (`x-apple-baa-*`), which only a genuine akd's headers have, and its akd writes the
+                // same sign-in a real Mac's does. An older server of ours in such a guest doesn't mark itself.
+                let native_mac = extra.get(NATIVE_MAC_MARKER).and_then(|value| value.as_str()) == Some("mac")
+                    || (client_info.client_info.contains("<macOS;") && extra.keys().any(|key| key.to_ascii_lowercase().starts_with("x-apple-baa-")));
                 Ok(AnisetteDataResponse::Data(AnisetteData {
                 machine_id,
                 one_time_password,
