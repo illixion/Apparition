@@ -343,6 +343,41 @@ pub fn platform_uuid() -> Option<String> {
     }
 }
 
+/// `X-Apple-I-MD-RINFO`, the routing info AuthKit sends: 84215040 on macOS 11 and later and 17106176 on macOS 10
+/// (captured from akd on macOS 13.7.8 and 10.15.7).
+pub fn routing_info() -> &'static str {
+    match sysctl_string("kern.osproductversion").and_then(|version| version.split('.').next()?.parse::<u32>().ok()) {
+        Some(major) if major < 11 => "17106176",
+        _ => "84215040",
+    }
+}
+
+/// `X-Apple-I-MD-LU` as AuthKit sends it: the SHA-256 of the signed-in user's `GeneratedUID`, in upper case hex
+/// (checked against akd's own request on macOS 13.7.8).
+pub fn local_user_id() -> Option<String> {
+    use sha2::{Digest, Sha256};
+    let user = unsafe {
+        let entry = libc::getpwuid(libc::getuid());
+        if entry.is_null() {
+            return None;
+        }
+        CStr::from_ptr((*entry).pw_name).to_str().ok()?.to_string()
+    };
+    let output = std::process::Command::new("/usr/bin/dscl").args([".", "-read", &format!("/Users/{user}"), "GeneratedUID"]).output().ok()?;
+    let text = String::from_utf8(output.stdout).ok()?;
+    let uid = text.split_whitespace().last().filter(|uid| uid.len() == 36 && uid.chars().all(|c| c.is_ascii_hexdigit() || c == '-'))?;
+    Some(Sha256::digest(uid.as_bytes()).iter().map(|byte| format!("{byte:02X}")).collect())
+}
+
+/// Whether this Mac is a virtual machine (the host's hypervisor reports itself).
+pub fn is_virtual_machine() -> bool {
+    let name = CString::new("kern.hv_vmm_present").unwrap();
+    let mut value: i32 = 0;
+    let mut length = std::mem::size_of::<i32>();
+    let status = unsafe { libc::sysctlbyname(name.as_ptr(), (&mut value as *mut i32).cast(), &mut length, std::ptr::null_mut(), 0) };
+    status == 0 && value != 0
+}
+
 fn sysctl_string(name: &str) -> Option<String> {
     let name = CString::new(name).ok()?;
     let mut buffer = [0u8; 256];

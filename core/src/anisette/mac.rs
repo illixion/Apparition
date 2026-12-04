@@ -16,7 +16,6 @@ use rootcause::prelude::*;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-const RINFO: &str = "17106176";
 /// How long the server waits for the client's next message while provisioning.
 const STEP: Duration = Duration::from_secs(60);
 
@@ -82,7 +81,7 @@ async fn headers_for(request: HeadersRequest) -> Result<Value, Report> {
         "result": "Headers",
         "X-Apple-I-MD-M": headers.machine_id,
         "X-Apple-I-MD": headers.one_time_password,
-        "X-Apple-I-MD-RINFO": RINFO,
+        "X-Apple-I-MD-RINFO": super::native::routing_info(),
     });
     for (key, value) in headers.extra {
         reply[key] = Value::String(value);
@@ -94,10 +93,20 @@ async fn headers_for(request: HeadersRequest) -> Result<Value, Report> {
         if let Some(uuid) = super::native::platform_uuid() {
             reply["X-Mme-Device-Id"] = Value::String(uuid);
         }
+        // And this Mac's own local-user id, which AuthKit sends as X-Apple-I-MD-LU (the SHA-256 of the user's
+        // GeneratedUID), in place of one made up per install.
+        if let Some(id) = super::native::local_user_id() {
+            reply["X-Apple-I-MD-LU"] = Value::String(id);
+        }
     } else if let Some(object) = reply.as_object_mut() {
         // Whatever else AuthKit lists, the device id stays the client's own, as it was before the client
         // began to prefer a provider's.
         object.remove("X-Mme-Device-Id");
+    }
+    // A real Mac's own sign-in is written the way its akd writes it (cpd types and keys: isideload's
+    // `native_mac`). A virtual machine keeps the profile it has signed in with.
+    if super::native::source() == Some(super::native::Source::AOSKit) || !super::native::is_virtual_machine() {
+        reply["X-Apparition-Native"] = Value::String("mac".into());
     }
     Ok(reply)
 }

@@ -201,6 +201,21 @@ impl GrandSlam {
                 }
             }
         }
+        // A Mac's sign-in is described the way its akd describes it: for Xcode (the client app the Xcode token is
+        // for), with the headers akd puts on every GrandSlam request.
+        if self.client_info.client_info.contains("macOS;") && url.starts_with("https://gsa.apple.com/") {
+            for (name, value) in [
+                ("x-apple-client-app-name", "Xcode"),
+                ("x-apple-i-client-bundle-id", "com.apple.dt.Xcode"),
+                ("accept", "*/*"),
+                ("accept-language", "en-US,en;q=0.9"),
+            ] {
+                let name = reqwest::header::HeaderName::from_static(name);
+                if !extra.contains_key(&name) {
+                    extra.insert(name, HeaderValue::from_static(value));
+                }
+            }
+        }
         // gsa.apple.com is sent the content type Apple's own clients send there; the other hosts keep `text/xml`,
         // the one value both hosts' edge rules let through (see `base_headers`).
         if url.starts_with("https://gsa.apple.com/") && !extra.contains_key(reqwest::header::CONTENT_TYPE) {

@@ -257,7 +257,10 @@ impl RemoteV3AnisetteProvider {
                 one_time_password,
                 routing_info,
                 extra,
-            } => Ok(AnisetteDataResponse::Data(AnisetteData {
+            } => {
+                // Apparition's own server marks the anisette of the Mac it runs on (see anisette/mac.rs).
+                let native_mac = extra.get(NATIVE_MAC_MARKER).and_then(|value| value.as_str()) == Some("mac");
+                Ok(AnisetteDataResponse::Data(AnisetteData {
                 machine_id,
                 one_time_password,
                 routing_info,
@@ -265,9 +268,11 @@ impl RemoteV3AnisetteProvider {
                 device_unique_identifier: state.get_device_id(),
                 local_user_id: hex::encode(state.get_md_lu()),
                 legacy_device_id: state.get_legacy_device_id(),
-                extra: extra.into_iter().filter_map(|(key, value)| Some((key, value.as_str()?.to_string()))).collect(),
+                extra: extra.into_iter().filter(|(key, _)| key != NATIVE_MAC_MARKER).filter_map(|(key, value)| Some((key, value.as_str()?.to_string()))).collect(),
+                native_mac,
                 generated_at: SystemTime::now(),
-            })),
+            }))
+            }
             AnisetteHeaders::GetHeadersError { message } => {
                 // Apparition's server says "isn't provisioned" (with ADI's code) rather than -45061.
                 if message.contains("-45061") || message.to_lowercase().contains("provision") {
@@ -502,6 +507,10 @@ enum ProvisioningMessage {
     StartProvisioningError { message: String },
     EndProvisioningError { message: String },
 }
+
+/// The key Apparition's own anisette server adds to say the anisette is the real Mac's it runs on. It isn't a header
+/// and is never sent to Apple.
+pub const NATIVE_MAC_MARKER: &str = "X-Apparition-Native";
 
 #[derive(Deserialize)]
 #[serde(tag = "result")]

@@ -30,6 +30,9 @@ pub struct AnisetteData {
     legacy_device_id: String,
     /// Headers beyond these that the server gave (see remote_v3's `extra`).
     pub extra: HashMap<String, String>,
+    /// The anisette comes from the real Mac this process runs on (Apparition's own server says so), so the request
+    /// is shaped as that Mac's akd shapes it: see [`AnisetteData::get_client_provided_data`].
+    pub native_mac: bool,
     generated_at: SystemTime,
 }
 
@@ -112,6 +115,16 @@ impl AnisetteData {
 
         for (key, value) in headers {
             cpd.insert(key.to_string(), plist::Value::String(value));
+        }
+        if self.native_mac {
+            // As akd writes it (captured from Xcode 15.2 on macOS 13.7.8): real booleans for the flags, `icloud` in
+            // lower case, and neither `icscrec` nor the Windows-only Legacy-Device-Id.
+            cpd.insert("bootstrap".into(), plist::Value::Boolean(true));
+            cpd.insert("pbe".into(), plist::Value::Boolean(false));
+            cpd.insert("prkgen".into(), plist::Value::Boolean(true));
+            cpd.insert("svct".into(), plist::Value::String("icloud".into()));
+            cpd.remove("icscrec");
+            cpd.remove("X-Mme-Legacy-Device-Id");
         }
 
         cpd
@@ -260,6 +273,7 @@ mod tests {
             local_user_id: "MDLU-HEX".into(),
             legacy_device_id: "LEGACY-HEX".into(),
             extra: extra.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
+            native_mac: false,
             generated_at: SystemTime::now(),
         }
     }
@@ -288,6 +302,23 @@ mod tests {
     fn a_providers_device_id_beats_the_installs_own() {
         let cpd = sample(&[("X-Mme-Device-Id", "HARDWARE-UUID")]).get_client_provided_data();
         assert_eq!(get(&cpd, "X-Mme-Device-Id"), Some("HARDWARE-UUID"));
+    }
+
+    #[test]
+    fn a_native_mac_is_written_as_its_akd_writes_it() {
+        let mut data = sample(&[]);
+        data.native_mac = true;
+        let cpd = data.get_client_provided_data();
+        assert_eq!(cpd.get("bootstrap").and_then(|v| v.as_boolean()), Some(true));
+        assert_eq!(cpd.get("pbe").and_then(|v| v.as_boolean()), Some(false));
+        assert_eq!(cpd.get("prkgen").and_then(|v| v.as_boolean()), Some(true));
+        assert_eq!(get(&cpd, "svct"), Some("icloud"));
+        assert!(cpd.get("icscrec").is_none());
+        assert!(cpd.get("X-Mme-Legacy-Device-Id").is_none());
+        // Everyone else keeps the legacy string profile.
+        let other = sample(&[]).get_client_provided_data();
+        assert_eq!(get(&other, "bootstrap"), Some("true"));
+        assert_eq!(get(&other, "svct"), Some("iCloud"));
     }
 
     #[test]
