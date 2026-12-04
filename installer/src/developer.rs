@@ -91,7 +91,8 @@ pub async fn mac(args: &[String]) -> Result<(), Error> {
                 [] => Access::Both,
                 ["--developer-only"] => Access::Developer,
                 ["--anisette-only"] => Access::Anisette,
-                _ => return Err(fail("usage: apparition mac pair <address> [--developer-only | --anisette-only]")),
+                ["--keys-only"] => Access::Keys,
+                _ => return Err(fail("usage: apparition mac pair <address> [--developer-only | --anisette-only | --keys-only]")),
             };
             println!("Asking {address} to pair…");
             let paired = paired_mac::pair_for(&dir, address, access, |code| {
@@ -99,7 +100,22 @@ pub async fn mac(args: &[String]) -> Result<(), Error> {
             })
             .await?;
             println!("Paired with {}.", paired.mac_name);
-            describe(&paired);
+            if access == Access::Keys {
+                println!("- It can be asked for an Apple ID's certificate key, which it hands over only when you allow it there.");
+            } else {
+                describe(&paired);
+            }
+            Ok(())
+        }
+        ["find"] => {
+            println!("Looking for Macs running Apparition on this network…");
+            let found = paired_mac::browse(4).await?;
+            if found.is_empty() {
+                println!("None found. Open Apparition on the Mac, or pair by its address: apparition mac pair <address>.");
+            }
+            for mac in found {
+                println!("{}  {}   apparition mac pair {} --keys-only", mac.name, mac.address, mac.address);
+            }
             Ok(())
         }
         ["status"] => {
@@ -108,7 +124,10 @@ pub async fn mac(args: &[String]) -> Result<(), Error> {
                     println!("Paired with {}, at {}.", paired.mac_name, paired.address);
                     describe(&paired);
                 }
-                None => println!("This computer isn't paired with a Mac."),
+                None => println!("This computer isn't paired with a Mac for anisette."),
+            }
+            if let Some(keys) = paired_mac::keys_status(&dir) {
+                println!("Paired with {} for certificate keys, at {}.", keys.mac_name, keys.address);
             }
             if local_store().is_some() {
                 println!("Apparition's Store runs on this computer too: `apparition mcp --local` uses it.");
@@ -123,7 +142,7 @@ pub async fn mac(args: &[String]) -> Result<(), Error> {
             }
             Ok(())
         }
-        _ => Err(fail("usage: apparition mac pair <address> [--developer-only | --anisette-only] | status | forget")),
+        _ => Err(fail("usage: apparition mac pair <address> [--developer-only | --anisette-only | --keys-only] | find | status | forget")),
     }
 }
 

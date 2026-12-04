@@ -183,11 +183,14 @@ Apparition: puts Apparition (or any IPA) on your devices, and is their companion
       anisette offered: your own Mac on macOS 26 or earlier, or a macOS VM on your Mac
       (selfhost/macos-vm/README.md). Both show a six-digit code; allow this computer on the Mac if
       they match. Sign-ins here then use that Mac's anisette, over the encrypted channel.
-  apparition mac pair <address>[:<port>] [--developer-only | --anisette-only]
+  apparition mac pair <address>[:<port>] [--developer-only | --anisette-only | --keys-only]
       Pair this computer with the Mac you build and deploy on: one approval there gives it
       developer access to that Mac's Apparition Store and, from a Mac on macOS 26 or earlier,
       its anisette. Requests go over the companion's encrypted channel, at home over the LAN
-      and away over your tailnet. `apparition mac status | forget`.
+      and away over your tailnet. `apparition mac status | forget`. `--keys-only` pairs just
+      to ask that Mac for an Apple ID's certificate key (it hands one over only when you allow
+      it there; signing stops offer to ask), and `apparition mac find` lists the Macs running
+      Apparition on this network.
   apparition deploy <app.ipa> [--device <name>] [--keep] [--local]
       Send an app built here (xtool, Xcode, any build) to the paired Mac's Store. With a device
       named, the Mac installs it itself when it is paired with that device and has a certificate
@@ -1830,18 +1833,59 @@ async fn share_or_make(session: &mut api::Session) -> Result<bool, Error> {
     println!("A free account holds only two, so rather than make another here, get that one's key:");
     println!("  1. Receive it now over this network (on the other device: Settings > Share Signing with Another Device > Nearby).");
     println!("  2. Make a new certificate here instead. It takes the account's other slot, and the other device keeps its own.");
+    println!("  3. Ask a Mac running Apparition for it (you allow it on that Mac; the first time, pair with it).");
     println!("  (Not on this network? There: Share Signing > Key File, then `apparition signing import <file>` here.)");
-    match ask("1, 2, or Return to stop: ").as_str() {
+    match ask("1, 2, 3, or Return to stop: ").as_str() {
         "1" => {
             receive_signing(Some(&email)).await?;
             Ok(true)
         }
+        "3" => ask_mac_for_key(session).await,
         "2" => {
             session.allow_new_certificate();
             Ok(true)
         }
         _ => Ok(false),
     }
+}
+
+/// Asks the Mac this computer is paired with for the Apple ID's certificate key, pairing with one found on the network
+/// first when there is none. True when the key arrived.
+async fn ask_mac_for_key(session: &mut api::Session) -> Result<bool, Error> {
+    use api::paired_mac::{Access, KeyAsk};
+    let dir = anisette_dir();
+    for round in 0..2 {
+        println!("Asking the paired Mac (it asks you to allow this on its own screen)…");
+        match api::paired_mac::ask_for_key(session, &dir).await? {
+            KeyAsk::Imported { from, apple_id } => {
+                println!("Signing with {apple_id} here now uses the same certificate as {from}.");
+                return Ok(true);
+            }
+            KeyAsk::NoKey { mac } => {
+                println!("{mac} holds no key for this Apple ID's certificates.");
+                return Ok(false);
+            }
+            KeyAsk::Unpaired if round == 1 => return Ok(false),
+            KeyAsk::Unpaired => {
+                println!("This computer isn't paired with a Mac. Looking for Macs running Apparition on this network…");
+                let found = api::paired_mac::browse(4).await?;
+                for (index, mac) in found.iter().enumerate() {
+                    println!("  {}. {} ({})", index + 1, mac.name, mac.address);
+                }
+                let answer = ask("Pair with which (number), or type a Mac's address (Return to stop): ");
+                let address = match answer.parse::<usize>().ok().and_then(|n| n.checked_sub(1)).and_then(|i| found.get(i)) {
+                    Some(mac) => mac.address.clone(),
+                    None if answer.is_empty() => return Ok(false),
+                    None => answer,
+                };
+                api::paired_mac::pair_for(&dir, &address, Access::Keys, |code| {
+                    println!("Code: {code}\nOn the Mac, allow this computer if it shows the same code.");
+                })
+                .await?;
+            }
+        }
+    }
+    Ok(false)
 }
 
 /// A full slot: for certificates, get another Apparition's key (which needs no slot) or revoke
@@ -1851,12 +1895,14 @@ async fn free_slot(session: &mut api::Session, slot: Slot) -> Result<bool, Error
         println!("Revoking a certificate stops every app signed with it. If one of them is Apparition's on another device, sign with that one instead:");
         println!("  1. Receive its key now over this network (on that device: Settings > Share Signing with Another Device > Nearby).");
         println!("  2. Choose a certificate to revoke.");
-        match ask("1, 2, or Return to stop: ").as_str() {
+        println!("  3. Ask a Mac running Apparition for it (you allow it on that Mac).");
+        match ask("1, 2, 3, or Return to stop: ").as_str() {
             "1" => {
                 let email = session.email().to_string();
                 receive_signing(Some(&email)).await?;
                 return Ok(true);
             }
+            "3" => return ask_mac_for_key(session).await,
             "2" => {}
             _ => return Ok(false),
         }

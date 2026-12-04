@@ -614,6 +614,44 @@ pub async fn browse(seconds: u64) -> Result<Vec<FoundMac>, Report> {
     Ok(found)
 }
 
+/// What asking the paired Mac for the certificate key came to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum KeyAsk {
+    /// The key is here now: whose it was (`from`) and the Apple ID it is for.
+    Imported { from: String, apple_id: String },
+    /// That Mac holds no key for any of the account's certificates.
+    NoKey { mac: String },
+    /// This computer isn't paired with a Mac to ask (see [`pair_for`] with [`Access::Keys`]).
+    Unpaired,
+}
+
+/// Asks the Mac this computer is paired with whether it holds the key of one of the signed-in Apple ID's certificates
+/// (the same question a phone asks its paired Macs), and takes it once the person allows it on that Mac. `dir` is
+/// the anisette folder (`api::anisette_dir`) the pairing lives in; the key is imported into the session's folder.
+pub async fn ask_for_key(session: &mut crate::Session, dir: &Path) -> Result<KeyAsk, Report> {
+    let Some(mac) = paired_name(dir) else { return Ok(KeyAsk::Unpaired) };
+    let email = session.email().to_string();
+    let listed = crate::account::list_certificates(session).await?;
+    let keys: Vec<String> = listed["certificates"].as_array().into_iter().flatten()
+        .filter(|c| c["inUseHere"] != true)
+        .filter_map(|c| c["publicKey"].as_str().map(str::to_owned))
+        .collect();
+    let ask = serde_json::json!({ "appleId": email, "certificateKeys": keys });
+    let (status, reply) = signing(dir, "/signing/lookup", &ask, Duration::from_secs(10)).await?;
+    if status != 200 || reply["has"] != true {
+        return Ok(KeyAsk::NoKey { mac: reply["computer"].as_str().unwrap_or(&mac).to_string() });
+    }
+    let (status, reply) = signing(dir, "/signing/key", &ask, Duration::from_secs(135)).await?;
+    let Some(file) = Some(status).filter(|status| *status == 200).and_then(|_| signing_file(&reply)) else {
+        bail!("{}", reply["error"].as_str().unwrap_or("That Mac didn't send the key."));
+    };
+    let imported = crate::share::import_any_signing_file(&session.data_dir, &file, None)?;
+    Ok(KeyAsk::Imported {
+        from: imported["from"].as_str().unwrap_or("another Mac").to_string(),
+        apple_id: imported["appleId"].as_str().unwrap_or(&email).to_string(),
+    })
+}
+
 /// The signing file in a `/signing/key` answer.
 pub fn signing_file(reply: &serde_json::Value) -> Option<Vec<u8>> {
     B64.decode(reply["file"].as_str()?).ok()
