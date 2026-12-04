@@ -5343,19 +5343,19 @@
     }
   },
   "device": {
-    "en": "Device",
+    "en": "Device{select}",
     "translations": {
       "de": {
         "state": "needs_review",
-        "value": "Gerät"
+        "value": "Gerät{select}"
       },
       "ja": {
         "state": "needs_review",
-        "value": "デバイス"
+        "value": "デバイス{select}"
       },
       "ru": {
         "state": "needs_review",
-        "value": "Устройство"
+        "value": "Устройство{select}"
       }
     }
   },
@@ -5445,19 +5445,19 @@
     }
   },
   "or_the_mac_s_address": {
-    "en": "Or the Mac's address",
+    "en": "Or the Mac's address{input}",
     "translations": {
       "de": {
         "state": "needs_review",
-        "value": "Oder die Adresse des Mac"
+        "value": "Oder die Adresse des Mac{input}"
       },
       "ja": {
         "state": "needs_review",
-        "value": "または Mac のアドレス"
+        "value": "または Mac のアドレス{input}"
       },
       "ru": {
         "state": "needs_review",
-        "value": "Или адрес Mac"
+        "value": "Или адрес Mac{input}"
       }
     }
   },

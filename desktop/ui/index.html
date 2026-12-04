@@ -209,7 +209,7 @@
         <p class="fix-title" data-l10n="fix_pairing_title">Apparition on a device says it can't reach it, or that the device no longer trusts its pairing</p>
         <p class="hint" data-l10n="fix_pairing_hint">This computer made the pairing Apparition on the device uses, and can give it again without reinstalling anything. If the device no longer trusts this computer, pair it again first: an iPhone or iPad needs a cable plugged straight into this computer (a dock or hub can make pairing fail).</p>
         <div class="row">
-          <label class="field" data-l10n="device">Device<select data-role="fix-device"></select></label>
+          <label class="field" data-l10n="device">Device<select data-role="fix-device" data-l10n-slot="select"></select></label>
           <button type="button" class="button small" data-role="fix-pairing" data-l10n="give_it_its_pairing_again">Give it its pairing again</button>
         </div>
         <p class="status" data-role="fix-pairing-status" hidden></p>
@@ -536,7 +536,7 @@
       </div>
       <ul class="choices" data-role="mac-list" hidden></ul>
       <div class="row" data-role="mac-address-row" hidden>
-        <label class="field" data-l10n="or_the_mac_s_address">Or the Mac's address<input data-role="mac-address" autocomplete="off" spellcheck="false" placeholder="name.local or 192.168.1.20"></label>
+        <label class="field" data-l10n="or_the_mac_s_address">Or the Mac's address<input data-role="mac-address" autocomplete="off" spellcheck="false" placeholder="name.local or 192.168.1.20" data-l10n-slot="input"></label>
         <button type="button" class="button quiet" data-role="mac-pair" data-l10n="pair">Pair</button>
       </div>
       <p class="pairing-code" data-role="ask-mac-code" hidden></p>
@@ -573,7 +573,7 @@
     </div>
     <ul class="choices" data-role="mac-list" hidden></ul>
     <div class="row" data-role="mac-address-row" hidden>
-      <label class="field" data-l10n="or_the_mac_s_address">Or the Mac's address<input data-role="mac-address" autocomplete="off" spellcheck="false" placeholder="name.local or 192.168.1.20"></label>
+      <label class="field" data-l10n="or_the_mac_s_address">Or the Mac's address<input data-role="mac-address" autocomplete="off" spellcheck="false" placeholder="name.local or 192.168.1.20" data-l10n-slot="input"></label>
       <button type="button" class="button quiet" data-role="mac-pair" data-l10n="pair">Pair</button>
     </div>
     <p class="pairing-code" data-role="ask-mac-code" hidden></p>
