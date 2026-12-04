@@ -118,12 +118,15 @@ impl AnisetteData {
         }
         if self.native_mac {
             // As akd writes it (captured from Xcode 15.2 on macOS 13.7.8): real booleans for the flags, `icloud` in
-            // lower case, and neither `icscrec` nor the Windows-only Legacy-Device-Id.
+            // lower case, `icscrec` and `ckgen`, and not the Windows-only Legacy-Device-Id.
             cpd.insert("bootstrap".into(), plist::Value::Boolean(true));
             cpd.insert("pbe".into(), plist::Value::Boolean(false));
             cpd.insert("prkgen".into(), plist::Value::Boolean(true));
             cpd.insert("svct".into(), plist::Value::String("icloud".into()));
-            cpd.remove("icscrec");
+            // Both carried by the genuine Xcode init captured on macOS 13.7.8 (the earlier note that akd sends no
+            // `icscrec` was wrong), as booleans.
+            cpd.insert("icscrec".into(), plist::Value::Boolean(true));
+            cpd.insert("ckgen".into(), plist::Value::Boolean(true));
             cpd.remove("X-Mme-Legacy-Device-Id");
         }
 
@@ -313,7 +316,8 @@ mod tests {
         assert_eq!(cpd.get("pbe").and_then(|v| v.as_boolean()), Some(false));
         assert_eq!(cpd.get("prkgen").and_then(|v| v.as_boolean()), Some(true));
         assert_eq!(get(&cpd, "svct"), Some("icloud"));
-        assert!(cpd.get("icscrec").is_none());
+        assert_eq!(cpd.get("icscrec").and_then(|v| v.as_boolean()), Some(true));
+        assert_eq!(cpd.get("ckgen").and_then(|v| v.as_boolean()), Some(true));
         assert!(cpd.get("X-Mme-Legacy-Device-Id").is_none());
         // Everyone else keeps the legacy string profile.
         let other = sample(&[]).get_client_provided_data();

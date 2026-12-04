@@ -99,7 +99,7 @@ async fn headers_for(request: HeadersRequest) -> Result<Value, Report> {
             reply["X-Apple-I-MD-LU"] = Value::String(id);
         }
         // The Mac's own hardware identifiers, read here from the hardware (the client can't pick them).
-        for (key, value) in super::native::hardware_fields() {
+        for (key, value) in super::native::locale_fields().into_iter().chain(super::native::hardware_fields()) {
             reply[key] = Value::String(value);
         }
     } else if let Some(object) = reply.as_object_mut() {

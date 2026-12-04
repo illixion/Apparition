@@ -391,6 +391,24 @@ pub fn hardware_fields() -> Vec<(&'static str, String)> {
     fields
 }
 
+/// `loc` and `cou` as AuthKit writes them: the Mac's language and region (`en_US@rg=lvzzzz` is English with Latvia
+/// as the region: `en_LV` and `LV`, as Xcode sent on a Mac set that way).
+pub fn locale_fields() -> Vec<(&'static str, String)> {
+    let Ok(output) = std::process::Command::new("/usr/bin/defaults").args(["read", "-g", "AppleLocale"]).output() else { return Vec::new() };
+    let Ok(text) = String::from_utf8(output.stdout) else { return Vec::new() };
+    let text = text.trim();
+    let (base, region_override) = match text.split_once("@rg=") {
+        Some((base, rest)) => (base, rest.get(..2).map(str::to_uppercase)),
+        None => (text, None),
+    };
+    let (language, region) = base.split_once('_').unwrap_or((base, ""));
+    let region = region_override.unwrap_or_else(|| region.to_uppercase());
+    if language.len() < 2 || !language.chars().all(|c| c.is_ascii_lowercase()) || region.len() != 2 || !region.chars().all(|c| c.is_ascii_uppercase()) {
+        return Vec::new();
+    }
+    vec![("loc", format!("{language}_{region}")), ("cou", region)]
+}
+
 /// A string answer of MobileGestalt (what AuthKit asks for the logic board serial).
 fn mobile_gestalt_string(key: &CStr) -> Option<String> {
     #[link(name = "CoreFoundation", kind = "framework")]
