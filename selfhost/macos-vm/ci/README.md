@@ -51,8 +51,9 @@ profile accepts shares, and `--ephemeral` never saves state and always cold boot
    on each prompt. macOS names *Apparition CI Agent* as the app asking (that is why the agent is an app bundle), and Screen
    Recording and App Management (a job that edits another app) are given in System Settings > Privacy & Security. They live in
    the golden's disk, so every clone has them. Then quit every app, make sure none will reopen at login (`defaults -currentHost
-   write com.apple.loginwindow TALLogoutSavesState -bool false`), and `sudo shutdown
-   -h now`: a window left open is in every job's screenshots.
+   write com.apple.loginwindow TALLogoutSavesState -bool false`), and shut the guest down cleanly from the host with
+   `vm control golden.vm shutdown --wait 120` (never kill the runner: that cuts the power, and APFS can lose data). A window
+   left open is in every job's screenshots.
 
 ## Running a job
 

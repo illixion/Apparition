@@ -117,6 +117,12 @@ vm run ci-golden.vm --network=off --share-in=DIR --share-out=DIR [--ephemeral]  
 ends it. (A VM with a saved state restores into its own disk once and the state is deleted, so a state file is never shared
 between clones.)
 
+`vm control BUNDLE status|shutdown|force-stop|quit|suspend|resume [--wait SECONDS]` talks to a running VM's control endpoint from
+a shell, for any bundle (`apparition vm shutdown` and friends manage only the anisette VM). On the `ci` profile `shutdown`
+presses the guest's power button and answers macOS's "Are you sure you want to shut down?" with Return, so the guest closes its
+apps and flushes its disk like a shutdown from the Apple menu; with `--wait` the command returns once the runner has exited.
+Use that, not SIGTERM or `force-stop`, to stop a golden image: an ephemeral VM, or `force-stop`, cuts the power.
+
 ## Without Apparition's app: UTM
 
 You can also make the VM yourself. Install macOS 26 or later in UTM, go through Setup Assistant, turn on automatic login, then

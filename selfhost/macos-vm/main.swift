@@ -702,6 +702,9 @@ final class ControlServer {
     var guestStatus: GuestStatus?
     var frontDoor: FrontDoor?
     let recovery: Bool
+    /// The ci profile's guest has no guest-status daemon to ask, so a clean shutdown is the power button (macOS asks "Are you sure?", so
+    /// the runner answers it; the guest then shuts down as from the Apple menu, closing apps and flushing the disk).
+    var powerButtonShutdown = false
     let token = UUID().uuidString
     let file: URL
     let dir: URL
@@ -728,6 +731,19 @@ final class ControlServer {
         listener.start(queue: .main)
     }
     enum InputError: Error { case invalid }
+    /// A clean shutdown request: the guest-status daemon's next poll, or the power button for a profile without one.
+    @MainActor func askForShutdown() {
+        guestStatus?.requestShutdown()
+        if powerButtonShutdown, let vm, vm.state == .running {
+            do { try vm.requestStop() } catch { print("POWER BUTTON: \(error.localizedDescription)"); return }
+            // macOS answers the button with "Are you sure you want to shut down your computer now?" and waits; Return is
+            // its default button (Shut Down). Without the dialog (a login window, say) a Return does nothing.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
+                guard let self, let vm = self.vm, vm.state == .running else { return }
+                try? self.key("return")
+            }
+        }
+    }
     // Physical ANSI keycodes; provisioned guest keyboard layout is ABC.
     func stroke(_ character: Character) throws -> (UInt16, NSEvent.ModifierFlags) {
         let mapping: [Character: UInt16] = ["a": 0, "s": 1, "d": 2, "f": 3, "h": 4, "g": 5, "z": 6, "x": 7, "c": 8, "v": 9, "b": 11, "q": 12, "w": 13, "e": 14, "r": 15, "y": 16, "t": 17, "1": 18, "2": 19, "3": 20, "4": 21, "6": 22, "5": 23, "=": 24, "9": 25, "7": 26, "-": 27, "8": 28, "0": 29, "]": 30, "o": 31, "u": 32, "[": 33, "i": 34, "p": 35, "\r": 36, "l": 37, "j": 38, "'": 39, "k": 40, ";": 41, "\\": 42, ",": 43, "/": 44, "n": 45, "m": 46, ".": 47, "\t": 48, "`": 50]
@@ -964,8 +980,8 @@ final class ControlServer {
                     if let vm = self.vm, vm.state == .stopped { DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { exit(0) } }
                     else if self.vm == nil {
                         // Suspended: a clean shutdown needs the guest, so resume it and then ask.
-                        Task { @MainActor in try? await self.machine.running(); self.guestStatus?.requestShutdown() }
-                    } else { self.guestStatus?.requestShutdown() }
+                        Task { @MainActor in try? await self.machine.running(); self.askForShutdown() }
+                    } else { self.askForShutdown() }
                 case "force-stop":
                     // Suspended, its saved state stays valid: the next run resumes it.
                     guard let vm = self.vm, vm.state != .stopped else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { exit(0) }; break }
@@ -1139,6 +1155,7 @@ final class ControlServer {
     machine.unsaveable = recovery ? "recoveryOS" : ephemeral ? "ephemeral job VM" : unsaveable
     let control = try ControlServer(machine: machine, dir: dir, recovery: recovery)
     control.guestStatus = status
+    control.powerButtonShutdown = profile.isolated
     let observers = saveOnStop(machine) + (serving ? [try serve(machine, control: control, settings: VMSettings.load(Bundle_(dir: dir)))] : [])
 
     let app = NSApplication.shared
@@ -1184,7 +1201,7 @@ umask(0o077)
 setvbuf(stdout, nil, _IOLBF, 0)
 signal(SIGPIPE, SIG_IGN)  // a client that hangs up mid-reply must not take the runner with it
 let args = CommandLine.arguments
-let usage = "usage: vm create <ipsw> <new-bundle> [diskGB] | install <ipsw> <bundle> | run <bundle> --network=off|on [--share-in=DIR --share-out=DIR] [--ephemeral] [--background] | serve <bundle> [--background] | setup <bundle> [--background]"
+let usage = "usage: vm create <ipsw> <new-bundle> [diskGB] | install <ipsw> <bundle> | run <bundle> --network=off|on [--share-in=DIR --share-out=DIR] [--ephemeral] [--background] | serve <bundle> [--background] | setup <bundle> [--background] | control <bundle> status|shutdown|force-stop|quit|suspend|resume [--wait SECONDS]"
 guard args.count >= 3 else { fail(usage) }
 switch args[1] {
 case "create", "install":
@@ -1202,6 +1219,54 @@ case "create", "install":
         } catch { fail("\(args[1]) failed: \(error)") }
     }
     RunLoop.main.run()
+case "control":
+    // vm control BUNDLE status|shutdown|force-stop|quit|suspend|resume [--wait SECONDS]: the runner's control endpoint
+    // (control.json in the bundle) from a shell, for any bundle. With --wait, exits 0 once the runner has gone.
+    let controlUsage = "usage: vm control BUNDLE status|shutdown|force-stop|quit|suspend|resume [--wait SECONDS]"
+    guard args.count == 4 || args.count == 6, ["status", "shutdown", "force-stop", "quit", "suspend", "resume"].contains(args[3]) else { fail(controlUsage) }
+    var wait = 0
+    if args.count == 6 { guard args[4] == "--wait", let seconds = Int(args[5]), seconds > 0 else { fail(controlUsage) }; wait = seconds }
+    let endpoint = URL(fileURLWithPath: args[2]).appendingPathComponent("control.json")
+    guard let raw = try? Data(contentsOf: endpoint), let info = try? JSONSerialization.jsonObject(with: raw) as? [String: Any],
+          let port = info["port"] as? Int, let token = info["token"] as? String else { fail("no running VM here (\(endpoint.path) is missing)") }
+    func send(_ operation: String) -> String? {
+        let fd = socket(AF_INET, SOCK_STREAM, 0)
+        guard fd >= 0 else { return nil }
+        defer { close(fd) }
+        var timeout = timeval(tv_sec: 190, tv_usec: 0)
+        setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
+        var address = sockaddr_in()
+        address.sin_family = sa_family_t(AF_INET)
+        address.sin_port = in_port_t(UInt16(port)).bigEndian
+        address.sin_addr.s_addr = inet_addr("127.0.0.1")
+        let connected = withUnsafePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
+        }
+        guard connected == 0,
+              var line = try? JSONSerialization.data(withJSONObject: ["token": token, "operation": operation]) else { return nil }
+        line.append(10)
+        _ = line.withUnsafeBytes { write(fd, $0.baseAddress, line.count) }
+        var reply = Data(), buffer = [UInt8](repeating: 0, count: 4096)
+        while true {
+            let count = read(fd, &buffer, buffer.count)
+            if count <= 0 { break }
+            reply.append(contentsOf: buffer.prefix(count))
+            if reply.contains(10) { break }
+        }
+        return String(data: reply, encoding: .utf8) ?? ""
+    }
+    guard let reply = send(args[3]) else { fail("the VM's runner is not running (its control endpoint refused the connection)") }
+    print(reply.trimmingCharacters(in: .whitespacesAndNewlines))
+    if wait > 0 {
+        // The runner exits when the guest has powered off; its endpoint then refuses connections.
+        let deadline = Date().addingTimeInterval(Double(wait))
+        while Date() < deadline {
+            if send("status") == nil { print("stopped"); exit(0) }
+            sleep(2)
+        }
+        fail("still running after \(wait) s")
+    }
+    exit(0)
 case "run", "setup", "serve":
     let recovery = args[1] == "setup", serving = args[1] == "serve"
     let background = args.last == "--background"
