@@ -1,0 +1,144 @@
+#!/bin/bash
+# ci-job: run one job in a throwaway copy of a prepared "ci" macOS VM that has no network at all.
+#
+#   ci-job --golden BUNDLE --runner VM --work DIR --inbox DIR --results DIR [--timeout SECONDS] [--out-limit-mb N] [--keep]
+#
+# The golden is a bundle made with APPARITION_VM_PROFILE=ci and prepared once by hand (see README.md). For each run this
+# script:
+#   1. takes the one-at-a-time lock in --work (a second ci-job waits for it in no queue: it exits 125),
+#   2. clones the golden with `cp -c` (APFS copy-on-write: instant, and costs only what the job writes),
+#   3. boots the clone with two virtiofs shares: --inbox (read-only: job.sh and whatever it needs) and a fresh writable
+#      `out` directory,
+#   4. waits for the guest agent to write out/done (the job's exit status), the timeout, or the size limit on out,
+#   5. stops and deletes the clone, and copies the regular files out of `out` into --results/out/.
+#
+# Exit status: the job's own, or 124 (timed out), 125 (this script or the VM failed), 126 (out grew past the limit).
+# The host never executes, opens or follows anything from `out`: it is written by the job, which may be hostile.
+# Plain /bin/bash 3.2 and the system tools only.
+set -u
+umask 077
+
+golden= runner= work= inbox= results= timeout=1800 limit_mb=512 keep=0
+die() { echo "ci-job: $*" >&2; exit 125; }
+while [ $# -gt 0 ]; do
+    case $1 in
+        --golden) golden=${2:-}; shift 2 ;;
+        --runner) runner=${2:-}; shift 2 ;;
+        --work) work=${2:-}; shift 2 ;;
+        --inbox) inbox=${2:-}; shift 2 ;;
+        --results) results=${2:-}; shift 2 ;;
+        --timeout) timeout=${2:-}; shift 2 ;;
+        --out-limit-mb) limit_mb=${2:-}; shift 2 ;;
+        --keep) keep=1; shift ;;
+        *) die "unknown option $1 (see the header of this script)" ;;
+    esac
+done
+[ -n "$golden" ] && [ -n "$runner" ] && [ -n "$work" ] && [ -n "$inbox" ] && [ -n "$results" ] || die "--golden, --runner, --work, --inbox and --results are required"
+case $timeout$limit_mb in *[!0-9]*|'') die "--timeout and --out-limit-mb are whole numbers" ;; esac
+
+[ -x "$runner" ] || die "$runner is not executable"
+[ -f "$golden/installed" ] || die "$golden is not an installed VM bundle"
+[ "$(tr -d '[:space:]' < "$golden/profile" 2>/dev/null)" = ci ] || die "$golden is not a ci bundle (its profile file must say ci)"
+[ -f "$inbox/job.sh" ] && [ ! -L "$inbox/job.sh" ] || die "$inbox/job.sh is missing"
+mkdir -p "$work" || die "cannot create $work"
+golden=$(cd "$golden" && pwd -P) inbox=$(cd "$inbox" && pwd -P) work=$(cd "$work" && pwd -P)
+# `cp -c` clones only within one APFS volume; elsewhere it would quietly copy the whole 80 GB.
+[ "$(stat -f %d "$golden")" = "$(stat -f %d "$work")" ] || die "--work must be on the same volume as the golden (copy-on-write clones)"
+[ ! -e "$results" ] || [ -z "$(ls -A "$results" 2>/dev/null)" ] || die "$results exists and is not empty"
+
+# --- one job at a time -------------------------------------------------------------------------------------------------
+lock=$work/.lock
+if ! mkdir "$lock" 2>/dev/null; then
+    other=$(cat "$lock/pid" 2>/dev/null || true)
+    if [ -n "$other" ] && kill -0 "$other" 2>/dev/null; then die "another ci-job (pid $other) is running"; fi
+    echo "ci-job: removing the lock of a dead ci-job (pid ${other:-?})" >&2
+    rm -rf -- "$lock" && mkdir "$lock" || die "cannot take the lock"
+fi
+echo $$ > "$lock/pid"
+
+runner_pid=
+stop_vm() {
+    [ -n "$runner_pid" ] || return 0
+    if kill -0 "$runner_pid" 2>/dev/null; then
+        kill "$runner_pid" 2>/dev/null   # SIGTERM: an ephemeral VM saves nothing and exits
+        for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$runner_pid" 2>/dev/null || break; sleep 1; done
+        kill -9 "$runner_pid" 2>/dev/null
+    fi
+    wait "$runner_pid" 2>/dev/null
+    runner_pid=
+}
+remove_job() {  # only ever a directory this script made: $work/job.*
+    case $1 in "$work"/job.*) [ -d "$1" ] && rm -rf -- "$1" ;; esac
+}
+cleanup() {
+    stop_vm
+    [ "$keep" = 1 ] || { [ -z "${job:-}" ] || remove_job "$job"; }
+    rm -rf -- "$lock"
+}
+trap cleanup EXIT
+trap 'exit 125' INT TERM HUP
+
+# A job directory still here belongs to a ci-job that died: stop its VM if it still runs, then delete it.
+for old in "$work"/job.*; do
+    [ -d "$old" ] || continue
+    oldpid=$(cat "$old/runner.pid" 2>/dev/null || true)
+    if [ -n "$oldpid" ] && ps -o command= -p "$oldpid" 2>/dev/null | grep -qF "$old/vm"; then kill -9 "$oldpid" 2>/dev/null; fi
+    remove_job "$old"
+done
+
+job=$work/job.$$.$(date +%s)
+mkdir -m 700 "$job" "$job/out" || die "cannot create $job"
+started=$(date +%s)
+cp -c -R "$golden" "$job/vm" || die "cloning the golden failed"
+# The clone is a new machine: a saved state of the golden, its lock and its control file don't belong to it.
+rm -rf -- "$job/vm/suspended.vzvmsave" "$job/vm/suspended.vzvmsave.partial" "$job/vm/control.json" "$job/vm/.lock"
+
+"$runner" run "$job/vm" --network=off --share-in="$inbox" --share-out="$job/out" --ephemeral --background \
+    > "$job/runner.log" 2>&1 < /dev/null &
+runner_pid=$!
+echo "$runner_pid" > "$job/runner.pid"
+
+status=running
+limit_bytes=$((limit_mb * 1048576))
+while :; do
+    if [ -f "$job/out/done" ] && [ ! -L "$job/out/done" ]; then status=done; break; fi
+    if ! kill -0 "$runner_pid" 2>/dev/null; then
+        # The guest may have powered itself off right after writing done.
+        if [ -f "$job/out/done" ]; then status=done; else status=vm-exited; fi
+        break
+    fi
+    elapsed=$(( $(date +%s) - started ))
+    if [ "$elapsed" -ge "$timeout" ]; then status=timeout; break; fi
+    used=$(( $(du -sk "$job/out" 2>/dev/null | cut -f1) * 1024 ))
+    if [ "$used" -gt "$limit_bytes" ]; then status=out-limit; break; fi
+    sleep 2
+done
+stop_vm   # before reading anything: after this nothing can still be writing to out
+seconds=$(( $(date +%s) - started ))
+
+code=125
+case $status in
+    done)
+        first=$(head -n 1 "$job/out/done" 2>/dev/null | tr -d '[:space:]')
+        case $first in ''|*[!0-9]*) code=125 ;; *) [ ${#first} -le 3 ] && [ "$first" -le 255 ] && code=$first ;; esac ;;
+    timeout) code=124 ;;
+    out-limit) code=126 ;;
+esac
+
+# Results: regular files only (find does not follow symlinks and -type f skips them), none larger than the limit, copied
+# into a directory this script made, under names find reported (no way to name a path outside it).
+mkdir -p "$results/out" || die "cannot create $results"
+copied=0
+while IFS= read -r -d '' file; do
+    rel=${file#"$job/out/"}
+    mkdir -p "$results/out/$(dirname "$rel")" && cp -- "$file" "$results/out/$rel" && copied=$((copied + 1))
+done < <(find "$job/out" -type f -size -"$((limit_mb * 1024))"k -print0)
+cp -- "$job/runner.log" "$results/runner.log" 2>/dev/null
+{
+    echo "status=$status"
+    echo "exit=$code"
+    echo "seconds=$seconds"
+    echo "files=$copied"
+} > "$results/status"
+echo "ci-job: $status, exit $code, ${seconds}s, $copied result files in $results"
+exit "$code"

@@ -32,11 +32,15 @@ struct Profile {
     let verifiedBuilds: [String]
     let memoryMB: Int
     let cpus: Int
+    /// A bundle with no network device at all (not one whose link is merely detached: a NAT attachment starts the host's
+    /// vmnet bridge and mDNSResponder's port 53 even for a moment). Its only way in or out is the two job shares (`--share-in`,
+    /// `--share-out`), which only an isolated profile may carry, so the anisette VM's configuration never changes.
+    let isolated: Bool
 
     static let anisette = Profile(name: "anisette", majorVersion: 26, verifiedBuilds: ["25G83"],  // macOS 26.6.2
-                                  memoryMB: ProcessInfo.processInfo.physicalMemory <= 9 << 30 ? 1536 : 2048, cpus: 2)
+                                  memoryMB: ProcessInfo.processInfo.physicalMemory <= 9 << 30 ? 1536 : 2048, cpus: 2, isolated: false)
     static let ci = Profile(name: "ci", majorVersion: 27, verifiedBuilds: ["26B131"],  // macOS 27.2.1
-                            memoryMB: 3072, cpus: 4)
+                            memoryMB: 3072, cpus: 4, isolated: true)
 
     static func named(_ name: String) -> Profile {
         switch name {
@@ -104,8 +108,17 @@ struct VMSettings: Codable {
     }
 }
 
+/// The two host directories a job VM sees, as one virtiofs device the guest mounts by itself under
+/// `/Volumes/My Shared Files/`: `in` (read-only: the job's source and tools) and `out` (writable: its results). The host
+/// treats `out` as hostile and never executes anything from it.
+struct JobShares {
+    let input: URL
+    let output: URL
+}
+
 func makeConfig(_ b: Bundle_, hardwareModel: VZMacHardwareModel, machineID: VZMacMachineIdentifier,
-                aux: VZMacAuxiliaryStorage, network: Bool = false, settings: VMSettings) throws -> VZVirtualMachineConfiguration {
+                aux: VZMacAuxiliaryStorage, network: Bool = false, settings: VMSettings,
+                profile: Profile = .anisette, shares: JobShares? = nil) throws -> VZVirtualMachineConfiguration {
     let c = VZVirtualMachineConfiguration()
     let platform = VZMacPlatformConfiguration()
     platform.hardwareModel = hardwareModel
@@ -123,17 +136,31 @@ func makeConfig(_ b: Bundle_, hardwareModel: VZMacHardwareModel, machineID: VZMa
     let disk = try VZDiskImageStorageDeviceAttachment(url: b.disk, readOnly: false)
     c.storageDevices = [VZVirtioBlockDeviceConfiguration(attachment: disk)]
 
-    let net = VZVirtioNetworkDeviceConfiguration()
-    let addressFile = b.dir.appendingPathComponent("mac-address")
-    if FileManager.default.fileExists(atPath: addressFile.path) {
-        let text = try String(contentsOf: addressFile, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let address = VZMACAddress(string: text) else { fail("invalid saved MAC address") }
-        net.macAddress = address
+    if profile.isolated {
+        c.networkDevices = []
     } else {
-        try net.macAddress.string.write(to: addressFile, atomically: true, encoding: .utf8)
+        let net = VZVirtioNetworkDeviceConfiguration()
+        let addressFile = b.dir.appendingPathComponent("mac-address")
+        if FileManager.default.fileExists(atPath: addressFile.path) {
+            let text = try String(contentsOf: addressFile, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let address = VZMACAddress(string: text) else { fail("invalid saved MAC address") }
+            net.macAddress = address
+        } else {
+            try net.macAddress.string.write(to: addressFile, atomically: true, encoding: .utf8)
+        }
+        net.attachment = VZNATNetworkDeviceAttachment()
+        c.networkDevices = [net]
     }
-    net.attachment = VZNATNetworkDeviceAttachment()
-    c.networkDevices = [net]
+
+    if let shares {
+        guard profile.isolated else { fail("job shares are only for the ci profile") }
+        let device = VZVirtioFileSystemDeviceConfiguration(tag: VZVirtioFileSystemDeviceConfiguration.macOSGuestAutomountTag)
+        device.share = VZMultipleDirectoryShare(directories: [
+            "in": VZSharedDirectory(url: shares.input, readOnly: true),
+            "out": VZSharedDirectory(url: shares.output, readOnly: false),
+        ])
+        c.directorySharingDevices = [device]
+    }
 
     let gfx = VZMacGraphicsDeviceConfiguration()
     gfx.displays = [VZMacGraphicsDisplayConfiguration(widthInPixels: settings.displayWidth, heightInPixels: settings.displayHeight,
@@ -199,11 +226,11 @@ func create(ipsw: URL, dir: URL, diskGB: Int) async throws {
     let aux = try VZMacAuxiliaryStorage(creatingStorageAt: b.aux, hardwareModel: hw, options: [.allowOverwrite])
     let settings = VMSettings.defaults(profile)
     try settings.save(b)
-    _ = try makeConfig(b, hardwareModel: hw, machineID: mid, aux: aux, settings: settings)
+    _ = try makeConfig(b, hardwareModel: hw, machineID: mid, aux: aux, settings: settings, profile: profile)
     print("CREATED \(dir.path)")
 }
 
-func configuration(_ dir: URL, network: Bool = false, minimumMemoryMB: Int = 0) throws -> VZVirtualMachineConfiguration {
+func configuration(_ dir: URL, network: Bool = false, minimumMemoryMB: Int = 0, shares: JobShares? = nil) throws -> VZVirtualMachineConfiguration {
     let b = Bundle_(dir: dir)
     var settings = VMSettings.load(b)
     settings.memoryMB = max(settings.memoryMB, minimumMemoryMB)
@@ -211,7 +238,8 @@ func configuration(_ dir: URL, network: Bool = false, minimumMemoryMB: Int = 0) 
           let mid = VZMacMachineIdentifier(dataRepresentation: try Data(contentsOf: b.machineID))
     else { fail("bad bundle") }
     return try makeConfig(b, hardwareModel: hw, machineID: mid,
-                          aux: VZMacAuxiliaryStorage(url: b.aux), network: network, settings: settings)
+                          aux: VZMacAuxiliaryStorage(url: b.aux), network: network, settings: settings,
+                          profile: Profile.of(b), shares: shares)
 }
 
 @MainActor func install(ipsw: URL, dir: URL) async throws {
@@ -1081,15 +1109,23 @@ final class ControlServer {
 
 /// `background`: an automated run. It is an accessory app (no Dock icon, never active) whose window stays behind
 /// the others, so a setup that takes minutes does not steal the keyboard from whoever is at the Mac.
-@MainActor func run(dir: URL, network: Bool, recovery: Bool, background: Bool = false, serving: Bool = false) throws {
+///
+/// `shares` (ci profile only) mounts a job's two directories. `ephemeral` marks a job's throwaway clone: it always cold boots,
+/// never saves its state when stopped (SIGTERM just ends it) and is deleted by whoever cloned it.
+@MainActor func run(dir: URL, network: Bool, recovery: Bool, background: Bool = false, serving: Bool = false,
+                    shares: JobShares? = nil, ephemeral: Bool = false) throws {
+    let profile = Profile.of(Bundle_(dir: dir))
+    if profile.isolated && (network || recovery || serving) {
+        fail("a \(profile.name) bundle has no network device: it can't run with --network=on, setup or serve")
+    }
     let lock = open(dir.appendingPathComponent(".lock").path, O_RDWR | O_CREAT, 0o600)
     guard lock >= 0, flock(lock, LOCK_EX | LOCK_NB) == 0 else { fail("bundle is already in use") }
     defer { close(lock) }
-    let saved = FileManager.default.fileExists(atPath: Machine.savedState(dir).path)
+    let saved = !ephemeral && FileManager.default.fileExists(atPath: Machine.savedState(dir).path)
     if recovery && saved { fail("this VM is suspended; resume and shut it down first (apparition vm shutdown does both)") }
     // recoveryOS runs from a RAM disk and shows a black screen forever in 2 GiB (and in 1.5), so recovery gets the same
     // 4 GiB as the install; the appliance itself only needs its small size.
-    let config = try configuration(dir, network: network, minimumMemoryMB: recovery ? 4096 : 0)
+    let config = try configuration(dir, network: network, minimumMemoryMB: recovery ? 4096 : 0, shares: shares)
     // A configuration VZ can't save (a device without save support) still runs; it just never suspends.
     var unsaveable: String?
     do { try config.validateSaveRestoreSupport() } catch { unsaveable = error.localizedDescription }
@@ -1100,7 +1136,7 @@ final class ControlServer {
     let machine = Machine(dir: dir, configuration: config, network: network, delegate: delegate, statusListener: statusListener)
     if let unsaveable, !recovery { print("SUSPEND UNAVAILABLE: \(unsaveable)") }
     // recoveryOS runs from a RAM disk and is never resumed: it just stops.
-    machine.unsaveable = recovery ? "recoveryOS" : unsaveable
+    machine.unsaveable = recovery ? "recoveryOS" : ephemeral ? "ephemeral job VM" : unsaveable
     let control = try ControlServer(machine: machine, dir: dir, recovery: recovery)
     control.guestStatus = status
     let observers = saveOnStop(machine) + (serving ? [try serve(machine, control: control, settings: VMSettings.load(Bundle_(dir: dir)))] : [])
@@ -1148,7 +1184,7 @@ umask(0o077)
 setvbuf(stdout, nil, _IOLBF, 0)
 signal(SIGPIPE, SIG_IGN)  // a client that hangs up mid-reply must not take the runner with it
 let args = CommandLine.arguments
-let usage = "usage: vm create <ipsw> <new-bundle> [diskGB] | install <ipsw> <bundle> | run <bundle> --network=off|on [--background] | serve <bundle> [--background] | setup <bundle> [--background]"
+let usage = "usage: vm create <ipsw> <new-bundle> [diskGB] | install <ipsw> <bundle> | run <bundle> --network=off|on [--share-in=DIR --share-out=DIR] [--ephemeral] [--background] | serve <bundle> [--background] | setup <bundle> [--background]"
 guard args.count >= 3 else { fail(usage) }
 switch args[1] {
 case "create", "install":
@@ -1169,12 +1205,35 @@ case "create", "install":
 case "run", "setup", "serve":
     let recovery = args[1] == "setup", serving = args[1] == "serve"
     let background = args.last == "--background"
-    let rest = Array(args.dropFirst(2).dropLast(background ? 1 : 0))  // bundle [--network=...]
-    guard recovery || serving ? rest.count == 1 : (rest.count == 2 && ["--network=off", "--network=on"].contains(rest[1])) else { fail(usage) }
+    let rest = Array(args.dropFirst(2).dropLast(background ? 1 : 0))  // bundle [--network=…] [--share-in=…] [--share-out=…] [--ephemeral]
+    var network = false, ephemeral = false, sawNetworkFlag = false
+    var shareIn: String?, shareOut: String?
+    for option in rest.dropFirst() {
+        guard !(recovery || serving) else { fail(usage) }
+        switch option {
+        case "--network=off": network = false; sawNetworkFlag = true
+        case "--network=on": network = true; sawNetworkFlag = true
+        case "--ephemeral": ephemeral = true
+        default:
+            if option.hasPrefix("--share-in=") { shareIn = String(option.dropFirst("--share-in=".count)) }
+            else if option.hasPrefix("--share-out=") { shareOut = String(option.dropFirst("--share-out=".count)) }
+            else { fail(usage) }
+        }
+    }
+    guard !rest.isEmpty, recovery || serving || sawNetworkFlag, (shareIn == nil) == (shareOut == nil) else { fail(usage) }
+    var shares: JobShares?
+    if let shareIn, let shareOut {
+        for path in [shareIn, shareOut] {
+            var isDirectory: ObjCBool = false
+            guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory), isDirectory.boolValue else { fail("\(path) is not a directory") }
+        }
+        shares = JobShares(input: URL(fileURLWithPath: shareIn).resolvingSymlinksInPath(),
+                           output: URL(fileURLWithPath: shareOut).resolvingSymlinksInPath())
+    }
     // Recovery needs NAT to fetch the setup script, and the appliance to reach Apple. Setup Assistant must use network=off.
     try MainActor.assumeIsolated {
-        try run(dir: URL(fileURLWithPath: rest[0]), network: recovery || serving || rest[1] == "--network=on", recovery: recovery,
-                background: background, serving: serving)
+        try run(dir: URL(fileURLWithPath: rest[0]), network: recovery || serving || network, recovery: recovery,
+                background: background, serving: serving, shares: shares, ephemeral: ephemeral)
     }
 default: fail(usage)
 }

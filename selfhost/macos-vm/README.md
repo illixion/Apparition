@@ -100,19 +100,22 @@ desktop app's Companion tab, no VM). The VM is for when no Mac is available.
 ## Profiles: a CI build machine
 
 A bundle has a profile, recorded when it is made and kept: `anisette` (everything above, and the default for bundles made
-before profiles) or `ci`, a stock macOS 27.2.1 (26B131) guest at 3 GiB and 4 CPUs with no trim, meant to be set up once by hand
-and then cloned (`cp -c` of the bundle, disk, aux and saved state, on one APFS volume) for each job of a self-hosted CI runner.
-Each profile has its own verified builds, and the runner refuses another profile's macOS.
+before profiles) or `ci`, a stock macOS 27.2.1 (26B131) guest at 3 GiB and 4 CPUs with no trim. A `ci` bundle has **no
+network device at all** (`--network=on`, `setup` and `serve` refuse it) and is meant to be set up once by hand and then cloned
+(`cp -c`, on one APFS volume) for each job, which runs offline with two shares: a read-only `in` and a writable `out`.
+Each profile has its own verified builds, and the runner refuses another profile's macOS. The whole scheme, `ci-job` and
+the guest agent are in [`ci/README.md`](ci/README.md).
 
 ```sh
 APPARITION_VM_PROFILE=ci vm create UniversalMac_27.2.1_26B131_Restore.ipsw ci-golden.vm 80
 vm install UniversalMac_27.2.1_26B131_Restore.ipsw ci-golden.vm   # about 4 minutes
-vm run ci-golden.vm --network=on                                  # first-time setup in its window, by hand
+vm run ci-golden.vm --network=off                                 # first-time setup in its window, by hand
+vm run ci-golden.vm --network=off --share-in=DIR --share-out=DIR [--ephemeral]   # with a job's shares
 ```
 
-A restore deletes the saved state it used (the disk moves on), so a clone needs its own copy of `suspended.vzvmsave`.
-The window is the way to do the first-time setup (Setup Assistant, automatic login, the runner, the Screen Recording and
-Automation permissions), and over Screen Sharing on a headless Mac.
+`--ephemeral` is for a clone that is thrown away: it always cold boots, never saves its state when stopped, and a SIGTERM just
+ends it. (A VM with a saved state restores into its own disk once and the state is deleted, so a state file is never shared
+between clones.)
 
 ## Without Apparition's app: UTM
 
