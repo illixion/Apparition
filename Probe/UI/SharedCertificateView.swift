@@ -1,4 +1,7 @@
+import DebugTrace
 import SwiftUI
+
+private let log = DebugLogger(subsystem: Bundle.main.bundleIdentifier ?? "Apparition", category: "Companion")
 
 /// In place of the error when signing stopped rather than make a second certificate: Apparition
 /// on another device already has the Apple ID's, and its key would let this one sign with it too
@@ -19,15 +22,40 @@ struct SharedCertificateView: View {
     @State private var askingMac: String?
     @State private var askError: String?
 
+    /// What asking the paired Macs came to, always shown: the person should never have to guess whether it was tried.
     private enum MacLookup: Equatable {
         case looking
-        case found([MacResult])
+        /// Nothing to ask: this device holds no credential for a Mac.
+        case noneToAsk
+        /// Every address tried failed (the Macs are off or on another network).
+        case noAnswer
+        case answered([CompanionKeyAsk.Answer])
+        /// The certificates didn't carry the public keys to ask with (an older core).
+        case cannotAsk
     }
 
-    private struct MacResult: Identifiable, Equatable {
-        let mac: CompanionKeyAsk.Mac
-        let has: Bool
-        var id: String { mac.id }
+    /// The choices under the notice, one under another so no button is squeezed into a pill on a narrow screen.
+    @ViewBuilder private var actionButtons: some View {
+            Button("Get It from Another Device…") { receiving = true }
+                .buttonStyle(.borderedProminent)
+                .disabled(working)
+            if accountIsFull {
+                // Both slots are taken: replace one, and make this device's own once it is free.
+                ManageSlotsButton(account: account, library: library, onSignIn: {}, onClose: { Task { await continueAfterReplacing() } },
+                                  title: "Replace a Certificate…")
+                    .disabled(working)
+            } else {
+                Button("Make a New Certificate") { confirmingNew = true }
+                    .buttonStyle(.bordered)
+                    .disabled(working)
+                    .confirmationDialog("Make a new certificate here?", isPresented: $confirmingNew, titleVisibility: .visible) {
+                        Button("Make a New Certificate") { Task { await library.makeNewCertificate() } }
+                    } message: {
+                        Text("It takes the account's other certificate slot, and the other device keeps its own. Choose this only if no device has Apparition's key any more (Apparition was deleted there, say). If both slots are taken, you'll be asked to revoke one.")
+                    }
+            }
+            Button(String(localized: "Dismiss", comment: "Button: hide the shared-certificate notice")) { library.dismissCertificateChoice() }
+                .buttonStyle(.borderless)
     }
 
     private var working: Bool { library.busy || askingMac != nil }
@@ -73,29 +101,8 @@ struct SharedCertificateView: View {
                 .focusableText()
             }
             macsSection
-            HStack(spacing: 12) {
-                Button("Get It from Another Device…") { receiving = true }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(working)
-                if accountIsFull {
-                    // Both slots are taken: replace one, and make this device's own once it is free.
-                    ManageSlotsButton(account: account, library: library, onSignIn: {}, onClose: { Task { await continueAfterReplacing() } },
-                                      title: "Replace a Certificate…")
-                        .disabled(working)
-                } else {
-                    Button("Make a New Certificate") { confirmingNew = true }
-                        .buttonStyle(.bordered)
-                        .disabled(working)
-                        .confirmationDialog("Make a new certificate here?", isPresented: $confirmingNew, titleVisibility: .visible) {
-                            Button("Make a New Certificate") { Task { await library.makeNewCertificate() } }
-                        } message: {
-                            Text("It takes the account's other certificate slot, and the other device keeps its own. Choose this only if no device has Apparition's key any more (Apparition was deleted there, say). If both slots are taken, you'll be asked to revoke one.")
-                        }
-                }
-                Button(String(localized: "Dismiss", comment: "Button: hide the shared-certificate notice")) { library.dismissCertificateChoice() }
-                    .buttonStyle(.borderless)
-            }
-            .focusRow()
+            VStack(alignment: .leading, spacing: 10) { actionButtons }
+                .focusRow()
             if accountIsFull {
                 Text("Replacing a certificate revokes it, which stops the apps it signed until they are refreshed. Then Apparition makes this \(ThisDevice.noun)'s own certificate and carries on.",
                      comment: "Footnote under Replace a Certificate; argument: this device's kind (iPhone, iPad, Apple TV, headset)")
@@ -126,64 +133,82 @@ struct SharedCertificateView: View {
 extension SharedCertificateView {
     /// What asking the paired Macs found: whether each holds the key, and the way to get it from one that does.
     @ViewBuilder private var macsSection: some View {
-        switch macs {
-        case .looking:
-            if !certificateKeys.isEmpty {
+        VStack(alignment: .leading, spacing: 8) {
+            switch macs {
+            case .looking:
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
                     Text("Asking your Macs…", comment: "Shown while the paired Macs on the network are asked whether they hold the Apple ID's certificate key")
                 }
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-            }
-        case .found(let results):
-            let holders = results.filter(\.has)
-            VStack(alignment: .leading, spacing: 8) {
+            case .noneToAsk:
+                macNote("This device isn't paired with a Mac yet, so there was no Mac to ask.", comment: "Shown when no paired Mac exists to ask for the Apple ID's certificate key")
+            case .noAnswer:
+                macNote("Couldn't reach a paired Mac. Open Apparition on it, on the same network, and try again.", comment: "Shown when none of the paired Macs answered the request for the Apple ID's certificate key")
+            case .cannotAsk:
+                macNote("Couldn't tell which certificates to ask the Macs about.", comment: "Shown when the account's certificate list lacked what is needed to ask a paired Mac for the key")
+            case .answered(let answers):
+                let holders = answers.filter { $0.outcome == .has }
                 if holders.isEmpty {
-                    if !results.isEmpty {
-                        Text("None of your paired Macs has it.", comment: "After asking the paired Macs for the Apple ID's certificate key and none had it")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
+                    let asked = answers.filter { $0.outcome == .hasNot }.count
+                    macNote("None of your paired Macs has it (asked \(asked)).", comment: "After asking the paired Macs for the Apple ID's certificate key and none had it; argument: how many answered")
                 } else {
-                    ForEach(holders) { result in
+                    ForEach(holders) { answer in
                         Button {
-                            Task { await getKey(from: result.mac) }
+                            Task { await getKey(from: answer.mac) }
                         } label: {
-                            Label("Get It from \(result.mac.name)", systemImage: "desktopcomputer")
+                            Label("Get It from \(answer.mac.name)", systemImage: "desktopcomputer")
+                                .lineLimit(1)
                         }
                         .buttonStyle(.borderedProminent)
                         .disabled(working)
                     }
                 }
-                if let askingMac, let mac = holders.first(where: { $0.mac.id == askingMac })?.mac {
-                    Text("Waiting for you to allow it on \(mac.name)…", comment: "Shown while a paired Mac shows its Allow dialog for sending the certificate key; argument: the Mac's name")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-                if let askError {
-                    Text(askError).font(.footnote).foregroundStyle(.red)
+                if let askingMac, let name = holders.first(where: { $0.mac.id == askingMac })?.mac.name {
+                    macNote("Waiting for you to allow it on \(name)…", comment: "Shown while a paired Mac shows its Allow dialog for sending the certificate key; argument: the Mac's name")
                 }
             }
-            .focusableText()
+            if let askError {
+                Text(askError).font(.footnote).foregroundStyle(.red)
+            }
         }
+        .focusableText()
     }
 
-    /// Asks each paired Mac on the network whether it holds a key that fits one of the account's certificates.
+    private func macNote(_ text: LocalizedStringKey, comment: StaticString) -> some View {
+        Text(text, comment: comment).font(.footnote).foregroundStyle(.secondary)
+    }
+
+    /// Asks every paired Mac that answers whether it holds a key that fits one of the account's certificates.
     fileprivate func lookUpMacs() async {
-        guard let email, !certificateKeys.isEmpty else { return }
+        guard let email, certificates != nil else { return }
         let keys = certificateKeys
         macs = .looking
         askError = nil
-        let paired = CompanionKeyAsk.pairedMacs(in: await finder.search(seconds: 3))
-        var results: [MacResult] = []
-        await withTaskGroup(of: MacResult.self) { group in
-            for mac in paired {
-                group.addTask { MacResult(mac: mac, has: (try? await CompanionKeyAsk.holdsKey(mac, appleID: email, certificateKeys: keys)) == true) }
-            }
-            for await result in group { results.append(result) }
+        guard !keys.isEmpty else {
+            macs = .cannotAsk
+            log.error("no certificate public keys to ask the Macs with")
+            return
         }
-        macs = .found(results.sorted { $0.mac.name < $1.mac.name })
+        let candidates = CompanionKeyAsk.candidates(in: await finder.search(seconds: 3))
+        log.info("asking \(candidates.count) paired addresses about \(keys.count) certificate keys")
+        guard !candidates.isEmpty else {
+            macs = .noneToAsk
+            return
+        }
+        var answers: [CompanionKeyAsk.Answer] = []
+        await withTaskGroup(of: CompanionKeyAsk.Answer.self) { group in
+            for mac in candidates {
+                group.addTask { await CompanionKeyAsk.ask(mac, appleID: email, certificateKeys: keys) }
+            }
+            for await answer in group { answers.append(answer) }
+        }
+        // One Mac can answer at two addresses; the ones that didn't answer are the wrong address or credential for it.
+        var seen = Set<String>()
+        let answered = answers.filter { $0.outcome != .unreachable }.sorted { $0.mac.name < $1.mac.name }.filter { seen.insert($0.mac.name).inserted }
+        log.info("paired Macs answered: \(answered.count), holding a key: \(answered.filter { $0.outcome == .has }.count)")
+        macs = answered.isEmpty ? .noAnswer : .answered(answered)
     }
 
     /// Gets the key from `mac`, which asks its owner to allow it on its own screen, then signs again.

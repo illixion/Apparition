@@ -10,9 +10,9 @@ private let log = DebugLogger(subsystem: Bundle.main.bundleIdentifier ?? "Appari
 /// Mac that holds the key of one of them says so, whichever Apple ID is asked about; the key itself comes only after the
 /// person allows it on that Mac's screen, and travels inside the paired channel.
 enum CompanionKeyAsk {
-    /// A paired Mac that is on the network now.
+    /// A paired Mac, at an address this device has for it.
     struct Mac: Identifiable, Sendable, Equatable {
-        let name: String
+        var name: String
         let host: String
         let port: UInt16
         let token: String
@@ -20,26 +20,57 @@ enum CompanionKeyAsk {
         var id: String { "\(host):\(port)" }
     }
 
+    /// What asking one address found.
+    enum Outcome: Sendable, Equatable {
+        /// The Mac answered that it holds a key for one of the certificates.
+        case has
+        case hasNot
+        /// Nothing answered there (the Mac is off or elsewhere, or the credential isn't that Mac's).
+        case unreachable
+    }
+
+    struct Answer: Sendable, Equatable, Identifiable {
+        let mac: Mac
+        let outcome: Outcome
+        var id: String { mac.id }
+    }
+
     struct Failure: Error, CustomStringConvertible {
         let description: String
     }
 
-    /// The Macs among the companions found that this device is paired with: those it holds a credential for.
-    static func pairedMacs(in found: [CompanionFinder.Companion]) -> [Mac] {
+    /// The addresses to ask: every companion this device is paired with, where it was paired, and the companions found
+    /// on the network now with each credential for their channel port (a Mac whose address changed since pairing is found
+    /// at its new one; a credential that isn't that Mac's fails its handshake, which costs nothing).
+    static func candidates(in found: [CompanionFinder.Companion]) -> [Mac] {
         let deviceID = RAVECompanionLocator.persistentDeviceID(key: "companionDeviceID")
-        return found.compactMap { companion in
-            guard let port = companion.anisetteChannelPort,
-                  let host = companion.anisetteURL.flatMap(URL.init(string:))?.host,
-                  let token = CompanionCredentialStore.load(host: host, port: port, deviceID: deviceID) else { return nil }
-            return Mac(name: companion.name, host: host, port: port, token: token, deviceID: deviceID)
+        let credentials = CompanionCredentialStore.all().filter { $0.deviceID == deviceID }
+        var seen = Set<String>()
+        var macs: [Mac] = []
+        func add(_ host: String, _ credential: (host: String, port: UInt16, deviceID: String, token: String), name: String) {
+            let mac = Mac(name: name, host: host, port: credential.port, token: credential.token, deviceID: credential.deviceID)
+            if seen.insert(mac.id).inserted { macs.append(mac) }
         }
+        for credential in credentials { add(credential.host, credential, name: credential.host) }
+        for companion in found {
+            guard let port = companion.anisetteChannelPort, let host = companion.anisetteURL.flatMap(URL.init(string:))?.host else { continue }
+            for credential in credentials where credential.port == port { add(host, credential, name: companion.name) }
+        }
+        return macs
     }
 
-    /// Whether `mac` holds a key for one of the certificates. Reveals nothing else, and asks nobody anything.
-    static func holdsKey(_ mac: Mac, appleID: String, certificateKeys: [String]) async throws -> Bool {
-        let reply = try await post(mac, path: "/signing/lookup", appleID: appleID, certificateKeys: certificateKeys, timeout: 10)
-        guard reply.status == 200 else { throw Failure(description: reply.message) }
-        return reply.json["has"] as? Bool == true
+    /// Asks `mac` whether it holds a key for one of the certificates, and what it calls itself. Reveals nothing else and
+    /// asks nobody anything.
+    static func ask(_ mac: Mac, appleID: String, certificateKeys: [String]) async -> Answer {
+        do {
+            let reply = try await post(mac, path: "/signing/lookup", appleID: appleID, certificateKeys: certificateKeys, timeout: 8)
+            guard reply.status == 200 else { return Answer(mac: mac, outcome: .unreachable) }
+            var named = mac
+            if let name = reply.json["computer"] as? String, !name.isEmpty { named.name = name }
+            return Answer(mac: named, outcome: reply.json["has"] as? Bool == true ? .has : .hasNot)
+        } catch {
+            return Answer(mac: mac, outcome: .unreachable)
+        }
     }
 
     /// The signing file from `mac`, once the person allows it there (up to two minutes).

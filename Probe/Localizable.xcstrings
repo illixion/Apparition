@@ -9405,6 +9405,28 @@
         }
       }
     },
+    "Couldn't reach a paired Mac. Open Apparition on it, on the same network, and try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kein gekoppelter Mac war erreichbar. Öffne Apparition darauf, im selben Netzwerk, und versuche es erneut."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ペアリング済みのMacに接続できませんでした。同じネットワークでそのMacのApparitionを開いて、もう一度お試しください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Не удалось связаться со спаренным Mac. Откройте на нём Apparition в той же сети и повторите попытку."
+          }
+        }
+      }
+    },
     "Couldn't refresh %@: %@" : {
       "comment" : "Library status after a refresh failed; the arguments are the app's name and the reason",
       "localizations" : {
@@ -9595,6 +9617,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не удалось начать прием подключений: %@"
+          }
+        }
+      }
+    },
+    "Couldn't tell which certificates to ask the Macs about." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Es war nicht klar, zu welchen Zertifikaten die Macs gefragt werden sollten."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Macに問い合わせる証明書を特定できませんでした。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Не удалось определить, о каких сертификатах спрашивать Mac."
           }
         }
       }
@@ -16989,27 +17033,9 @@
         }
       }
     },
-    "None of your paired Macs has it." : {
-      "comment" : "After asking the paired Macs for the Apple ID's certificate key and none had it",
+    "None of your paired Macs has it (asked %lld)." : {
       "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Keiner deiner gekoppelten Macs hat ihn."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "ペアリング済みのMacには見つかりませんでした。"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ни у одного из спаренных Mac его нет."
-          }
-        }
+
       }
     },
     "Not Loaded" : {
@@ -26757,6 +26783,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Это устройство не в сети. Подключитесь к интернету и повторите попытку."
+          }
+        }
+      }
+    },
+    "This device isn't paired with a Mac yet, so there was no Mac to ask." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dieses Gerät ist noch mit keinem Mac gekoppelt, daher gab es keinen Mac zum Fragen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "このデバイスはまだMacとペアリングされていないため、問い合わせるMacがありませんでした。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Это устройство ещё не спарено с Mac, поэтому спрашивать было некого."
           }
         }
       }

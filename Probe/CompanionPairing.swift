@@ -171,6 +171,29 @@ enum CompanionCredentialStore {
         return String(data: data, encoding: .utf8)
     }
 
+    /// Every companion this device holds a credential for, as it was paired: the address then, its channel port, this
+    /// device's id there, and the token. The account is `host:port:deviceID`, and a host may be an IPv6 address, so it
+    /// is read from the right.
+    static func all() -> [(host: String, port: UInt16, deviceID: String, token: String)] {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecMatchLimit as String: kSecMatchLimitAll,
+            kSecReturnAttributes as String: true,
+            kSecReturnData as String: true,
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess, let items = result as? [[String: Any]] else { return [] }
+        return items.compactMap { item in
+            guard let account = item[kSecAttrAccount as String] as? String,
+                  let data = item[kSecValueData as String] as? Data, let token = String(data: data, encoding: .utf8) else { return nil }
+            let parts = account.split(separator: ":", omittingEmptySubsequences: false)
+            guard parts.count >= 3, let port = UInt16(parts[parts.count - 2]) else { return nil }
+            let host = parts[..<(parts.count - 2)].joined(separator: ":")
+            return (host: host, port: port, deviceID: String(parts[parts.count - 1]), token: token)
+        }
+    }
+
     static func move(host oldHost: String, to newHost: String, port: UInt16, deviceID: String) {
         guard let token = load(host: oldHost, port: port, deviceID: deviceID),
               save(token, account: account(host: newHost, port: port, deviceID: deviceID)) else { return }
