@@ -142,23 +142,25 @@ impl AnisetteData {
             cpd.insert("capp".into(), plist::Value::String("Xcode".into()));
             cpd.insert("cbid".into(), plist::Value::String("com.apple.dt.Xcode".into()));
             cpd.insert("icdrsDisabled".into(), plist::Value::Boolean(false));
-            if writes_like_akd(&self.device_description, 26) {
-                // akd on macOS 26 and later (the anisette VM's 26.6.2 guest and a physical Mac on 27.2.1, traced with
-                // Xcode 27.2 in December 2026) writes the request id in upper case and adds the sign-in's flow id and
-                // these flags. It sends the locale and time zone AuthKit lists only to fetchAuthMode, not in the
-                // client data.
+            if writes_like_akd(&self.device_description, 15) {
+                // akd on macOS 15 and later (a physical Mac on 15.8.3 and on 27.2.1 and the anisette VM's 26.6.2 guest,
+                // traced with Xcode 26.3 and 27.2 in December 2026) writes the request id in upper case, adds these
+                // flags and the kind of device (a Mac is `1`; AuthKit's own value stays if it gave one), and sends the
+                // locale and time zone AuthKit lists only to fetchAuthMode, not in the client data.
                 cpd.insert("X-Apple-I-Request-UUID".into(), plist::Value::String(uuid::Uuid::new_v4().to_string().to_uppercase()));
-                cpd.insert("X-Apple-I-Flow-Id".into(), plist::Value::String(self.flow_id.clone()));
                 cpd.insert("fcd".into(), plist::Value::Boolean(true));
-                cpd.insert("generatePrk".into(), plist::Value::Boolean(true));
                 cpd.insert("webAccessEnabled".into(), plist::Value::Boolean(false));
-                // The kind of device signing in (a Mac is `1`), in both traces; AuthKit's own value stays if it gave one.
                 if !cpd.contains_key("x-apple-i-device-type") {
                     cpd.insert("x-apple-i-device-type".into(), plist::Value::String("1".into()));
                 }
                 for key in ["X-Apple-I-Locale", "X-Apple-I-TimeZone", "X-Apple-I-TimeZone-Offset"] {
                     cpd.remove(key);
                 }
+            }
+            if writes_like_akd(&self.device_description, 26) {
+                // From macOS 26 it also adds the sign-in's flow id and `generatePrk` (15.8.3's akd sent neither).
+                cpd.insert("X-Apple-I-Flow-Id".into(), plist::Value::String(self.flow_id.clone()));
+                cpd.insert("generatePrk".into(), plist::Value::Boolean(true));
             }
         }
 
@@ -403,14 +405,27 @@ mod tests {
         assert_eq!(id.to_uppercase(), id);
         assert_eq!(cpd.get("fcd").and_then(|v| v.as_boolean()), Some(true));
         assert!(cpd.get("X-Apple-I-Locale").is_none());
-        // A physical Mac before 26 keeps the macOS 13 profile: lower-case request id, none of these.
+        // macOS 15 writes the request id, the flags it has and the device type the same way, but has no flow id
+        // and no generatePrk (traced on 15.8.3).
+        let mut sequoia = sample(&guest);
+        sequoia.native_mac = true;
+        sequoia.device_description = "<MacBookPro15,2> <macOS;15.8.3;24H241> <com.apple.AuthKit/1 (com.apple.akd/1.0)>".into();
+        let cpd = sequoia.get_client_provided_data();
+        let id = cpd.get("X-Apple-I-Request-UUID").and_then(|v| v.as_string()).unwrap();
+        assert_eq!(id.to_uppercase(), id);
+        assert_eq!(cpd.get("fcd").and_then(|v| v.as_boolean()), Some(true));
+        assert_eq!(cpd.get("webAccessEnabled").and_then(|v| v.as_boolean()), Some(false));
+        assert_eq!(get(&cpd, "x-apple-i-device-type"), Some("1"));
+        assert!(cpd.get("X-Apple-I-Locale").is_none());
+        assert!(cpd.get("X-Apple-I-Flow-Id").is_none() && cpd.get("generatePrk").is_none());
+        // A physical Mac before 15 keeps the macOS 13 profile: lower-case request id, none of these.
         let mut real = sample(&guest);
         real.native_mac = true;
         real.device_description = "<MacBookPro15,2> <macOS;13.7.8;22H730> <com.apple.AuthKit/1 (com.apple.akd/1.0)>".into();
         let cpd = real.get_client_provided_data();
         let id = cpd.get("X-Apple-I-Request-UUID").and_then(|v| v.as_string()).unwrap();
         assert_eq!(id, id.to_lowercase());
-        for absent in ["X-Apple-I-Flow-Id", "fcd", "generatePrk", "webAccessEnabled"] {
+        for absent in ["X-Apple-I-Flow-Id", "fcd", "generatePrk", "webAccessEnabled", "x-apple-i-device-type"] {
             assert!(cpd.get(absent).is_none(), "{absent}");
         }
     }
