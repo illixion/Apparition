@@ -17035,7 +17035,66 @@
     },
     "None of your paired Macs has it (asked %lld)." : {
       "localizations" : {
-
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Keiner deiner gekoppelten Macs hat ihn (%lld gefragt)."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Keiner deiner gekoppelten Macs hat ihn (%lld gefragt)."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "ペアリング済みのMacには見つかりませんでした(%lld台に問い合わせ)。"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Ни у одного из спаренных Mac его нет (спрошено: %lld)."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Ни у одного из спаренных Mac его нет (спрошено: %lld)."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Ни у одного из спаренных Mac его нет (спрошено: %lld)."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Ни у одного из спаренных Mac его нет (спрошено: %lld)."
+                }
+              }
+            }
+          }
+        }
       }
     },
     "Not Loaded" : {
