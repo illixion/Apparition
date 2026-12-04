@@ -65,7 +65,17 @@ struct BrowseView: View {
         }
     }
 
+    /// What the person has to deal with at the top of Browse; changes when a different notice appears.
+    private var attentionKey: String? {
+        if library.busy { return nil }
+        if let limit = library.appLimit { return "limit:\(limit.appName)" }
+        if let choice = library.certificateChoice { return "certificate:\(choice.appName)" }
+        if let status = library.status, library.statusIsError, !library.statusIsInline { return "error:\(status)" }
+        return nil
+    }
+
     private var list: some View {
+        ScrollViewReader { proxy in
         List {
             RAVEScreenHeading(String(localized: "Browse", comment: "Screen title of the Browse tab: apps from sources"))
             if library.busy, let status = library.status {
@@ -81,17 +91,22 @@ struct BrowseView: View {
             } else if let limit = library.appLimit {
                 Section {
                     AppLimitView(model: model, library: library, limit: limit)
+                        .attentionNotice()
                 }
             } else if let choice = library.certificateChoice {
                 Section {
                     SharedCertificateView(account: account, library: library, choice: choice)
+                        .attentionNotice()
                 }
             } else if let status = library.status, library.statusIsError, !library.statusIsInline {
                 Section {
-                    Note(text: status, kind: .error)
-                    if DeveloperSlots.isSlotError(status) {
-                        SlotErrorActions(account: account, library: library, error: status, onSetup: onSetup)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Note(text: status, kind: .error)
+                        if DeveloperSlots.isSlotError(status) {
+                            SlotErrorActions(account: account, library: library, error: status, onSetup: onSetup)
+                        }
                     }
+                    .attentionNotice()
                 }
             }
             ForEach(library.sources) { source in
@@ -116,6 +131,8 @@ struct BrowseView: View {
                     header(source)
                 }
             }
+        }
+        .scrollsToAttention(proxy, key: attentionKey)
         }
     }
 

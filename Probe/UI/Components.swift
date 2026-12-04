@@ -423,3 +423,24 @@ struct StopButton: View {
         .disabled(library.stopping)
     }
 }
+
+/// Notices that appear at the top of a screen (the app limit, a certificate that lives on another device, an install
+/// error) are scrolled to once, when they appear or change, so a person down the list doesn't miss them. It follows
+/// the notice, never the screen: nothing re-scrolls while the same notice stays, and a person who scrolls away from it
+/// isn't pulled back.
+enum Attention {
+    static let id = "attention-notice"
+}
+
+extension View {
+    /// Marks the notice `scrollsToAttention` brings into view.
+    func attentionNotice() -> some View { id(Attention.id) }
+
+    /// Inside a `ScrollViewReader`: scrolls to the `attentionNotice` each time `key` changes to a new non-nil value.
+    func scrollsToAttention(_ proxy: ScrollViewProxy, key: String?) -> some View {
+        onChange(of: key) { _, new in
+            guard new != nil else { return }
+            withAnimation { proxy.scrollTo(Attention.id, anchor: .top) }
+        }
+    }
+}

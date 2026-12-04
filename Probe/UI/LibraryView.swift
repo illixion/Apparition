@@ -67,6 +67,7 @@ struct LibraryView: View {
 
     var body: some View {
         NavigationStack {
+            ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     RAVEScreenHeading(String(localized: "Library", comment: "Screen title of the Library tab"))
@@ -78,6 +79,8 @@ struct LibraryView: View {
                     content
                 }
                 .padding(32)
+            }
+            .scrollsToAttention(proxy, key: attentionKey)
             }
             .task(id: pendingRemoval?.token) {
                 guard let confirmation = pendingRemoval else { return }
@@ -156,14 +159,27 @@ struct LibraryView: View {
         .help("Re-sign and reinstall the apps with 3 days or less left. Each app's own Refresh button refreshes it whatever it has left.")
     }
 
+    /// What the person has to deal with at the top of the Library; changes when a different notice appears.
+    private var attentionKey: String? {
+        guard !library.busy else { return nil }
+        if let limit = library.appLimit { return "limit:\(limit.appName)" }
+        if let choice = library.certificateChoice { return "certificate:\(choice.appName)" }
+        return nil
+    }
+
     @ViewBuilder
     private var content: some View {
         VStack(alignment: .leading, spacing: 24) {
-            if let limit = library.appLimit, !library.busy {
-                Card { AppLimitView(model: model, library: library, limit: limit) }
-            }
-            if let choice = library.certificateChoice, !library.busy {
-                Card { SharedCertificateView(account: account, library: library, choice: choice) }
+            if attentionKey != nil {
+                VStack(alignment: .leading, spacing: 24) {
+                    if let limit = library.appLimit, !library.busy {
+                        Card { AppLimitView(model: model, library: library, limit: limit) }
+                    }
+                    if let choice = library.certificateChoice, !library.busy {
+                        Card { SharedCertificateView(account: account, library: library, choice: choice) }
+                    }
+                }
+                .attentionNotice()
             }
             if library.installed.isEmpty && otherApps.isEmpty && model.deviceAppsFetchedAt == nil {
                 if let me = library.selfApp { selfCard(me) }
