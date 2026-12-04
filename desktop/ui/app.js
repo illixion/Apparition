@@ -1605,7 +1605,7 @@ function done() {
   const extra = $(panel, "extra");
   const notes = [];
   if (result.migrationPending) notes.push("The new app is installed, but its data transfer is incomplete. The old copy was kept. Install again with Keep existing app data to retry.");
-  if (result.handoffError) notes.push(`Couldn't share the signing with Apparition (${result.handoffError}). Sign in there yourself instead.`);
+  if (result.handoffError) notes.push(`Couldn't share the signing with Apparition (${String(result.handoffError).replace(/\s*\n\s*/g, " ")}). Sign in there yourself instead.`);
   if (result.ddiHandoffError && !result.ddiNeedsDownload) {
     notes.push(`The iOS Developer Disk Image, which JIT needs after a restart, could not be sent. ${result.ddiHandoffError} Run apparition pairing hand-off once that is sorted out.`);
   }
@@ -1624,7 +1624,7 @@ function offerDeveloperImage(/** @type {HTMLElement} */ after, /** @type {any} *
   const box = document.createElement("div");
   box.className = "hint";
   const text = document.createElement("p");
-  text.textContent = `Apparition is installed. For JIT after a restart it also needs the iOS Developer Disk Image, which comes from Xcode. ${result.ddiHandoffError} ` +
+  text.textContent = `Apparition is installed. For JIT after a restart it also needs the iOS Developer Disk Image, which comes from Xcode. ${String(result.ddiHandoffError).replace(/\s*\n\s*/g, " ")} ` +
     "Apparition can download Xcode's copy (about 18 MB) from GitHub (raw.githubusercontent.com) instead. Apple's servers still personalize it for your device. Nothing is downloaded unless you choose to.";
   const status = document.createElement("p");
   status.setAttribute("role", "status");

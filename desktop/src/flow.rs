@@ -1379,14 +1379,14 @@ pub async fn install(app: AppHandle, state: Shared<'_>, options: InstallOptions)
                 // An iPhone or iPad paired over USB: Apparition gets its own pairing record.
                 match state.store.hand_over_pairing(tunnel, &bundle_id, &info.udid).await {
                     Ok(handed) => pairing_handed_over = handed,
-                    Err(error) => handoff_error = json!(error.to_string()),
+                    Err(error) => handoff_error = json!(api::describe(&error)),
                 }
                 let platform = api::Platform::of_product(&info.product_type);
                 if matches!(platform, api::Platform::IOS | api::Platform::VisionOS) {
                     // Nothing is downloaded here: with no Xcode image the page asks first (send_developer_image).
                     if let Err(error) = state.store.hand_over_ddi_for(tunnel, &bundle_id, platform, &|_| false).await {
                         ddi_needs_download = apparition_core::ddi::needs_download(&error).is_some();
-                        ddi_handoff_error = json!(error.to_string());
+                        ddi_handoff_error = json!(api::describe(&error));
                     }
                 }
                 let apple_id_dir = state.store.apple_id_dir();
