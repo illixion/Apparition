@@ -1470,10 +1470,10 @@ mod tests {
     #[test]
     fn the_apparition_app_is_the_one_named_exactly_among_the_probes() {
         let ids = |list: &[&str]| list.iter().map(|id| id.to_string()).collect::<Vec<_>>();
-        assert_eq!(apparition_among(&ids(&["com.illixion.apparition.probe", "com.illixion.apparition"]), "Phone").unwrap(), APPARITION_ID);
-        assert_eq!(apparition_among(&ids(&["com.illixion.apparition.copy"]), "Phone").unwrap(), "com.illixion.apparition.copy");
-        assert!(apparition_among(&[], "Phone").unwrap_err().to_string().contains("isn't installed"));
-        assert!(apparition_among(&ids(&["com.illixion.apparition.a", "com.illixion.apparition.b"]), "Phone").unwrap_err().to_string().contains("Several"));
+        assert_eq!(super::apparition_among(&ids(&["com.illixion.apparition.probe", "com.illixion.apparition"]), "Phone").unwrap(), super::APPARITION_ID);
+        assert_eq!(super::apparition_among(&ids(&["com.illixion.apparition.copy"]), "Phone").unwrap(), "com.illixion.apparition.copy");
+        assert!(super::apparition_among(&[], "Phone").unwrap_err().to_string().contains("isn't installed"));
+        assert!(super::apparition_among(&ids(&["com.illixion.apparition.a", "com.illixion.apparition.b"]), "Phone").unwrap_err().to_string().contains("Several"));
     }
 
     use super::{BuildSigning, Slot};
