@@ -385,7 +385,11 @@ pub fn hardware_fields() -> Vec<(&'static str, String)> {
         fields.push(("X-Apple-I-MLB", board));
     }
     if let Some(rom) = nvram("ROM").filter(|bytes| bytes.len() == 6) {
-        fields.push(("X-Apple-I-ROM", rom.iter().map(|byte| format!("{byte:02X}")).collect()));
+        // Lower case, as akd writes it.
+        fields.push(("X-Apple-I-ROM", rom.iter().map(|byte| format!("{byte:02x}")).collect()));
+    }
+    if let Some(color) = device_color() {
+        fields.push(("dc", color));
     }
     fields.push(("X-Apple-I-Device-Configuration-Mode", "0".to_string()));
     fields
@@ -407,6 +411,34 @@ pub fn locale_fields() -> Vec<(&'static str, String)> {
         return Vec::new();
     }
     vec![("loc", format!("{language}_{region}")), ("cou", region)]
+}
+
+/// `dc`: the enclosure colour as `#rrggbb`, from IOKit's `IOPlatformGetDeviceColor("DeviceEnclosureColor")`, which
+/// AuthKit's own `+[AKDevice _serverFriendlyDeviceColorForArea:]` calls (an Intel MacBook Pro on macOS 13 gives
+/// `#e1e1df`). A machine that has no colour (a virtual machine) gives none, and the field is left out.
+fn device_color() -> Option<String> {
+    unsafe {
+        let library = libc::dlopen(c"/System/Library/Frameworks/IOKit.framework/IOKit".as_ptr(), libc::RTLD_LAZY);
+        if library.is_null() {
+            return None;
+        }
+        let symbol = libc::dlsym(library, c"IOPlatformGetDeviceColor".as_ptr());
+        if symbol.is_null() {
+            return None;
+        }
+        let get_color: unsafe extern "C" fn(*const c_void, *mut u8, *mut u8, *mut u8) -> i32 = std::mem::transmute(symbol);
+        // The key is a CFString.
+        #[link(name = "CoreFoundation", kind = "framework")]
+        unsafe extern "C" {
+            fn CFStringCreateWithCString(allocator: *const c_void, text: *const c_char, encoding: u32) -> *const c_void;
+            fn CFRelease(object: *const c_void);
+        }
+        let key = CFStringCreateWithCString(std::ptr::null(), c"DeviceEnclosureColor".as_ptr(), 0x0800_0100);
+        let (mut red, mut green, mut blue) = (0u8, 0u8, 0u8);
+        let status = get_color(key, &mut red, &mut green, &mut blue);
+        CFRelease(key);
+        (status == 0).then(|| format!("#{red:02x}{green:02x}{blue:02x}"))
+    }
 }
 
 /// A string answer of MobileGestalt (what AuthKit asks for the logic board serial).

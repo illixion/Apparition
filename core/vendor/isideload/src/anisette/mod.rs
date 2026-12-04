@@ -128,6 +128,16 @@ impl AnisetteData {
             cpd.insert("icscrec".into(), plist::Value::Boolean(true));
             cpd.insert("ckgen".into(), plist::Value::Boolean(true));
             cpd.remove("X-Mme-Legacy-Device-Id");
+            // The rest of a fresh Xcode sign-in's client data, as akd writes it (traced on macOS 13.7.8, values read
+            // from akd's own request): the request id is new for every request, in lower case.
+            cpd.insert("X-Apple-I-Request-UUID".into(), plist::Value::String(uuid::Uuid::new_v4().to_string()));
+            cpd.insert("X-Apple-Security-Upgrade-Context".into(), plist::Value::String("com.apple.authkit.generic".into()));
+            cpd.insert("X-Apple-Offer-Security-Upgrade".into(), plist::Value::Boolean(true));
+            cpd.insert("X-Apple-Requested-Partition".into(), plist::Value::String("0".into()));
+            cpd.insert("at".into(), plist::Value::Integer(2.into()));
+            cpd.insert("capp".into(), plist::Value::String("Xcode".into()));
+            cpd.insert("cbid".into(), plist::Value::String("com.apple.dt.Xcode".into()));
+            cpd.insert("icdrsDisabled".into(), plist::Value::Boolean(false));
         }
 
         cpd
@@ -318,6 +328,14 @@ mod tests {
         assert_eq!(get(&cpd, "svct"), Some("icloud"));
         assert_eq!(cpd.get("icscrec").and_then(|v| v.as_boolean()), Some(true));
         assert_eq!(cpd.get("ckgen").and_then(|v| v.as_boolean()), Some(true));
+        // A fresh sign-in's other fields, as akd wrote them: a new request id each time, in lower case.
+        let id = |cpd: &Dictionary| cpd.get("X-Apple-I-Request-UUID").and_then(|v| v.as_string()).map(str::to_string).unwrap();
+        assert_eq!(id(&cpd).len(), 36);
+        assert_eq!(id(&cpd), id(&cpd).to_lowercase());
+        assert_ne!(id(&cpd), id(&data.get_client_provided_data()));
+        assert_eq!(cpd.get("X-Apple-Security-Upgrade-Context").and_then(|v| v.as_string()), Some("com.apple.authkit.generic"));
+        assert_eq!(cpd.get("at").and_then(|v| v.as_signed_integer()), Some(2));
+        assert_eq!(cpd.get("capp").and_then(|v| v.as_string()), Some("Xcode"));
         assert!(cpd.get("X-Mme-Legacy-Device-Id").is_none());
         // Everyone else keeps the legacy string profile.
         let other = sample(&[]).get_client_provided_data();
