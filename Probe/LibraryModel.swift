@@ -953,7 +953,7 @@ final class LibraryModel {
         let retry: AppLimit.Retry
     }
 
-    nonisolated static let sharedCertificateMessage = String(localized: "Apparition on another device already has this Apple ID's certificate. Get its key from there (Settings > Get Signing from Another Device), or make a new certificate here.", comment: "Error when signing stopped rather than make a second certificate for the Apple ID")
+    nonisolated static let sharedCertificateMessage = String(localized: "Needs the certificate Apparition made on another device. Tap Get It from Another Device above.", comment: "Error under an app when signing stopped rather than make a second certificate for the Apple ID; the notice with the buttons is above it")
 
     func dismissCertificateChoice() {
         certificateChoice = nil

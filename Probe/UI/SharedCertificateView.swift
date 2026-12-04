@@ -11,6 +11,8 @@ struct SharedCertificateView: View {
 
     @State private var receiving = false
     @State private var confirmingNew = false
+    /// What the account holds, as Apple lists it: whether each can still sign says whether another Apparition's key is worth fetching.
+    @State private var certificates: [DeveloperSlots.Certificate]?
 
     private var working: Bool { library.busy }
     private var email: String? { account.email ?? account.lastAppleID }
@@ -32,6 +34,20 @@ struct SharedCertificateView: View {
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .focusableText()
+            if let certificates, !certificates.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(certificates) { certificate in
+                        Label {
+                            Text(Self.summary(of: certificate))
+                        } icon: {
+                            Image(systemName: Self.isLive(certificate) ? "checkmark.seal" : "xmark.seal")
+                        }
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    }
+                }
+                .focusableText()
+            }
             HStack(spacing: 12) {
                 Button("Get It from Another Device…") { receiving = true }
                     .buttonStyle(.borderedProminent)
@@ -52,14 +68,44 @@ struct SharedCertificateView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .focusableText()
+            ManageSlotsButton(account: account, library: library, onSignIn: {})
         }
         .padding(.vertical, 6)
+        .task { certificates = try? await DeveloperSlots.certificates() }
         .panel(isPresented: $receiving) {
             ReceiveSigningSheet(signing: library.signing, email: email) { imported in
                 receiving = false
                 if imported { Task { await library.retryAfterCertificateChoice() } }
             }
         }
+    }
+}
+
+extension SharedCertificateView {
+    /// Whether Apple's certificate can still sign: not revoked or expired.
+    static func isLive(_ certificate: DeveloperSlots.Certificate) -> Bool {
+        let status = certificate.status?.lowercased() ?? ""
+        if status.contains("revoked") || status.contains("expired") { return false }
+        guard let date = expiry(of: certificate) else { return true }
+        return date > Date()
+    }
+
+    private static func expiry(of certificate: DeveloperSlots.Certificate) -> Date? {
+        certificate.expires.flatMap { ISO8601DateFormatter().date(from: $0) }
+    }
+
+    /// One certificate in a line: its kind and whether it still signs, until when.
+    static func summary(of certificate: DeveloperSlots.Certificate) -> String {
+        let name = certificate.typeName ?? certificate.name ?? String(localized: "Certificate", comment: "Fallback name of a development certificate")
+        let status = certificate.status?.lowercased() ?? ""
+        let date = expiry(of: certificate).map { $0.formatted(date: .abbreviated, time: .omitted) } ?? ""
+        if status.contains("revoked") {
+            return String(localized: "\(name), revoked", comment: "A development certificate that was revoked; argument: its kind")
+        }
+        if !isLive(certificate) {
+            return String(localized: "\(name), expired \(date)", comment: "A development certificate past its date; arguments: its kind, the date")
+        }
+        return String(localized: "\(name), valid until \(date)", comment: "A development certificate that still works; arguments: its kind, the date")
     }
 }
 

@@ -1434,6 +1434,35 @@
         }
       }
     },
+    "%@, expired %@" : {
+      "comment" : "A development certificate past its date; arguments: its kind, the date",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@, abgelaufen am %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, expired %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@、%2$@に期限切れ"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@, истёк %2$@"
+          }
+        }
+      }
+    },
     "%@, expiring %@" : {
       "comment" : "Item in the Refresh Apps shortcut's list of refreshed apps; the arguments are the app's name and a short date like Oct 18",
       "localizations" : {
@@ -1488,6 +1517,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@, список получен в %2$@."
+          }
+        }
+      }
+    },
+    "%@, revoked" : {
+      "comment" : "A development certificate that was revoked; argument: its kind",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@, widerrufen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@、失効済み"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@, отозван"
+          }
+        }
+      }
+    },
+    "%@, valid until %@" : {
+      "comment" : "A development certificate that still works; arguments: its kind, the date",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@, gültig bis %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, valid until %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@、%2$@まで有効"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@, действует до %2$@"
           }
         }
       }
@@ -5003,29 +5084,6 @@
         }
       }
     },
-    "Apparition on another device already has this Apple ID's certificate. Get its key from there (Settings > Get Signing from Another Device), or make a new certificate here." : {
-      "comment" : "Error when signing stopped rather than make a second certificate for the Apple ID",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apparition auf einem anderen Gerät hat bereits das Zertifikat dieser Apple ID. Holen Sie dort den Schlüssel (Einstellungen > Signierung von anderem Gerät holen) oder erstellen Sie hier ein neues Zertifikat."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "別のデバイスのApparitionが、すでにこのApple IDの証明書を持っています。そのデバイスから鍵を取得する（「設定」＞「ほかのデバイスから署名を取得」）か、ここで新しい証明書を作成してください。"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сертификат этого Apple ID уже есть у Apparition на другом устройстве. Получите его ключ оттуда («Настройки» > «Получить подпись с другого устройства») или создайте новый сертификат здесь."
-          }
-        }
-      }
-    },
     "Apparition on another device or computer already signs with %@. Get its key so this %@ signs with the same certificate, then %@ installs. A free Apple ID holds only two certificates, and making one past that means revoking one, which stops the apps it signed." : {
       "comment" : "Arguments: the Apple ID email, this device's kind (iPhone, iPad, Apple TV, headset), the app's name",
       "localizations" : {
@@ -7421,6 +7479,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сбор и передача sysdiagnose…"
+          }
+        }
+      }
+    },
+    "Certificate" : {
+      "comment" : "Fallback name of a development certificate",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zertifikat"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "証明書"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Сертификат"
           }
         }
       }
@@ -16084,6 +16165,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Рядом"
+          }
+        }
+      }
+    },
+    "Needs the certificate Apparition made on another device. Tap Get It from Another Device above." : {
+      "comment" : "Error under an app when signing stopped rather than make a second certificate for the Apple ID; the notice with the buttons is above it",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Benötigt das Zertifikat, das Apparition auf einem anderen Gerät erstellt hat. Tippe oben auf „Von anderem Gerät holen“."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ほかのデバイスでApparitionが作成した証明書が必要です。上の「ほかのデバイスから取得」をタップしてください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Нужен сертификат, который Apparition создал на другом устройстве. Нажмите «Получить с другого устройства» выше."
           }
         }
       }
