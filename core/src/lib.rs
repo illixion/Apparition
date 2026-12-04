@@ -179,6 +179,8 @@ async fn check_certificate(session: &mut Session) -> Result<(), Report> {
     let apparition: Vec<Vec<u8>> = certificates
         .iter()
         .filter(|cert| cert.machine_name.as_deref() == Some(account::MACHINE_NAME))
+        // One that is revoked or past its date can't sign anything, so no install's key is worth fetching for it.
+        .filter(|cert| certificate_is_live(cert.status.as_deref(), cert.expiration_date.clone().map(std::time::SystemTime::from), std::time::SystemTime::now()))
         .filter_map(|cert| account::public_key(cert.cert_content.as_ref()?.as_ref()))
         .collect();
     let check = certificate_check(ours.as_deref(), &apparition, || {
@@ -198,6 +200,12 @@ async fn check_certificate(session: &mut Session) -> Result<(), Report> {
         }
     }
     Ok(())
+}
+
+/// Whether a certificate Apple lists can still sign: not revoked or expired by its status, and not past its date.
+fn certificate_is_live(status: Option<&str>, expires: Option<std::time::SystemTime>, now: std::time::SystemTime) -> bool {
+    let dead = status.map(str::to_lowercase).is_some_and(|status| status.contains("revoked") || status.contains("expired"));
+    !dead && expires.is_none_or(|expires| expires > now)
 }
 
 /// What `check_certificate` makes of this install's key and the public keys of the account's
@@ -1786,6 +1794,19 @@ mod tests {
         assert_eq!(certificate_check(None, &[other.clone()], || false), CertificateCheck::Shared);
         assert_eq!(certificate_check(Some(&mine), &[other.clone()], || false), CertificateCheck::Shared);
         assert_eq!(certificate_check(None, &[other], || true), CertificateCheck::Chosen);
+    }
+
+    #[test]
+    fn a_revoked_or_expired_certificate_is_not_live() {
+        use std::time::{Duration, SystemTime};
+        let now = SystemTime::UNIX_EPOCH + Duration::from_secs(1_800_000_000);
+        let later = Some(now + Duration::from_secs(86_400));
+        let earlier = Some(now - Duration::from_secs(86_400));
+        assert!(certificate_is_live(Some("Issued"), later, now));
+        assert!(certificate_is_live(None, None, now));
+        assert!(!certificate_is_live(Some("Issued"), earlier, now));
+        assert!(!certificate_is_live(Some("Revoked"), later, now));
+        assert!(!certificate_is_live(Some("Expired"), later, now));
         let error: Result<(), Report> = Err(report!(SharedCertificate).into_dynamic());
         let error = error.context("Signing failed").unwrap_err().into_dynamic();
         assert!(is_shared_certificate(&error));
