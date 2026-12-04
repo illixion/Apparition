@@ -58,6 +58,9 @@ targets:
       # Pairing and TLS-PSK anisette channel to the desktop companion.
       - package: RAVESDK
         product: RAVECompanion
+      # Sign-in to GitHub for a github:owner/repo source that is a private repository.
+      - package: RAVESDK
+        product: RAVEGitHub
       # Settings > Developer > Debugging from a Computer: a computer paired with this copy
       # reaches its debug server over TLS-PSK (docs/design/PUBLIC_DEBUGGING_PLAN.md).
       - package: RAVESDK

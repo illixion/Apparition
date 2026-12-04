@@ -1637,7 +1637,8 @@ final class LibraryModel {
         }
         status = String(localized: "Downloading \(app.name) \(app.version)…", comment: "Library status; the arguments are the app's name and version")
         // Held so Stop can cancel it: the core's stop doesn't reach URLSession.
-        let fetch = Task { try await SafeSession.download(from: url) }
+        let request = Sources.downloadRequest(for: url, token: GitHubAccount.token())
+        let fetch = Task { try await SafeSession.download(for: request) }
         downloading = fetch
         defer { downloading = nil }
         let (temporary, response) = try await fetch.value

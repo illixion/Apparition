@@ -1,4 +1,5 @@
 import Foundation
+import RAVEGitHub
 import Security
 import DebugTrace
 
@@ -175,8 +176,17 @@ enum NationalCAs {
 }
 
 /// The session the app's own downloads use, with the refusal.
-final class SafeSession: NSObject, URLSessionDelegate, @unchecked Sendable {
+final class SafeSession: NSObject, URLSessionDelegate, URLSessionTaskDelegate, @unchecked Sendable {
     static let shared: URLSession = URLSession(configuration: .default, delegate: SafeSession(), delegateQueue: nil)
+
+    /// A redirect keeps its headers unless this says otherwise. A private GitHub release asset
+    /// redirects from `api.github.com` to a signed storage URL that refuses a second credential,
+    /// so the token goes only where `GitHubRedirectPolicy` allows.
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
+                    completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
+        completionHandler(GitHubRedirectPolicy.sanitized(request))
+    }
 
     func urlSession(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge,
                     completionHandler: @escaping @Sendable (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
@@ -190,5 +200,9 @@ final class SafeSession: NSObject, URLSessionDelegate, @unchecked Sendable {
 
     static func download(from url: URL) async throws -> (URL, URLResponse) {
         do { return try await shared.download(from: url) } catch { throw NationalCAs.explain(error, url: url) }
+    }
+
+    static func download(for request: URLRequest) async throws -> (URL, URLResponse) {
+        do { return try await shared.download(for: request) } catch { throw NationalCAs.explain(error, url: request.url) }
     }
 }

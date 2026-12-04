@@ -226,6 +226,7 @@ struct AddSourceSheet: View {
     @State private var assetPattern = ThisDevice.utmAssetPattern
     @State private var prereleases = true
     @State private var adding = false
+    @State private var account = GitHubAccount.shared
 
     private var trimmed: String { url.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var isGitHub: Bool { trimmed.hasPrefix("github:") }
@@ -266,6 +267,9 @@ struct AddSourceSheet: View {
                         Text("The newest release with an .ipa whose name contains this text is used; the shortest match wins, so \"visionOS\" picks UTM-visionOS.ipa over UTM-Remote-visionOS.ipa. A name ending in .ipa matches exactly. A release with only a .deb package (how Kodi is published) is unpacked, and its app installed.")
                     }
                 }
+                if isGitHub {
+                    GitHubAccountSection(account: account)
+                }
                 Section("Suggestions") {
                     Button("UTM for \(ThisDevice.os) (github:utmapp/UTM)") {
                         url = "github:utmapp/UTM"
@@ -300,6 +304,45 @@ struct AddSourceSheet: View {
                                     prereleases: isGitHub && prereleases)
             adding = false
             dismiss()
+        }
+    }
+}
+
+/// Signing in to GitHub, for a `github:` source that is a private repository. GitHub's device flow:
+/// this shows a short code, the person types it at github.com/login/device on any device and
+/// approves, and the token stays in this device's Keychain.
+private struct GitHubAccountSection: View {
+    let account: GitHubAccount
+
+    var body: some View {
+        Section {
+            switch account.phase {
+            case .signedOut:
+                Button("Sign in to GitHub", action: account.signIn)
+            case .waiting(let userCode, let verificationURI):
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Go to \(verificationURI) on any device and enter:", comment: "GitHub sign-in: the argument is a web address; the code follows below it")
+                    Text(userCode)
+                        .font(.title.monospaced().bold())
+                    HStack {
+                        ProgressView()
+                        Text("Waiting for you to approve…", comment: "GitHub sign-in: shown while the app waits for the person to approve the code")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Button("Cancel", role: .cancel, action: account.cancel)
+            case .failed(let message):
+                Text(message).foregroundStyle(.red)
+                Button("Try again", action: account.signIn)
+            case .signedIn:
+                Label("Signed in to GitHub", systemImage: "checkmark.circle.fill")
+                Button("Sign out", role: .destructive, action: account.signOut)
+            }
+        } header: {
+            Text("GitHub account", comment: "Add Source sheet: header of the section that signs in to GitHub")
+        } footer: {
+            Text("Only for a private repository. Apparition asks for GitHub's \"repo\" access, which is how GitHub lets anything read private releases; the token stays in this device's Keychain and is sent only to GitHub. GitHub's approval screen names the GitHub Copilot CLI, whose sign-in this borrows. Revoke it any time at github.com/settings/applications.",
+                 comment: "Add Source sheet: what signing in to GitHub does and where the token goes")
         }
     }
 }

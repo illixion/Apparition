@@ -1,7 +1,7 @@
 # How refreshing, the companion and the network fit together
 
 Sources are AltStore/SideStore JSON, or `github:owner/repo` for apps published only as
-release assets (UTM's visionOS build).
+release assets (UTM's visionOS build), and a private repository's once GitHub is signed in (USING.md).
 Installed apps keep their IPA in Documents/apps, so a refresh re-signs and reinstalls
 without the network, and their data survives. With "Remember password" on, the password
 stays in this device's Keychain, and a refresh can sign in with nobody present (Apple

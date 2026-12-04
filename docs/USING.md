@@ -30,6 +30,18 @@ or use Library > Install from a File): it names the app and asks before installi
 `apparition://source?url=https%3A%2F%2Fexample.com%2Fsource.json` opens Add Source with the
 source filled in, ready to add, for a source's own "Add to Apparition" button.
 
+**A private GitHub repository** works as a `github:owner/repo` source once you sign in to GitHub
+in Add Source. GitHub's device flow shows a short code; you type it at github.com/login/device on
+any device and approve, and the token is saved in this device's Keychain only. Apparition asks
+for GitHub's `repo` access, because GitHub has no narrower way to let anything read private
+releases, and sends the token only to `api.github.com` and `github.com`: a private release asset
+redirects to a signed storage URL that refuses a second credential, so the token is dropped on
+that redirect. GitHub's approval screen names the GitHub Copilot CLI, whose sign-in this borrows
+until Apparition has an OAuth app of its own. Signing out forgets the token here; revoke it at
+github.com/settings/applications to end it everywhere. Signed in, a repository's asset is
+fetched from its API address, which counts against GitHub's rate limit; signed out, public
+repositories use their ordinary download link as before.
+
 **Sign** with a free Apple ID, which Apple limits to apps that last 7 days and two
 certificates, or with a paid account's certificate and profile, which last a year and need no
 sign-in. An app that asks for the increased memory limit (UTM, emulators) gets it, with a
