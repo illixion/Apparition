@@ -1617,6 +1617,31 @@ document.getElementById("companion-pairing-allow")?.addEventListener("click", ()
 document.getElementById("companion-pairing-decline")?.addEventListener("click", () => decideCompanionPairing(false));
 companionPairingDialog.addEventListener("cancel", () => { companionPairingId = null; });
 
+const keyRequestDialog = /** @type {HTMLDialogElement} */ (document.getElementById("key-request"));
+/** @type {number|null} */ let keyRequestId = null;
+
+/** A paired device asks for the Apple ID's certificate key: nothing leaves unless the person allows it here. */
+function openKeyRequest(/** @type {any} */ payload) {
+  if (!Number.isInteger(payload?.id)) return;
+  keyRequestId = payload.id;
+  document.getElementById("key-request-text").textContent =
+    `${payload.device || "A paired device"} asks for the signing key of ${payload.appleId || "an Apple ID"}.`;
+  if (!keyRequestDialog.open) keyRequestDialog.showModal();
+  document.getElementById("key-request-decline").focus();
+}
+
+function decideKeyRequest(/** @type {boolean} */ allow) {
+  if (keyRequestId === null) return;
+  const id = keyRequestId;
+  keyRequestId = null;
+  keyRequestDialog.close();
+  invoke("key_request_decide", { id, allow }).catch(() => {});
+}
+
+document.getElementById("key-request-allow")?.addEventListener("click", () => decideKeyRequest(true));
+document.getElementById("key-request-decline")?.addEventListener("click", () => decideKeyRequest(false));
+keyRequestDialog.addEventListener("cancel", () => decideKeyRequest(false));
+
 /** Review before provisioning: no IDs are registered while this dialog is open. */
 function installPlanPrompt(prompt) {
   const box = promptSms;
@@ -2405,6 +2430,14 @@ function drawCompanion(/** @type {any} */ status) {
 
 async function start() {
   await listen("prompt", (/** @type {any} */ e) => openPrompt(e.payload));
+  await listen("key-request", (/** @type {any} */ e) => openKeyRequest(e.payload));
+  // The ask ended without an answer here (it timed out, or the device gave up): the dialog goes with it.
+  await listen("key-request-done", (/** @type {any} */ e) => {
+    if (keyRequestId === e.payload?.id) {
+      keyRequestId = null;
+      keyRequestDialog.close();
+    }
+  });
   await listen("prompt-done", () => dialog.open && dialog.close());
   // A device asks to pair: show the matching code and approval in a focused dialog.
   await listen("companion-pairing", (/** @type {any} */ e) => openCompanionPairing(e.payload));

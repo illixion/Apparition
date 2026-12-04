@@ -96,6 +96,9 @@ pub struct CompanionState {
     tray: Mutex<Option<TrayItems>>,
     /// For bringing the window up when a device asks to pair.
     app: Mutex<Option<AppHandle>>,
+    /// Paired devices asking for the Apple ID's certificate key, each waiting for the person's answer.
+    key_asks: Mutex<std::collections::HashMap<u64, tokio::sync::oneshot::Sender<bool>>>,
+    next_key_ask: std::sync::atomic::AtomicU64,
 }
 
 struct TrayItems {
@@ -165,6 +168,8 @@ impl CompanionState {
             anisette_error: Default::default(),
             tray: Default::default(),
             app: Default::default(),
+            key_asks: Default::default(),
+            next_key_ask: Default::default(),
         }
     }
 
@@ -391,6 +396,7 @@ fn relay_failure(error: &str) -> String {
 /// current.
 pub fn setup(app: &AppHandle, state: Arc<CompanionState>) -> tauri::Result<()> {
     *state.app.lock().unwrap() = Some(app.clone());
+    answer_key_requests(app, state.clone());
     let relay = MenuItem::with_id(app, "relay", "Relay", false, None::<&str>)?;
     let anisette = MenuItem::with_id(app, "anisette", "Anisette", false, None::<&str>)?;
     let open = MenuItem::with_id(app, "open", "Open Apparition", true, None::<&str>)?;
@@ -663,6 +669,44 @@ pub async fn companion_set_advertise(state: Shared<'_>, on: bool) -> Result<Valu
     state.save();
     state.apply().await;
     Ok(state.status().await)
+}
+
+/// Lets a paired device ask this computer for an Apple ID's certificate key (core's key_requests.rs): each ask
+/// brings the window up with a dialog, and the key leaves only if the person allows it there.
+fn answer_key_requests(app: &AppHandle, state: Arc<CompanionState>) {
+    /// Takes the ask off the page and out of the table however the wait ends (answered, timed out, dropped).
+    struct Pending { app: AppHandle, state: Arc<CompanionState>, id: u64 }
+    impl Drop for Pending {
+        fn drop(&mut self) {
+            self.state.key_asks.lock().unwrap().remove(&self.id);
+            let _ = self.app.emit("key-request-done", json!({ "id": self.id }));
+        }
+    }
+    let app = app.clone();
+    apparition_core::key_requests::configure(
+        api::DeviceStore::default().apple_id_dir(),
+        relay::machine_name(),
+        Arc::new(move |ask| {
+            let (app, state) = (app.clone(), state.clone());
+            Box::pin(async move {
+                let id = state.next_key_ask.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                let (sender, receiver) = tokio::sync::oneshot::channel();
+                state.key_asks.lock().unwrap().insert(id, sender);
+                let _pending = Pending { app: app.clone(), state: state.clone(), id };
+                show_window(&app);
+                let _ = app.emit("key-request", json!({ "id": id, "device": ask.device, "appleId": ask.apple_id }));
+                receiver.await.unwrap_or(false)
+            })
+        }),
+    );
+}
+
+/// The person's answer to a paired device asking for the Apple ID's certificate key.
+#[tauri::command]
+pub fn key_request_decide(state: Shared<'_>, id: u64, allow: bool) {
+    if let Some(sender) = state.key_asks.lock().unwrap().remove(&id) {
+        let _ = sender.send(allow);
+    }
 }
 
 /// The person's answer to a device asking to pair.

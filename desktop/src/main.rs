@@ -148,6 +148,7 @@ fn main() {
             companion::companion_set_anisette,
             companion::companion_set_advertise,
             companion::companion_pairing_decide,
+            companion::key_request_decide,
             companion::companion_forget_device,
             companion::quit_app,
             companion::launch_at_login,

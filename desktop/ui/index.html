@@ -643,6 +643,18 @@
   </form>
 </dialog>
 
+<dialog id="key-request" class="prompt" aria-labelledby="key-request-title">
+  <form method="dialog" autocomplete="off">
+    <h2 id="key-request-title">Send your signing key?</h2>
+    <p class="hint" id="key-request-text"></p>
+    <p class="hint">Allow it only if you just asked for it on that device. With the key, that device signs with the same certificate as this computer, so it uses no extra certificate slot on the Apple ID.</p>
+    <div class="row end">
+      <button type="button" class="button quiet" id="key-request-decline">Decline</button>
+      <button type="button" class="button primary" id="key-request-allow">Allow</button>
+    </div>
+  </form>
+</dialog>
+
 <!-- The website's ghost (Website/logo.svg), shared by the welcome and done screens. -->
 <svg width="0" height="0" class="defs" aria-hidden="true" focusable="false">
   <defs>
