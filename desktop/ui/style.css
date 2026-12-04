@@ -1038,3 +1038,5 @@ details[open] > summary { margin-bottom: .85rem; }
   from { transform: scale(.82); }
   to   { transform: none; }
 }
+.fix { display: flex; flex-direction: column; gap: .5rem; padding: .75rem 0; border-top: 1px solid var(--line, rgba(128,128,128,.25)); max-width: 38rem; }
+.fix-title { font-weight: 600; margin: 0; }

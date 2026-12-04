@@ -1319,6 +1319,36 @@ function showShared(box, retry) {
  * @param {any} [sample] a listing to show instead of asking the account (debug previews)
  * @param {boolean} [manager] Open directly, without an install failure or automatic retry.
  */
+/** Whether Apple's certificate can still sign: "valid", "expired" or "revoked". */
+function certificateState(/** @type {any} */ item) {
+  const status = String(item.status ?? "").toLowerCase();
+  if (status.includes("revoked")) return "revoked";
+  if (status.includes("expired") || (item.expires && new Date(item.expires).getTime() < Date.now())) return "expired";
+  return "valid";
+}
+
+/** What the account's certificates are, in plain words: how many still work, and what to do about the two slots. */
+function certificatesSummary(/** @type {any[]} */ items) {
+  if (!items.length) return "The account has no development certificates.";
+  const states = items.map(certificateState);
+  const valid = states.filter((s) => s === "valid").length;
+  const gone = items.length - valid;
+  const counts = `${items.length} certificate${items.length === 1 ? "" : "s"}: ${valid} still valid${gone ? `, ${gone} expired or revoked` : ", none expired"}.`;
+  const here = items.some((item, i) => item.inUseHere && states[i] === "valid");
+  const elsewhere = items.some((item, i) => item.madeByApparition && !item.inUseHere && states[i] === "valid");
+  let advice;
+  if (items.length < 2) {
+    advice = "Apple says both of this Apple ID's certificate slots are taken, but lists fewer. After a revoke, Apple can take a while to free the slot; try again later, or use the certificate you already have by choosing Share Signing in Apparition on your other device.";
+  } else if (here) {
+    advice = "This computer signs with one of them. A free Apple ID has room for two: revoke one you no longer need to make room for another device.";
+  } else if (elsewhere) {
+    advice = "This computer holds the key to none of them: another device or computer running Apparition made them. To sign with one without using a slot, get its key from that device (Receive from a Nearby Device, below). To make a new one here instead, revoke one you no longer need first.";
+  } else {
+    advice = "Revoke one you no longer need, then Apparition installs again.";
+  }
+  return `${counts} ${advice} Nothing is revoked until you confirm.`;
+}
+
 async function showSlots(box, slot, retry, sample, manager = false) {
   const certificates = slot === "certificates";
   const word = certificates ? "revoke" : "delete";
@@ -1354,10 +1384,7 @@ async function showSlots(box, slot, retry, sample, manager = false) {
   try {
     if (certificates) {
       items = (sample ?? (await invoke("list_certificates"))).certificates ?? [];
-      explain.textContent =
-        items.length < 2
-          ? "Apple says both of this Apple ID's certificate slots are taken, but lists fewer. After a revoke, Apple can take a while to free the slot; try again later, or use the certificate you already have by choosing Share Signing in Apparition on your other device."
-          : "A free Apple ID has room for two development certificates. Revoke one you no longer need, then Apparition installs again. Nothing is revoked until you confirm.";
+      explain.textContent = certificatesSummary(items);
     } else {
       const ids = sample ?? (await invoke("list_app_ids"));
       items = ids.appIds ?? [];
@@ -1385,7 +1412,8 @@ async function showSlots(box, slot, retry, sample, manager = false) {
     const badge = /** @type {HTMLElement} */ (row.querySelector(".badge"));
     if (certificates) {
       title.textContent = `${item.name ?? "Certificate"} (${item.platform ?? "any platform"})`;
-      meta.textContent = `Made on “${item.machineName ?? "?"}”, expires ${day(item.expires)}`;
+      const state = certificateState(item);
+      meta.textContent = `Made on “${item.machineName ?? "?"}”, ${state === "valid" ? "valid until" : state} ${day(item.expires)}`;
       badge.textContent = item.inUseHere ? "This computer signs with it" : item.madeByApparition ? "Apparition on another device" : "";
     } else {
       title.textContent = item.identifier ?? "?";
@@ -2051,6 +2079,48 @@ function buildCompanion() {
   $(companionPanel, "report-problem").addEventListener("click", () => {
     setStatus(reportStatus, "");
     invoke("open_issue").catch((/** @type {any} */ error) => setStatus(reportStatus, messageOf(error), "error"));
+  });
+  // Fix a common problem: the pairing Apparition on a device keeps, and the Apple ID's certificates.
+  const fixDevice = /** @type {HTMLSelectElement} */ ($(companionPanel, "fix-device"));
+  const fixPairing = /** @type {HTMLButtonElement} */ ($(companionPanel, "fix-pairing"));
+  const fixPairingStatus = $(companionPanel, "fix-pairing-status");
+  const drawFixDevices = async () => {
+    const chosen = fixDevice.value;
+    const devices = await invoke("paired_devices").catch(() => []);
+    fixDevice.replaceChildren(...devices.map((/** @type {any} */ device) => {
+      const option = document.createElement("option");
+      option.value = device.udid;
+      option.textContent = device.name;
+      return option;
+    }));
+    if (chosen) fixDevice.value = chosen;
+    fixPairing.disabled = !devices.length;
+    if (!devices.length) setStatus(fixPairingStatus, "No device is paired with this computer yet.");
+  };
+  drawFixDevices();
+  fixDevice.addEventListener("focus", drawFixDevices);
+  fixPairing.addEventListener("click", async () => {
+    fixPairing.disabled = true;
+    setStatus(fixPairingStatus, "Giving Apparition on the device its pairing…");
+    try {
+      const done = await invoke("hand_off_pairing", { udid: fixDevice.value });
+      setStatus(fixPairingStatus, `Done. Close Apparition on ${done.device} completely and open it again: it reads the pairing when it starts.`, "good");
+    } catch (error) {
+      setStatus(fixPairingStatus, messageOf(error), "error");
+    } finally {
+      fixPairing.disabled = false;
+    }
+  });
+  const fixCertificates = $(companionPanel, "fix-certificates");
+  const fixCertificatesStatus = $(companionPanel, "fix-certificates-status");
+  const fixCertManager = $(companionPanel, "fix-cert-manager");
+  fixCertificates.addEventListener("click", () => {
+    if (state.signing?.mode !== "appleId") {
+      setStatus(fixCertificatesStatus, "Sign in with your Apple ID first (Install, then Signing), then come back here: Apple only lists a certificate to the account that owns it.", "error");
+      return;
+    }
+    setStatus(fixCertificatesStatus, "");
+    showSlots(fixCertManager, "certificates", () => {}, undefined, true);
   });
   const verboseOn = /** @type {HTMLInputElement} */ ($(companionPanel, "verbose-on"));
   const verboseActions = $(companionPanel, "verbose-actions");

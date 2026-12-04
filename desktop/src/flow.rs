@@ -1034,6 +1034,45 @@ pub async fn hand_off_build_signing(app: AppHandle, state: Shared<'_>, udid: Str
     .await
 }
 
+/// Gives Apparition on a paired device the pairing this computer made for it again, without reinstalling
+/// (`apparition pairing hand-off`): for when Apparition there says the device no longer trusts its pairing.
+/// Needs the device paired here since (`pair --usb` for an iPhone or iPad, over a cable straight to the computer, not a hub).
+#[tauri::command]
+pub async fn hand_off_pairing(app: AppHandle, state: Shared<'_>, udid: String) -> Result<Value, Failure> {
+    let state = state.inner().clone();
+    blocking(move || {
+        let device = state.store.device(&udid).ok_or("That device isn't paired any more. Pair it again.")?;
+        if !state.store.has_app_pairing(&device.udid) {
+            return Err(rootcause::report!("There's no pairing for Apparition on {} yet: pair it again here first (an iPhone or iPad needs a cable, plugged straight into this computer), then try this.", device.name).into());
+        }
+        let cancelled = AtomicBool::new(false);
+        let pin = || match state.ask(&app, json!({ "kind": "pin", "again": true })) {
+            Answer::Pin { pin } => digits(&pin),
+            _ => {
+                cancelled.store(true, Ordering::Relaxed);
+                String::new()
+            }
+        };
+        let bundle_id = block_on(async {
+            let mut tunnel = state.store.connect_healing(&device, pin, &|what: &str| { let _ = app.emit("pair-status", what); }).await?;
+            let installed = tunnel.installed_like(APPARITION_ID).await?;
+            // Other Apparitions (the probes) share the prefix: the app itself is the one named exactly.
+            let bundle_id = match installed.iter().find(|id| id.as_str() == APPARITION_ID) {
+                Some(exact) => exact.clone(),
+                None => match installed.as_slice() {
+                    [one] => one.clone(),
+                    [] => return Err(rootcause::report!("Apparition isn't installed on {}", device.name)),
+                    several => return Err(rootcause::report!("Several Apparitions are installed on {}: {}", device.name, several.join(", "))),
+                },
+            };
+            state.store.hand_over_pairing(&mut tunnel, &bundle_id, &device.udid).await?;
+            Ok::<_, Report>(bundle_id)
+        })?;
+        Ok(json!({ "device": device.name, "bundleId": bundle_id }))
+    })
+    .await
+}
+
 /// Puts the iOS Developer Disk Image in Apparition on a paired iPhone or iPad, without reinstalling:
 /// Xcode's if this Mac has it, else the copy downloaded earlier, else (only with `allow_download`,
 /// which the page sets after asking) a download from github.com.
