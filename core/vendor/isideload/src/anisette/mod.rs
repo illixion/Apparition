@@ -22,7 +22,8 @@ pub struct AnisetteData {
     machine_id: String,
     one_time_password: String,
     pub routing_info: String,
-    _device_description: String,
+    /// The `X-MMe-Client-Info` the provider claims (`<VirtualMac2,1> <macOS;26.6.2;25G83> <…>`).
+    device_description: String,
     device_unique_identifier: String,
     local_user_id: String,
     /// Stable per-install stand-in for the Windows `X-Mme-Legacy-Device-Id` hardware anchor,
@@ -33,6 +34,9 @@ pub struct AnisetteData {
     /// The anisette comes from the real Mac this process runs on (Apparition's own server says so), so the request
     /// is shaped as that Mac's akd shapes it: see [`AnisetteData::get_client_provided_data`].
     pub native_mac: bool,
+    /// akd's `X-Apple-I-Flow-Id`: one id for the whole sign-in, the same in every request of it (these headers are
+    /// reused for a minute, which covers a sign-in's requests).
+    flow_id: String,
     generated_at: SystemTime,
 }
 
@@ -138,6 +142,19 @@ impl AnisetteData {
             cpd.insert("capp".into(), plist::Value::String("Xcode".into()));
             cpd.insert("cbid".into(), plist::Value::String("com.apple.dt.Xcode".into()));
             cpd.insert("icdrsDisabled".into(), plist::Value::Boolean(false));
+            if self.device_description.starts_with("<VirtualMac") {
+                // A virtual Mac's akd (the anisette VM's guest, macOS 26.6.2, traced with Xcode 27.2 in December
+                // 2026) writes the request id in upper case and adds the sign-in's flow id and these flags. It
+                // sends the locale and time zone AuthKit lists only to fetchAuthMode, not in the client data.
+                cpd.insert("X-Apple-I-Request-UUID".into(), plist::Value::String(uuid::Uuid::new_v4().to_string().to_uppercase()));
+                cpd.insert("X-Apple-I-Flow-Id".into(), plist::Value::String(self.flow_id.clone()));
+                cpd.insert("fcd".into(), plist::Value::Boolean(true));
+                cpd.insert("generatePrk".into(), plist::Value::Boolean(true));
+                cpd.insert("webAccessEnabled".into(), plist::Value::Boolean(false));
+                for key in ["X-Apple-I-Locale", "X-Apple-I-TimeZone", "X-Apple-I-TimeZone-Offset"] {
+                    cpd.remove(key);
+                }
+            }
         }
 
         cpd
@@ -281,12 +298,13 @@ mod tests {
             machine_id: "MID".into(),
             one_time_password: "OTP".into(),
             routing_info: "17106176".into(),
-            _device_description: "desc".into(),
+            device_description: "desc".into(),
             device_unique_identifier: "DEVICE-UUID".into(),
             local_user_id: "MDLU-HEX".into(),
             legacy_device_id: "LEGACY-HEX".into(),
             extra: extra.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
             native_mac: false,
+            flow_id: "FLOW-ID".into(),
             generated_at: SystemTime::now(),
         }
     }
@@ -341,6 +359,35 @@ mod tests {
         let other = sample(&[]).get_client_provided_data();
         assert_eq!(get(&other, "bootstrap"), Some("true"));
         assert_eq!(get(&other, "svct"), Some("iCloud"));
+    }
+
+    #[test]
+    fn a_virtual_mac_is_written_as_its_akd_writes_it() {
+        let guest = [("X-Apple-I-Locale", "en_US"), ("X-Apple-I-TimeZone", "PST"), ("sdid", "SDID")];
+        let mut data = sample(&guest);
+        data.native_mac = true;
+        data.device_description = "<VirtualMac2,1> <macOS;26.6.2;25G83> <com.apple.AuthKit/1 (com.apple.akd/1.0)>".into();
+        let cpd = data.get_client_provided_data();
+        let id = cpd.get("X-Apple-I-Request-UUID").and_then(|v| v.as_string()).unwrap();
+        assert_eq!((id.len(), id.to_uppercase()), (36, id.to_string()));
+        assert_eq!(get(&cpd, "X-Apple-I-Flow-Id"), Some("FLOW-ID"));
+        assert_eq!(get(&data.get_client_provided_data(), "X-Apple-I-Flow-Id"), Some("FLOW-ID"));
+        for flag in ["fcd", "generatePrk"] {
+            assert_eq!(cpd.get(flag).and_then(|v| v.as_boolean()), Some(true), "{flag}");
+        }
+        assert_eq!(cpd.get("webAccessEnabled").and_then(|v| v.as_boolean()), Some(false));
+        assert!(cpd.get("X-Apple-I-Locale").is_none() && cpd.get("X-Apple-I-TimeZone").is_none());
+        assert_eq!(get(&cpd, "sdid"), Some("SDID"));
+        // A physical Mac keeps the macOS 13 profile: lower-case request id, none of these.
+        let mut real = sample(&guest);
+        real.native_mac = true;
+        real.device_description = "<MacBookPro15,2> <macOS;13.7.8;22H730> <com.apple.AuthKit/1 (com.apple.akd/1.0)>".into();
+        let cpd = real.get_client_provided_data();
+        let id = cpd.get("X-Apple-I-Request-UUID").and_then(|v| v.as_string()).unwrap();
+        assert_eq!(id, id.to_lowercase());
+        for absent in ["X-Apple-I-Flow-Id", "fcd", "generatePrk", "webAccessEnabled"] {
+            assert!(cpd.get(absent).is_none(), "{absent}");
+        }
     }
 
     #[test]

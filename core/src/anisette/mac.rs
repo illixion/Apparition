@@ -87,9 +87,11 @@ async fn headers_for(request: HeadersRequest) -> Result<Value, Report> {
         reply[key] = Value::String(value);
     }
     // AOSKit gives only the two anisette values, so this Mac's own device id is added: Apple refuses a
-    // sign-in with this Mac's anisette and a made-up device id (-22410, #22). The helper's headers carry
-    // what AuthKit sends and keep the client's, as before.
-    if super::native::source() == Some(super::native::Source::AOSKit) {
+    // sign-in with this Mac's anisette and a made-up device id (-22410, #22). The anisette VM's guest does the
+    // same whatever its source: its akd signs Xcode in with the guest's own IOPlatformUUID, user hash, serial,
+    // ROM, empty MLB, colour and locale (traced in a macOS 26.6.2 guest with Xcode 27.2, December 2026). On a
+    // real Mac the helper's headers carry what AuthKit sends and keep the client's device id, as before.
+    if super::native::source() == Some(super::native::Source::AOSKit) || super::native::is_virtual_machine() {
         if let Some(uuid) = super::native::platform_uuid() {
             reply["X-Mme-Device-Id"] = Value::String(uuid);
         }
@@ -106,6 +108,12 @@ async fn headers_for(request: HeadersRequest) -> Result<Value, Report> {
         // Whatever else AuthKit lists, the device id stays the client's own, as it was before the client
         // began to prefer a provider's.
         object.remove("X-Mme-Device-Id");
+    }
+    // And the user and device ids a virtual machine's akd adds.
+    if super::native::is_virtual_machine() {
+        for (key, value) in super::native::virtual_machine_fields() {
+            reply[key] = Value::String(value);
+        }
     }
     // A real Mac's own sign-in is written the way its akd writes it (cpd types and keys: isideload's
     // `native_mac`). A virtual machine keeps the profile it has signed in with.

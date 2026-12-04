@@ -416,6 +416,33 @@ pub fn locale_fields() -> Vec<(&'static str, String)> {
     vec![("loc", format!("{language}_{region}")), ("cou", region)]
 }
 
+/// The fields a virtual machine's akd adds to an Xcode sign-in's client data, read from the machine and its user
+/// (traced in a macOS 26.6.2 guest, Xcode 27.2, December 2026; each value matched to the `AKDevice` getter that
+/// gives it): `lduid` (the user's GeneratedUID, `localUserUUID`), `X-Apple-I-MD-EUID` (the user id,
+/// `effectiveUserIdentifier`), `sdid` (MobileGestalt's UniqueDeviceID, `secureDeviceId`), `stableId` (that id, `_`
+/// and the GeneratedUID), and `dc` and `dec` as MobileGestalt's `DeviceColor` and `DeviceEnclosureColor` (`color`
+/// and `enclosureColor`; that akd doesn't ask IOKit's `IOPlatformGetDeviceColor` as macOS 13's does, which in a VM
+/// answers a made-up `#e1e1df`). Both are `unknown` in a VM.
+pub fn virtual_machine_fields() -> Vec<(&'static str, String)> {
+    let gestalt = |key: &CStr| mobile_gestalt_string(key).filter(|text| !text.is_empty()).unwrap_or_else(|| "unknown".to_string());
+    let mut fields = vec![
+        ("dc", gestalt(c"DeviceColor")),
+        ("dec", gestalt(c"DeviceEnclosureColor")),
+        ("X-Apple-I-MD-EUID", unsafe { libc::geteuid() }.to_string()),
+    ];
+    let user = generated_uid();
+    if let Some(user) = &user {
+        fields.push(("lduid", user.clone()));
+    }
+    if let Some(device) = mobile_gestalt_string(c"UniqueDeviceID").filter(|id| id.len() == 40 && id.chars().all(|c| c.is_ascii_hexdigit())) {
+        if let Some(user) = &user {
+            fields.push(("stableId", format!("{device}_{user}")));
+        }
+        fields.push(("sdid", device));
+    }
+    fields
+}
+
 /// `dc`: the enclosure colour as `#rrggbb`, from IOKit's `IOPlatformGetDeviceColor("DeviceEnclosureColor")`, which
 /// AuthKit's own `+[AKDevice _serverFriendlyDeviceColorForArea:]` calls (an Intel MacBook Pro on macOS 13 gives
 /// `#e1e1df`). A machine that has no colour (a virtual machine) gives none, and the field is left out.
@@ -491,6 +518,11 @@ pub fn routing_info() -> &'static str {
 /// (checked against akd's own request on macOS 13.7.8).
 pub fn local_user_id() -> Option<String> {
     use sha2::{Digest, Sha256};
+    Some(Sha256::digest(generated_uid()?.as_bytes()).iter().map(|byte| format!("{byte:02X}")).collect())
+}
+
+/// The GeneratedUID of the user this process runs as, upper case as Directory Services gives it.
+fn generated_uid() -> Option<String> {
     let user = unsafe {
         let entry = libc::getpwuid(libc::getuid());
         if entry.is_null() {
@@ -500,8 +532,7 @@ pub fn local_user_id() -> Option<String> {
     };
     let output = std::process::Command::new("/usr/bin/dscl").args([".", "-read", &format!("/Users/{user}"), "GeneratedUID"]).output().ok()?;
     let text = String::from_utf8(output.stdout).ok()?;
-    let uid = text.split_whitespace().last().filter(|uid| uid.len() == 36 && uid.chars().all(|c| c.is_ascii_hexdigit() || c == '-'))?;
-    Some(Sha256::digest(uid.as_bytes()).iter().map(|byte| format!("{byte:02X}")).collect())
+    text.split_whitespace().last().filter(|uid| uid.len() == 36 && uid.chars().all(|c| c.is_ascii_hexdigit() || c == '-')).map(str::to_string)
 }
 
 /// Whether this Mac is a virtual machine (the host's hypervisor reports itself).

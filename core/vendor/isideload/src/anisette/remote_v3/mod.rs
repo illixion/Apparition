@@ -268,12 +268,13 @@ impl RemoteV3AnisetteProvider {
                 machine_id,
                 one_time_password,
                 routing_info,
-                _device_description: client_info.client_info.clone(),
+                device_description: client_info.client_info.clone(),
                 device_unique_identifier: state.get_device_id(),
                 local_user_id: hex::encode(state.get_md_lu()),
                 legacy_device_id: state.get_legacy_device_id(),
                 extra: extra.into_iter().filter(|(key, _)| key != NATIVE_MAC_MARKER).filter_map(|(key, value)| Some((key, value.as_str()?.to_string()))).collect(),
                 native_mac,
+                flow_id: uuid::Uuid::new_v4().to_string().to_uppercase(),
                 generated_at: SystemTime::now(),
             }))
             }

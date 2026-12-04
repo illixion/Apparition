@@ -209,11 +209,31 @@ impl GrandSlam {
                 ("x-apple-i-client-bundle-id", "com.apple.dt.Xcode"),
                 ("accept", "*/*"),
                 ("accept-language", "en-US,en;q=0.9"),
+                // The account kind Xcode signs in to (six characters in the macOS 13 capture, `icloud` in the
+                // macOS 26 trace).
+                ("x-apple-ak-context-type", "icloud"),
             ] {
                 let name = reqwest::header::HeaderName::from_static(name);
                 if !extra.contains_key(&name) {
                     extra.insert(name, HeaderValue::from_static(value));
                 }
+            }
+            // A virtual Mac's akd (macOS 26.6.2, traced with Xcode 27.2) also sends the rest of the anisette and the
+            // auth type as headers.
+            if self.client_info.client_info.starts_with("<VirtualMac")
+                && let Some(cpd) = body.get("Request").and_then(|request| request.as_dictionary()).and_then(|request| request.get("cpd")).and_then(|cpd| cpd.as_dictionary())
+            {
+                for (key, header) in [
+                    ("X-Apple-I-MD", "x-apple-i-md"),
+                    ("X-Apple-I-MD-LU", "x-apple-i-md-lu"),
+                    ("X-Apple-I-MD-RINFO", "x-apple-i-md-rinfo"),
+                ] {
+                    let header = reqwest::header::HeaderName::from_static(header);
+                    if let Some(value) = cpd.get(key).and_then(|value| value.as_string()).and_then(|value| HeaderValue::from_str(value).ok()) {
+                        extra.entry(header).or_insert(value);
+                    }
+                }
+                extra.entry(reqwest::header::HeaderName::from_static("x-apple-i-auth-type")).or_insert(HeaderValue::from_static("2"));
             }
         }
         // gsa.apple.com is sent the content type Apple's own clients send there; the other hosts keep `text/xml`,
