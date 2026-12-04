@@ -439,15 +439,22 @@ struct ManageSlotsButton: View {
     let account: AccountModel
     let library: LibraryModel
     let onSignIn: () -> Void
+    /// Called when the sheet closes, for a caller that carries on with what the person freed (a revoked certificate's slot).
+    var onClose: (() -> Void)? = nil
+    /// The button's own words, where "Manage Certificates & App IDs" isn't the question being asked.
+    var title: LocalizedStringKey = "Manage Certificates & App IDs"
     @State private var showing = false
 
     var body: some View {
         Button {
             showing = true
         } label: {
-            Label("Manage Certificates & App IDs", systemImage: "person.badge.key")
+            Label(title, systemImage: "person.badge.key")
         }
         .buttonStyle(.bordered)
+        .onChange(of: showing) { _, isShowing in
+            if !isShowing { onClose?() }
+        }
         .panel(isPresented: $showing) {
             NavigationStack {
                 DeveloperSlotsView(account: account, library: library, onSignIn: {

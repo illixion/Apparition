@@ -6233,6 +6233,29 @@
         }
       }
     },
+    "Asking your Macs…" : {
+      "comment" : "Shown while the paired Macs on the network are asked whether they hold the Apple ID's certificate key",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Deine Macs werden gefragt …"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Macに問い合わせています…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Спрашиваем ваши Mac…"
+          }
+        }
+      }
+    },
     "Asset name contains" : {
       "localizations" : {
         "de" : {
@@ -12419,6 +12442,28 @@
         }
       }
     },
+    "Get It from %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Von %@ holen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@から取得"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Получить с %@"
+          }
+        }
+      }
+    },
     "Get It from Another Device…" : {
       "localizations" : {
         "de" : {
@@ -16944,6 +16989,29 @@
         }
       }
     },
+    "None of your paired Macs has it." : {
+      "comment" : "After asking the paired Macs for the Apple ID's certificate key and none had it",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Keiner deiner gekoppelten Macs hat ihn."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ペアリング済みのMacには見つかりませんでした。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ни у одного из спаренных Mac его нет."
+          }
+        }
+      }
+    },
     "Not Loaded" : {
       "localizations" : {
         "de" : {
@@ -20923,6 +20991,51 @@
         }
       }
     },
+    "Replace a Certificate…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zertifikat ersetzen …"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "証明書を置き換える…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Заменить сертификат…"
+          }
+        }
+      }
+    },
+    "Replacing a certificate revokes it, which stops the apps it signed until they are refreshed. Then Apparition makes this %@'s own certificate and carries on." : {
+      "comment" : "Footnote under Replace a Certificate; argument: this device's kind (iPhone, iPad, Apple TV, headset)",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Beim Ersetzen wird ein Zertifikat widerrufen; die damit signierten Apps funktionieren erst wieder, wenn sie neu signiert werden. Danach erstellt Apparition das eigene Zertifikat dieses Geräts (%@) und macht weiter."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "置き換えると証明書が失効し、その証明書で署名したAppは再署名するまで起動できなくなります。そのあと、Apparitionがこの%@専用の証明書を作成して続行します。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "При замене сертификат отзывается, и подписанные им приложения перестанут запускаться, пока их не подпишут заново. Затем Apparition создаст собственный сертификат для этого устройства (%@) и продолжит."
+          }
+        }
+      }
+    },
     "Report a Problem…" : {
       "comment" : "Settings button: opens the problem report",
       "localizations" : {
@@ -24336,6 +24449,75 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Отправить код по SMS на…"
+          }
+        }
+      }
+    },
+    "That Mac didn't answer in time." : {
+      "comment" : "Error when a paired Mac didn't answer a request for the Apple ID's certificate key",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dieser Mac hat nicht rechtzeitig geantwortet."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "そのMacから時間内に応答がありませんでした。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Этот Mac не ответил вовремя."
+          }
+        }
+      }
+    },
+    "That Mac didn't answer the key request." : {
+      "comment" : "Error when a paired Mac gave no usable answer to a request for the Apple ID's certificate key",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dieser Mac hat die Schlüsselanfrage nicht beantwortet."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "そのMacが鍵のリクエストに応答しませんでした。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Этот Mac не ответил на запрос ключа."
+          }
+        }
+      }
+    },
+    "That Mac's answer wasn't understood. Update Apparition on it." : {
+      "comment" : "Error when a paired Mac's answer to a certificate key request is malformed or from an older version",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Antwort dieses Mac wurde nicht verstanden. Aktualisiere Apparition darauf."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "そのMacの応答を解釈できませんでした。そのMacのApparitionをアップデートしてください。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ответ этого Mac не удалось понять. Обновите Apparition на нём."
           }
         }
       }
@@ -28206,6 +28388,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ожидание кода создания пары"
+          }
+        }
+      }
+    },
+    "Waiting for you to allow it on %@…" : {
+      "comment" : "Shown while a paired Mac shows its Allow dialog for sending the certificate key; argument: the Mac's name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Warte darauf, dass du es auf %@ erlaubst …"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@で許可するのを待っています…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ждём, пока вы разрешите это на %@…"
           }
         }
       }

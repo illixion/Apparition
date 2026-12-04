@@ -25,6 +25,8 @@ enum DeveloperSlots {
         /// Its key is the one this headset keeps: Apparition signs with this one (perhaps
         /// shared with the desktop installer).
         let inUseHere: Bool?
+        /// The certificate's public key (base64), what a paired Mac matches its keys against.
+        let publicKey: String?
     }
 
     struct AppID: Codable, Sendable, Identifiable {

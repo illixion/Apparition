@@ -367,6 +367,15 @@ final class SigningStore {
         report(url, text, ok: true)
     }
 
+    /// Imports the signing file a paired Mac handed over on the paired channel (CompanionKeyAsk): it is already
+    /// trusted, so there are no words to type.
+    func importKey(received data: Data) async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("received-\(UUID().uuidString).apparitionsigning")
+        try data.write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        try await importKey(from: url, words: nil)
+    }
+
     /// Imports a waiting key file with the words typed for it. Wrong words throw and leave it
     /// waiting, so they can be typed again.
     func importPendingKey(_ incoming: IncomingKey, words: String) async throws {
