@@ -340,10 +340,14 @@ impl GrandSlam {
             "User-Agent",
             HeaderValue::from_str(&client_info.user_agent)?,
         );
-        // Kept on Windows CoreADI requests too: the sign-in that got a trusted-device push and a
-        // successful re-login carried them; see login_inner's cpd note.
-        headers.insert("X-Xcode-Version", HeaderValue::from_static("27.0 (27A5218g)"));
-        headers.insert("X-Apple-App-Info", HeaderValue::from_static("com.apple.gs.xcode.auth"));
+        // A genuine Windows CoreADI sign-in carried these two (the one that got a trusted-device push and a
+        // successful re-login; see login_inner's cpd note), so the non-macOS paths keep them. akd on macOS sends
+        // neither on any GrandSlam request (traced on physical Macs running 15.8.3 and 27.2.1, December 2026), so a
+        // request that claims to be a Mac omits them, to match akd rather than stand out from it.
+        if !client_info.client_info.contains("macOS;") {
+            headers.insert("X-Xcode-Version", HeaderValue::from_static("27.0 (27A5218g)"));
+            headers.insert("X-Apple-App-Info", HeaderValue::from_static("com.apple.gs.xcode.auth"));
+        }
         headers.insert(
             reqwest::header::CONNECTION,
             HeaderValue::from_static("close"),
@@ -438,14 +442,16 @@ mod windows_cpd_tests {
     }
 
     #[test]
-    fn windows_and_mac_requests_both_carry_the_xcode_headers() {
+    fn only_a_non_mac_request_carries_the_xcode_headers() {
         let info = |platform: &str| AnisetteClientInfo { client_info: platform.into(), user_agent: "test".into() };
+        // A Windows (or other non-macOS) client carries them, as a genuine Windows capture did.
         let windows = GrandSlam::base_headers(&info("<PC> <Windows;10>"), false).unwrap();
         assert!(windows.contains_key("X-Xcode-Version"));
         assert!(windows.contains_key("X-Apple-App-Info"));
+        // A Mac-claiming request omits them: genuine akd sends neither (traced on 15.8.3 and 27.2.1).
         let mac = GrandSlam::base_headers(&info("<Mac15,7> <macOS;27>"), false).unwrap();
-        assert!(mac.contains_key("X-Xcode-Version"));
-        assert!(mac.contains_key("X-Apple-App-Info"));
+        assert!(!mac.contains_key("X-Xcode-Version"));
+        assert!(!mac.contains_key("X-Apple-App-Info"));
     }
 
     #[test]
