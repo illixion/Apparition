@@ -29,6 +29,16 @@ pub(crate) fn stored_public_key(data_dir: &Path, email: &str) -> Option<Vec<u8>>
     Some(key.to_public_key().to_pkcs1_der().ok()?.as_bytes().to_vec())
 }
 
+/// The spelling of `email` (as given, or in lower case) under which this install keeps a key whose public half is one
+/// of `certificate_keys` (PKCS#1 DER, as `stored_public_key` and a certificate's own key give them), or `None`.
+/// The match is by key, so it holds for whichever Apple ID is asked about and never offers a key that fits none of
+/// the account's certificates.
+pub(crate) fn key_matching(data_dir: &Path, email: &str, certificate_keys: &[Vec<u8>]) -> Option<String> {
+    [email.to_string(), email.to_lowercase()]
+        .into_iter()
+        .find(|spelling| stored_public_key(data_dir, spelling).is_some_and(|key| certificate_keys.contains(&key)))
+}
+
 /// isideload keeps the key under the Apple ID as typed at sign-in; an imported one is stored
 /// under the sender's spelling and in lower case. Copies a lower-case one to `email`'s spelling
 /// when that has none, so "John@iCloud.com" here finds a key sent for "john@icloud.com".
@@ -502,6 +512,32 @@ mod tests {
         let store = KeyStore::from_pkcs12(&p12, &password, Pkcs12ImportPolicy::Relaxed).unwrap();
         let chain = store.private_key_chain().expect("a private key").1;
         assert_eq!(chain.certs().len(), 1);
+    }
+
+    #[test]
+    fn a_key_is_found_by_the_certificates_it_made_for_whichever_apple_id_asks() {
+        use rsa::pkcs1::EncodeRsaPublicKey;
+        let dir = std::env::temp_dir().join(format!("apparition-key-matching-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let storage = FileStorage::open(dir.join("storage.json"));
+        let mut keys = Vec::new();
+        // Two Apple IDs on this Mac, each with its own key; the first is stored under the spelling it signed in with.
+        for email in ["Work@Example.com", "home@example.com"] {
+            let key = rsa::RsaPrivateKey::new(&mut rand::thread_rng(), 1024).unwrap();
+            storage.put(&key_name(email), &BASE64_STANDARD.encode(rsa::pkcs8::EncodePrivateKey::to_pkcs8_der(&key).unwrap().as_bytes())).unwrap();
+            keys.push(key.to_public_key().to_pkcs1_der().unwrap().as_bytes().to_vec());
+        }
+        let stranger = rsa::RsaPrivateKey::new(&mut rand::thread_rng(), 1024).unwrap().to_public_key().to_pkcs1_der().unwrap().as_bytes().to_vec();
+        // Each account's certificates find that account's key, however its email is spelled in the ask.
+        assert_eq!(key_matching(&dir, "Work@Example.com", &[stranger.clone(), keys[0].clone()]).as_deref(), Some("Work@Example.com"));
+        assert_eq!(key_matching(&dir, "home@example.com", &[keys[1].clone()]).as_deref(), Some("home@example.com"));
+        // The other account's certificates, or someone else's, find nothing: no key is offered that fits none of them.
+        assert_eq!(key_matching(&dir, "home@example.com", &[keys[0].clone()]), None);
+        assert_eq!(key_matching(&dir, "Work@Example.com", &[stranger.clone()]), None);
+        assert_eq!(key_matching(&dir, "nobody@example.com", &keys), None);
+        assert_eq!(key_matching(&dir, "Work@Example.com", &[]), None);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

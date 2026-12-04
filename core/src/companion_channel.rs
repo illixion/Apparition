@@ -208,6 +208,23 @@ async fn handle(
     })
     .await
     .context("anisette request header timed out")??;
+    // A paired device asking for the Apple ID's certificate key (key_requests.rs). Any paired device may ask whether
+    // this computer holds one; the key leaves only when the person allows it on this computer's screen.
+    if let Some(path) = request_path(&header).filter(|path| crate::key_requests::handles(path)) {
+        let path = path.to_string();
+        let length = content_length(&header).filter(|length| *length > 0 && *length <= MAX_SIGNING_BODY);
+        let (Some(length), true) = (length, header.starts_with(b"POST ")) else {
+            tls.write_all(&json_reply(400, &serde_json::json!({"error": "A key request is a POST with a small JSON body."}))).await?;
+            return Ok(());
+        };
+        let mut body = vec![0u8; length];
+        tokio::time::timeout(Duration::from_secs(10), tls.read_exact(&mut body)).await.context("key request body timed out")??;
+        let name = devices.list().into_iter().find(|device| device.id == identity).map(|device| device.name).unwrap_or_default();
+        let (status, reply) = crate::key_requests::answer(&name, &path, &body).await;
+        tls.write_all(&json_reply(status, &reply)).await?;
+        tls.shutdown().await?;
+        return Ok(());
+    }
     if let Some(rest) = request_path(&header).and_then(developer_path) {
         if !devices.channel_allows(&identity, "developer") {
             tls.write_all(&plain_reply(403, &format!("Pair this computer with {HOST} again and allow developer access there."))).await?;
@@ -286,6 +303,25 @@ async fn handle(
         .await
         .context("anisette tunnel failed")?;
     Ok(())
+}
+
+/// The most a key request's body can be.
+const MAX_SIGNING_BODY: usize = 8 * 1024;
+
+/// A request's `Content-Length`, when it has one.
+fn content_length(header: &[u8]) -> Option<usize> {
+    let text = std::str::from_utf8(header).ok()?;
+    text.split("\r\n").skip(1).find_map(|line| {
+        let (name, value) = line.split_once(':')?;
+        name.trim().eq_ignore_ascii_case("content-length").then(|| value.trim().parse().ok())?
+    })
+}
+
+/// A JSON reply that closes the connection.
+fn json_reply(status: u16, body: &serde_json::Value) -> Vec<u8> {
+    let reason = match status { 200 => "OK", 400 => "Bad Request", 403 => "Forbidden", 404 => "Not Found", 429 => "Too Many Requests", 503 => "Service Unavailable", _ => "Error" };
+    let body = body.to_string();
+    format!("HTTP/1.1 {status} {reason}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).into_bytes()
 }
 
 /// The path of an HTTP request line.
@@ -495,6 +531,58 @@ mod tests {
         let mut bytes = Vec::new();
         let _ = tokio::time::timeout(Duration::from_secs(3), tls.read_to_end(&mut bytes)).await;
         String::from_utf8_lossy(&bytes).into_owned()
+    }
+
+    /// A paired phone asking this computer for an Apple ID's certificate key over the channel (key_requests.rs): the
+    /// lookup answers whether a key fits, with anisette not offered at all, and the key comes only when allowed.
+    #[tokio::test]
+    async fn a_paired_device_can_ask_this_computer_for_a_certificate_key() {
+        use base64::Engine;
+        use rsa::pkcs1::EncodeRsaPublicKey;
+        let _desk = crate::key_requests::TEST_DESK.lock().unwrap_or_else(|e| e.into_inner());
+        let root = tempfile::tempdir().unwrap();
+        std::fs::write(root.path().join("paired-devices.json"), serde_json::to_vec(&serde_json::json!({
+            "devices": [{"id": "phone", "name": "Phone", "token": "phone-token", "paired": 0, "grants": ["anisette"]}]
+        })).unwrap()).unwrap();
+        let key = rsa::RsaPrivateKey::new(&mut rand::thread_rng(), 1024).unwrap();
+        let encoded = base64::engine::general_purpose::STANDARD.encode(rsa::pkcs8::EncodePrivateKey::to_pkcs8_der(&key).unwrap().as_bytes());
+        let keys = root.path().join("keys");
+        std::fs::create_dir_all(&keys).unwrap();
+        crate::FileStorage::open(keys.join("storage.json")).put(&crate::share::key_name("me@example.com"), &encoded).unwrap();
+        let public = base64::engine::general_purpose::STANDARD.encode(key.to_public_key().to_pkcs1_der().unwrap().as_bytes());
+        let allowed = Arc::new(AtomicBool::new(false));
+        let answer = allowed.clone();
+        crate::key_requests::configure(keys, "Test Mac".into(), Arc::new(move |ask| {
+            assert_eq!((ask.device.as_str(), ask.apple_id.as_str()), ("Phone", "me@example.com"));
+            let allow = answer.load(Ordering::Acquire);
+            Box::pin(async move { allow })
+        }));
+        let devices = Arc::new(PairedDevices::load(root.path()));
+        let (port, server) = start("127.0.0.1:0".parse().unwrap(), "127.0.0.1:9".parse().unwrap(), devices,
+            Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)), Default::default()).await.unwrap();
+        let post = |path: &str, body: &str| format!("POST {path} HTTP/1.1\r\nHost: x\r\nContent-Length: {}\r\n\r\n{body}", body.len());
+        let ask = serde_json::json!({"appleId": "me@example.com", "certificateKeys": [public]}).to_string();
+
+        let mut tls = identified(port, "phone", "phone-token").await;
+        tls.write_all(post("/signing/lookup", &ask).as_bytes()).await.unwrap();
+        let answer_text = reply(&mut tls).await;
+        assert!(answer_text.starts_with("HTTP/1.1 200") && answer_text.contains("\"has\":true") && answer_text.contains("Test Mac"), "{answer_text}");
+        // Not allowed on the computer: no key.
+        let mut tls = identified(port, "phone", "phone-token").await;
+        tls.write_all(post("/signing/key", &ask).as_bytes()).await.unwrap();
+        let refused = reply(&mut tls).await;
+        assert!(refused.starts_with("HTTP/1.1 403") && !refused.contains("file"), "{refused}");
+        // Allowed: the signing file.
+        allowed.store(true, Ordering::Release);
+        let mut tls = identified(port, "phone", "phone-token").await;
+        tls.write_all(post("/signing/key", &ask).as_bytes()).await.unwrap();
+        let granted = reply(&mut tls).await;
+        assert!(granted.starts_with("HTTP/1.1 200") && granted.contains("\"file\""), "{granted}");
+        // A GET, or no body, is no key request.
+        let mut tls = identified(port, "phone", "phone-token").await;
+        tls.write_all(b"GET /signing/key HTTP/1.1\r\n\r\n").await.unwrap();
+        assert!(reply(&mut tls).await.starts_with("HTTP/1.1 400"));
+        server.abort();
     }
 
     /// The Store reached through the channel, with anisette not offered at all (a Mac on macOS

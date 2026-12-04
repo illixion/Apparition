@@ -530,9 +530,9 @@ mod folder_tests {
         xcode_folder(&root.join("x"), b"image", b"trust");
         let bundle = from_folder(&root.join("x"), &root.join("none.dmg"), &root).unwrap();
         assert!(cached(&root).is_none());
-        std::fs::write(root.join(BUNDLE_NAME), &bundle).unwrap();
+        std::fs::write(root.join(bundle_name(crate::api::Platform::IOS)), &bundle).unwrap();
         assert_eq!(cached(&root).as_deref(), Some(bundle.as_slice()));
-        std::fs::write(root.join(BUNDLE_NAME), &bundle[..bundle.len() - 1]).unwrap();
+        std::fs::write(root.join(bundle_name(crate::api::Platform::IOS)), &bundle[..bundle.len() - 1]).unwrap();
         assert!(cached(&root).is_none(), "a truncated copy is not used");
         let _ = std::fs::remove_dir_all(&root);
     }
@@ -576,11 +576,11 @@ mod folder_tests {
         let reason = needs_download(&refused).expect("a refusal is NeedsDownload");
         assert!(reason.contains("Mac App Store"), "{reason}");
         assert_eq!(asked.load(std::sync::atomic::Ordering::SeqCst), 1);
-        assert!(!cache.join(BUNDLE_NAME).exists(), "nothing is downloaded before a yes");
+        assert!(!cache.join(bundle_name(crate::api::Platform::IOS)).exists(), "nothing is downloaded before a yes");
         let yes = |_: &str| { asked.fetch_add(1, std::sync::atomic::Ordering::SeqCst); true };
         let bundle = source(Path::new("/nonexistent"), &yes).await.unwrap();
         assert!(unpack(&bundle).is_ok());
-        assert!(cache.join(BUNDLE_NAME).exists(), "the download is kept");
+        assert!(cache.join(bundle_name(crate::api::Platform::IOS)).exists(), "the download is kept");
         // The next run uses the kept copy and doesn't ask.
         let before = asked.load(std::sync::atomic::Ordering::SeqCst);
         assert_eq!(source(Path::new("/nonexistent"), &no).await.unwrap(), bundle);

@@ -53,6 +53,8 @@ pub mod companion;
 #[cfg(feature = "desktop")]
 pub mod companion_channel;
 #[cfg(feature = "desktop")]
+pub mod key_requests;
+#[cfg(feature = "desktop")]
 pub mod companion_client;
 #[cfg(feature = "desktop")]
 pub mod stay_awake;

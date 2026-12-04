@@ -8,6 +8,7 @@
 //! signing stops before making a second while another Apparition has one (`check_certificate`
 //! in lib.rs). Nothing here revokes or deletes on its own: the app asks the user first.
 
+use base64::prelude::*;
 use std::ffi::c_char;
 
 use isideload::dev::{app_ids::AppIdsApi, certificates::CertificatesApi, device_type::DeveloperDeviceType};
@@ -81,6 +82,8 @@ pub async fn list_certificates(session: &mut Session) -> Result<Value, Report> {
                 "typeName": kind.and_then(|k| k.name.clone()),
                 "madeByApparition": cert.machine_name.as_deref() == Some(MACHINE_NAME),
                 "inUseHere": in_use,
+                // Public, and what a paired computer matches its keys against (key_requests.rs).
+                "publicKey": cert.cert_content.as_ref().and_then(|c| public_key(c.as_ref())).map(|key| BASE64_STANDARD.encode(key)),
             })
         })
         .collect();
