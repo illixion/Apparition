@@ -204,20 +204,20 @@
       <div class="row"><button type="button" class="button quiet small" data-role="report-problem" data-l10n="report_a_problem">Report a problem…</button></div>
       <p class="status error" data-role="report-status" hidden></p>
 
-      <h3 class="small">Fix a common problem</h3>
+      <h3 class="small" data-l10n="fix_a_common_problem">Fix a common problem</h3>
       <div class="fix">
-        <p class="fix-title">Apparition on a device says it can't reach it, or that the device no longer trusts its pairing</p>
-        <p class="hint">This computer made the pairing Apparition on the device uses, and can give it again without reinstalling anything. If the device no longer trusts this computer, pair it again first: an iPhone or iPad needs a cable plugged straight into this computer (a dock or hub can make pairing fail).</p>
+        <p class="fix-title" data-l10n="fix_pairing_title">Apparition on a device says it can't reach it, or that the device no longer trusts its pairing</p>
+        <p class="hint" data-l10n="fix_pairing_hint">This computer made the pairing Apparition on the device uses, and can give it again without reinstalling anything. If the device no longer trusts this computer, pair it again first: an iPhone or iPad needs a cable plugged straight into this computer (a dock or hub can make pairing fail).</p>
         <div class="row">
-          <label class="field">Device<select data-role="fix-device"></select></label>
-          <button type="button" class="button small" data-role="fix-pairing">Give it its pairing again</button>
+          <label class="field" data-l10n="device">Device<select data-role="fix-device"></select></label>
+          <button type="button" class="button small" data-role="fix-pairing" data-l10n="give_it_its_pairing_again">Give it its pairing again</button>
         </div>
         <p class="status" data-role="fix-pairing-status" hidden></p>
       </div>
       <div class="fix">
-        <p class="fix-title">Signing says another device already has this Apple ID's certificate, or the account has no room</p>
-        <p class="hint">A free Apple ID holds two development certificates, and each Apparition that signs makes its own unless it is given the key of one that exists. This lists what the account has, whether each is still valid, and which one this computer signs with. Revoking one stops the apps it signed until they are signed again.</p>
-        <div class="row"><button type="button" class="button small" data-role="fix-certificates">Show this Apple ID's certificates</button></div>
+        <p class="fix-title" data-l10n="fix_certificates_title">Signing says another device already has this Apple ID's certificate, or the account has no room</p>
+        <p class="hint" data-l10n="fix_certificates_hint">A free Apple ID holds two development certificates, and each Apparition that signs makes its own unless it is given the key of one that exists. This lists what the account has, whether each is still valid, and which one this computer signs with. Revoking one stops the apps it signed until they are signed again.</p>
+        <div class="row"><button type="button" class="button small" data-role="fix-certificates" data-l10n="show_this_apple_id_s_certificates">Show this Apple ID's certificates</button></div>
         <p class="status" data-role="fix-certificates-status" hidden></p>
         <div class="slots account-manager" data-role="fix-cert-manager" hidden></div>
       </div>
@@ -532,12 +532,12 @@
     <div class="slots-inner" data-role="share" hidden>
       <p class="hint" data-l10n="revoking_a_certificate_stops_the_apps_it_signed">Revoking a certificate stops the apps it signed. If one of these is Apparition's on another device, get its key instead, and this computer signs with that one.</p>
       <div class="row">
-        <button type="button" class="button primary" data-role="ask-mac">Ask a Mac for the Key</button>
+        <button type="button" class="button primary" data-role="ask-mac" data-l10n="ask_a_mac_for_the_key">Ask a Mac for the Key</button>
       </div>
       <ul class="choices" data-role="mac-list" hidden></ul>
       <div class="row" data-role="mac-address-row" hidden>
-        <label class="field">Or the Mac's address<input data-role="mac-address" autocomplete="off" spellcheck="false" placeholder="name.local or 192.168.1.20"></label>
-        <button type="button" class="button quiet" data-role="mac-pair">Pair</button>
+        <label class="field" data-l10n="or_the_mac_s_address">Or the Mac's address<input data-role="mac-address" autocomplete="off" spellcheck="false" placeholder="name.local or 192.168.1.20"></label>
+        <button type="button" class="button quiet" data-role="mac-pair" data-l10n="pair">Pair</button>
       </div>
       <p class="pairing-code" data-role="ask-mac-code" hidden></p>
       <p class="status" data-role="ask-mac-status" hidden></p>
@@ -569,12 +569,12 @@
     <h2 class="small" data-l10n="use_your_other_apparition_s_certificate">Use your other Apparition's certificate</h2>
     <p class="hint" data-l10n="apparition_on_another_device_or_computer_already">Apparition on another device or computer already has a certificate for this Apple ID. Get its key, and this computer signs with the same one: a free Apple ID holds only two, and making one past that means revoking one, which stops the apps it signed.</p>
     <div class="row">
-      <button type="button" class="button primary" data-role="ask-mac">Ask a Mac for the Key</button>
+      <button type="button" class="button primary" data-role="ask-mac" data-l10n="ask_a_mac_for_the_key">Ask a Mac for the Key</button>
     </div>
     <ul class="choices" data-role="mac-list" hidden></ul>
     <div class="row" data-role="mac-address-row" hidden>
-      <label class="field">Or the Mac's address<input data-role="mac-address" autocomplete="off" spellcheck="false" placeholder="name.local or 192.168.1.20"></label>
-      <button type="button" class="button quiet" data-role="mac-pair">Pair</button>
+      <label class="field" data-l10n="or_the_mac_s_address">Or the Mac's address<input data-role="mac-address" autocomplete="off" spellcheck="false" placeholder="name.local or 192.168.1.20"></label>
+      <button type="button" class="button quiet" data-role="mac-pair" data-l10n="pair">Pair</button>
     </div>
     <p class="pairing-code" data-role="ask-mac-code" hidden></p>
     <p class="status" data-role="ask-mac-status" hidden></p>
@@ -665,12 +665,12 @@
 
 <dialog id="key-request" class="prompt" aria-labelledby="key-request-title">
   <form method="dialog" autocomplete="off">
-    <h2 id="key-request-title">Send your signing key?</h2>
+    <h2 id="key-request-title" data-l10n="send_your_signing_key">Send your signing key?</h2>
     <p class="hint" id="key-request-text"></p>
-    <p class="hint">Allow it only if you just asked for it on that device. With the key, that device signs with the same certificate as this computer, so it uses no extra certificate slot on the Apple ID.</p>
+    <p class="hint" data-l10n="allow_it_only_if_you_just_asked_for_it_on_that_device">Allow it only if you just asked for it on that device. With the key, that device signs with the same certificate as this computer, so it uses no extra certificate slot on the Apple ID.</p>
     <div class="row end">
-      <button type="button" class="button quiet" id="key-request-decline">Decline</button>
-      <button type="button" class="button primary" id="key-request-allow">Allow</button>
+      <button type="button" class="button quiet" id="key-request-decline" data-l10n="decline">Decline</button>
+      <button type="button" class="button primary" id="key-request-allow" data-l10n="allow">Allow</button>
     </div>
   </form>
 </dialog>

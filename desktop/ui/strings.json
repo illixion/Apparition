@@ -5290,5 +5290,787 @@
         "value": "Проверка подписанного обновления настольной версии…"
       }
     }
+  },
+  "fix_a_common_problem": {
+    "en": "Fix a common problem",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Ein häufiges Problem beheben"
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "よくある問題を解決する"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "Исправить частую проблему"
+      }
+    }
+  },
+  "fix_pairing_title": {
+    "en": "Apparition on a device says it can't reach it, or that the device no longer trusts its pairing",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Apparition auf einem Gerät meldet, dass es diesen Computer nicht erreicht oder dass das Gerät der Kopplung nicht mehr vertraut"
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "デバイス上の Apparition が、このコンピュータに接続できない、またはデバイスがペアリングを信頼しなくなったと表示する"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "Apparition на устройстве сообщает, что не может связаться с этим компьютером или что устройство больше не доверяет сопряжению"
+      }
+    }
+  },
+  "fix_pairing_hint": {
+    "en": "This computer made the pairing Apparition on the device uses, and can give it again without reinstalling anything. If the device no longer trusts this computer, pair it again first: an iPhone or iPad needs a cable plugged straight into this computer (a dock or hub can make pairing fail).",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Dieser Computer hat die Kopplung erstellt, die Apparition auf dem Gerät verwendet, und kann sie erneut übergeben, ohne etwas neu zu installieren. Vertraut das Gerät diesem Computer nicht mehr, koppeln Sie es zuerst erneut: Ein iPhone oder iPad braucht ein Kabel direkt an diesem Computer (ein Dock oder Hub kann die Kopplung scheitern lassen)."
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "このコンピュータが、デバイス上の Apparition が使うペアリングを作成しており、何も再インストールせずにもう一度渡せます。デバイスがこのコンピュータを信頼しなくなった場合は、先にペアリングし直してください。iPhone や iPad は、このコンピュータに直接つないだケーブルが必要です（ドックやハブを使うとペアリングに失敗することがあります）。"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "Этот компьютер создал сопряжение, которое использует Apparition на устройстве, и может передать его снова без переустановки. Если устройство больше не доверяет этому компьютеру, сначала создайте сопряжение заново: iPhone или iPad нужно подключить кабелем прямо к этому компьютеру (док-станция или хаб могут помешать сопряжению)."
+      }
+    }
+  },
+  "device": {
+    "en": "Device",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Gerät"
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "デバイス"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "Устройство"
+      }
+    }
+  },
+  "give_it_its_pairing_again": {
+    "en": "Give it its pairing again",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Kopplung erneut übergeben"
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "ペアリングをもう一度渡す"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "Передать сопряжение снова"
+      }
+    }
+  },
+  "fix_certificates_title": {
+    "en": "Signing says another device already has this Apple ID's certificate, or the account has no room",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Beim Signieren heißt es, ein anderes Gerät habe das Zertifikat dieser Apple-ID bereits, oder das Konto hat keinen Platz mehr"
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "署名時に、別のデバイスがこの Apple ID の証明書をすでに持っている、またはアカウントに空きがないと表示される"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "При подписи сообщается, что другое устройство уже имеет сертификат этого Apple ID или в учётной записи нет места"
+      }
+    }
+  },
+  "fix_certificates_hint": {
+    "en": "A free Apple ID holds two development certificates, and each Apparition that signs makes its own unless it is given the key of one that exists. This lists what the account has, whether each is still valid, and which one this computer signs with. Revoking one stops the apps it signed until they are signed again.",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Eine kostenlose Apple-ID hat zwei Entwicklungszertifikate, und jedes signierende Apparition erstellt ein eigenes, sofern es nicht den Schlüssel eines vorhandenen erhält. Hier sehen Sie, was das Konto hat, ob jedes noch gültig ist und mit welchem dieser Computer signiert. Wird eines widerrufen, funktionieren die damit signierten Apps nicht mehr, bis sie neu signiert werden."
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "無料の Apple ID には開発用証明書が 2 つあり、既存の証明書の鍵を受け取らない限り、署名する Apparition はそれぞれ自分の証明書を作ります。ここにはアカウントの証明書、それぞれがまだ有効か、このコンピュータがどれで署名しているかが表示されます。1 つを失効させると、それで署名した App は再署名するまで起動しなくなります。"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "У бесплатного Apple ID два сертификата разработки, и каждый подписывающий Apparition создаёт свой, если ему не передан ключ уже существующего. Здесь показано, что есть в учётной записи, действителен ли каждый сертификат и каким из них подписывает этот компьютер. Если отозвать сертификат, приложения, подписанные им, перестанут открываться, пока их не подпишут заново."
+      }
+    }
+  },
+  "show_this_apple_id_s_certificates": {
+    "en": "Show this Apple ID's certificates",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Zertifikate dieser Apple-ID anzeigen"
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "この Apple ID の証明書を表示"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "Показать сертификаты этого Apple ID"
+      }
+    }
+  },
+  "ask_a_mac_for_the_key": {
+    "en": "Ask a Mac for the Key",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Einen Mac nach dem Schlüssel fragen"
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "Mac に鍵を問い合わせる"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "Запросить ключ у Mac"
+      }
+    }
+  },
+  "or_the_mac_s_address": {
+    "en": "Or the Mac's address",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Oder die Adresse des Mac"
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "または Mac のアドレス"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "Или адрес Mac"
+      }
+    }
+  },
+  "send_your_signing_key": {
+    "en": "Send your signing key?",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Signaturschlüssel senden?"
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "署名鍵を送りますか？"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "Отправить ключ подписи?"
+      }
+    }
+  },
+  "allow_it_only_if_you_just_asked_for_it_on_that_device": {
+    "en": "Allow it only if you just asked for it on that device. With the key, that device signs with the same certificate as this computer, so it uses no extra certificate slot on the Apple ID.",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Erlauben Sie es nur, wenn Sie den Schlüssel gerade auf diesem Gerät angefordert haben. Mit dem Schlüssel signiert das Gerät mit demselben Zertifikat wie dieser Computer und belegt daher keinen weiteren Zertifikatsplatz der Apple-ID."
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "いま、そのデバイスで鍵を要求した場合にのみ許可してください。鍵を受け取ると、そのデバイスはこのコンピュータと同じ証明書で署名するため、Apple ID の証明書の枠を追加で使いません。"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "Разрешайте, только если вы только что запросили ключ на том устройстве. С этим ключом устройство подписывает тем же сертификатом, что и этот компьютер, и не занимает дополнительное место для сертификата в Apple ID."
+      }
+    }
+  },
+  "pairing_asks_keys": {
+    "en": "to ask this Mac for an Apple ID's certificate key (you allow each ask here, on this Mac)",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "diesen Mac nach dem Zertifikatsschlüssel einer Apple-ID zu fragen (Sie erlauben jede Anfrage hier an diesem Mac)"
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "この Mac に Apple ID の証明書の鍵を問い合わせる（問い合わせのたびにこの Mac で許可します）"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "запрашивать у этого Mac ключ сертификата Apple ID (каждый запрос вы разрешаете здесь, на этом Mac)"
+      }
+    }
+  },
+  "ask_mac_asking": {
+    "en": "Asking your paired Mac. If it holds the key, it asks you to allow it on its own screen.",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Der gekoppelte Mac wird gefragt. Hat er den Schlüssel, bittet er Sie, es auf seinem eigenen Bildschirm zu erlauben."
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "ペアリング済みの Mac に問い合わせています。鍵があれば、その Mac の画面で許可を求められます。"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "Запрос к сопряжённому Mac. Если ключ у него есть, он попросит разрешения на своём экране."
+      }
+    }
+  },
+  "ask_mac_got_key": {
+    "en": "Got the key from {from}. This computer signs with that certificate now.",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Schlüssel von {from} erhalten. Dieser Computer signiert jetzt mit diesem Zertifikat."
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "{from} から鍵を受け取りました。このコンピュータはその証明書で署名します。"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "Ключ получен от {from}. Теперь этот компьютер подписывает этим сертификатом."
+      }
+    }
+  },
+  "ask_mac_looking": {
+    "en": "Looking for Macs running Apparition on this network…",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Suche nach Macs mit Apparition in diesem Netzwerk …"
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "このネットワークで Apparition を実行している Mac を探しています…"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "Поиск Mac с Apparition в этой сети…"
+      }
+    }
+  },
+  "ask_mac_pair_with": {
+    "en": "Pair with {name}",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Mit {name} koppeln"
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "{name} とペアリング"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "Создать сопряжение с {name}"
+      }
+    }
+  },
+  "ask_mac_pairing_first": {
+    "en": "Pairing first: both screens show a six-digit code, and you allow this computer on that Mac. Then it can ask that Mac for the key.",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Zuerst die Kopplung: Beide Bildschirme zeigen einen sechsstelligen Code, und Sie erlauben diesen Computer an dem Mac. Danach kann er den Mac nach dem Schlüssel fragen."
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "まずペアリングします。両方の画面に 6 桁のコードが表示されるので、その Mac でこのコンピュータを許可してください。その後、その Mac に鍵を問い合わせられます。"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "Сначала сопряжение: на обоих экранах появится шестизначный код, и вы разрешаете этот компьютер на том Mac. После этого можно запросить у него ключ."
+      }
+    }
+  },
+  "ask_mac_none_found": {
+    "en": "No Mac running Apparition found on this network. Open Apparition on it, or type its address: its name, LAN or Tailscale address.",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Kein Mac mit Apparition in diesem Netzwerk gefunden. Öffnen Sie Apparition darauf oder geben Sie die Adresse ein: Name, LAN- oder Tailscale-Adresse."
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "このネットワークで Apparition を実行している Mac が見つかりません。その Mac で Apparition を開くか、名前・LAN・Tailscale のアドレスを入力してください。"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "В этой сети не найден Mac с Apparition. Откройте Apparition на нём или введите адрес: имя, адрес в локальной сети или Tailscale."
+      }
+    }
+  },
+  "ask_mac_asking_to_pair": {
+    "en": "Asking {name} to pair…",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "{name} wird zur Kopplung aufgefordert …"
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "{name} にペアリングを依頼しています…"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "Запрос сопряжения у {name}…"
+      }
+    }
+  },
+  "ask_mac_allow_code": {
+    "en": "On {name}, allow this computer if it shows the same code.",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Erlauben Sie diesen Computer an {name}, wenn dort derselbe Code erscheint."
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "{name} に同じコードが表示されていれば、このコンピュータを許可してください。"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "На {name} разрешите этот компьютер, если там показан тот же код."
+      }
+    }
+  },
+  "ask_mac_type_address": {
+    "en": "Type the Mac's address, or choose one from the list.",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Geben Sie die Adresse des Mac ein oder wählen Sie einen aus der Liste."
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "Mac のアドレスを入力するか、リストから選んでください。"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "Введите адрес Mac или выберите его из списка."
+      }
+    }
+  },
+  "ask_mac_no_key": {
+    "en": "{mac} holds no key for this Apple ID's certificates. Try Receive from a Nearby Device, or ask another Mac.",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "{mac} hat keinen Schlüssel für die Zertifikate dieser Apple-ID. Versuchen Sie „Von einem Gerät in der Nähe empfangen“ oder fragen Sie einen anderen Mac."
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "{mac} には、この Apple ID の証明書の鍵がありません。「近くのデバイスから受信」を試すか、別の Mac に問い合わせてください。"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "У {mac} нет ключа для сертификатов этого Apple ID. Попробуйте «Получить с устройства поблизости» или запросите другой Mac."
+      }
+    }
+  },
+  "certs_none": {
+    "en": "The account has no development certificates.",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Das Konto hat keine Entwicklungszertifikate."
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "アカウントに開発用証明書がありません。"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "В учётной записи нет сертификатов разработки."
+      }
+    }
+  },
+  "certs_counts_clean": {
+    "en": "Certificates: {count}, {valid} still valid, none expired.",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Zertifikate: {count}, davon {valid} noch gültig, keines abgelaufen."
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "証明書: {count} 件、有効なもの {valid} 件、期限切れなし。"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "Сертификатов: {count}, действительных: {valid}, просроченных нет."
+      }
+    }
+  },
+  "certs_counts_gone": {
+    "en": "Certificates: {count}, {valid} still valid, {gone} expired or revoked.",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Zertifikate: {count}, davon {valid} noch gültig, {gone} abgelaufen oder widerrufen."
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "証明書: {count} 件、有効なもの {valid} 件、期限切れまたは失効 {gone} 件。"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "Сертификатов: {count}, действительных: {valid}, просроченных или отозванных: {gone}."
+      }
+    }
+  },
+  "certs_advice_fewer": {
+    "en": "Apple says both of this Apple ID's certificate slots are taken, but lists fewer. After a revoke, Apple can take a while to free the slot; try again later, or use the certificate you already have by choosing Share Signing in Apparition on your other device.",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Apple meldet, dass beide Zertifikatsplätze dieser Apple-ID belegt sind, listet aber weniger auf. Nach einem Widerruf kann es dauern, bis Apple den Platz freigibt; versuchen Sie es später erneut oder verwenden Sie das vorhandene Zertifikat, indem Sie in Apparition auf Ihrem anderen Gerät „Signierung teilen“ wählen."
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "Apple はこの Apple ID の証明書の枠 2 つが埋まっていると伝えますが、一覧にはそれより少ない数しかありません。失効させた後、Apple が枠を解放するまで時間がかかることがあります。後でもう一度試すか、もう一方のデバイスの Apparition で「署名を共有」を選んで、すでにある証明書を使ってください。"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "Apple сообщает, что оба места для сертификатов этого Apple ID заняты, но показывает меньше. После отзыва Apple может освобождать место не сразу: повторите позже или используйте уже имеющийся сертификат, выбрав «Поделиться подписью» в Apparition на другом устройстве."
+      }
+    }
+  },
+  "certs_advice_here": {
+    "en": "This computer signs with one of them. A free Apple ID has room for two: revoke one you no longer need to make room for another device.",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Dieser Computer signiert mit einem davon. Eine kostenlose Apple-ID hat Platz für zwei: Widerrufen Sie eines, das Sie nicht mehr brauchen, um Platz für ein weiteres Gerät zu schaffen."
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "このコンピュータはそのうち 1 つで署名しています。無料の Apple ID には 2 つ分の枠があります。別のデバイスのために、不要なものを失効させて枠を空けてください。"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "Этот компьютер подписывает одним из них. У бесплатного Apple ID есть место для двух: отзовите ненужный сертификат, чтобы освободить место для другого устройства."
+      }
+    }
+  },
+  "certs_advice_elsewhere": {
+    "en": "This computer holds the key to none of them: another device or computer running Apparition made them. To sign with one without using a slot, get its key from that device (Ask a Mac for the Key, or Receive from a Nearby Device, below). To make a new one here instead, revoke one you no longer need first.",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Dieser Computer hat keinen Schlüssel zu diesen Zertifikaten: Ein anderes Gerät oder ein anderer Computer mit Apparition hat sie erstellt. Um mit einem zu signieren, ohne einen Platz zu belegen, holen Sie den Schlüssel von diesem Gerät (unten „Einen Mac nach dem Schlüssel fragen“ oder „Von einem Gerät in der Nähe empfangen“). Um hier ein neues zu erstellen, widerrufen Sie zuerst eines, das Sie nicht mehr brauchen."
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "このコンピュータにはどの証明書の鍵もありません。Apparition を実行している別のデバイスまたはコンピュータが作成したものです。枠を使わずにいずれかで署名するには、そのデバイスから鍵を受け取ってください（下の「Mac に鍵を問い合わせる」または「近くのデバイスから受信」）。ここで新しく作る場合は、先に不要なものを失効させてください。"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "У этого компьютера нет ключа ни к одному из них: их создал другой компьютер или устройство с Apparition. Чтобы подписывать одним из них, не занимая место, получите ключ с того устройства (ниже «Запросить ключ у Mac» или «Получить с устройства поблизости»). Чтобы создать новый сертификат здесь, сначала отзовите ненужный."
+      }
+    }
+  },
+  "certs_advice_revoke": {
+    "en": "Revoke one you no longer need, then Apparition installs again.",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Widerrufen Sie eines, das Sie nicht mehr brauchen; dann installiert Apparition wieder."
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "不要なものを失効させると、Apparition が再びインストールできます。"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "Отзовите ненужный сертификат, и Apparition снова сможет устанавливать."
+      }
+    }
+  },
+  "certs_nothing_revoked": {
+    "en": "Nothing is revoked until you confirm.",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Nichts wird widerrufen, bevor Sie bestätigen."
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "確認するまで何も失効しません。"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "Ничего не отзывается, пока вы не подтвердите."
+      }
+    }
+  },
+  "cert_meta_valid": {
+    "en": "Made on “{machine}”, valid until {date}",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Erstellt auf „{machine}“, gültig bis {date}"
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "「{machine}」で作成、{date} まで有効"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "Создан на «{machine}», действует до {date}"
+      }
+    }
+  },
+  "cert_meta_expired": {
+    "en": "Made on “{machine}”, expired {date}",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Erstellt auf „{machine}“, abgelaufen {date}"
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "「{machine}」で作成、{date} に期限切れ"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "Создан на «{machine}», истёк {date}"
+      }
+    }
+  },
+  "cert_meta_revoked": {
+    "en": "Made on “{machine}”, revoked {date}",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Erstellt auf „{machine}“, widerrufen {date}"
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "「{machine}」で作成、{date} に失効"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "Создан на «{machine}», отозван {date}"
+      }
+    }
+  },
+  "key_request_text": {
+    "en": "{device} asks for the signing key of {appleId}.",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "{device} fragt nach dem Signaturschlüssel von {appleId}."
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "{device} が {appleId} の署名鍵を要求しています。"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "{device} запрашивает ключ подписи для {appleId}."
+      }
+    }
+  },
+  "key_request_a_paired_device": {
+    "en": "A paired device",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Ein gekoppeltes Gerät"
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "ペアリング済みのデバイス"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "Сопряжённое устройство"
+      }
+    }
+  },
+  "key_request_an_apple_id": {
+    "en": "an Apple ID",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "einer Apple-ID"
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "Apple ID"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "Apple ID"
+      }
+    }
+  },
+  "fix_no_device_paired": {
+    "en": "No device is paired with this computer yet.",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Mit diesem Computer ist noch kein Gerät gekoppelt."
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "このコンピュータとペアリングされたデバイスはまだありません。"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "С этим компьютером ещё не сопряжено ни одно устройство."
+      }
+    }
+  },
+  "fix_giving_pairing": {
+    "en": "Giving Apparition on the device its pairing…",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Apparition auf dem Gerät erhält seine Kopplung …"
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "デバイス上の Apparition にペアリングを渡しています…"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "Передача сопряжения Apparition на устройстве…"
+      }
+    }
+  },
+  "fix_pairing_done": {
+    "en": "Done. Close Apparition on {device} completely and open it again: it reads the pairing when it starts.",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Fertig. Beenden Sie Apparition auf {device} vollständig und öffnen Sie es erneut: Es liest die Kopplung beim Start."
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "完了しました。{device} の Apparition を完全に終了してからもう一度開いてください。起動時にペアリングを読み込みます。"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "Готово. Полностью закройте Apparition на {device} и откройте снова: сопряжение считывается при запуске."
+      }
+    }
+  },
+  "fix_sign_in_first": {
+    "en": "Sign in with your Apple ID first (Install, then Signing), then come back here: Apple only lists a certificate to the account that owns it.",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Melden Sie sich zuerst mit Ihrer Apple-ID an (Installieren, dann Signierung) und kommen Sie dann hierher zurück: Apple zeigt ein Zertifikat nur dem Konto, dem es gehört."
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "先に Apple ID でサインインしてから（インストール、次に署名）、ここに戻ってください。Apple は証明書を所有するアカウントにしか表示しません。"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "Сначала войдите в Apple ID (Установка, затем Подпись), потом вернитесь сюда: Apple показывает сертификат только владельцу учётной записи."
+      }
+    }
+  },
+  "device_no_longer_trusts": {
+    "en": "{device} no longer trusts this computer's pairing. Choose it to pair again.",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "{device} vertraut der Kopplung mit diesem Computer nicht mehr. Wählen Sie es aus, um erneut zu koppeln."
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "{device} はこのコンピュータのペアリングを信頼しなくなりました。選んでペアリングし直してください。"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "{device} больше не доверяет сопряжению с этим компьютером. Выберите его, чтобы создать сопряжение заново."
+      }
+    }
+  },
+  "pairing_asks_join": {
+    "en": ", and ",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": " und "
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "、また"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "; и "
+      }
+    }
+  },
+  "pairing_asks_anisette": {
+    "en": "to use this Mac's anisette",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "die Anisette dieses Mac zu verwenden"
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "この Mac のアニセットを使う"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "использовать anisette этого Mac"
+      }
+    }
+  },
+  "pairing_asks_developer": {
+    "en": "to build, deploy and debug apps through this Mac (it can send builds to your devices and drive your apps' debug servers)",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "Apps über diesen Mac zu erstellen, bereitzustellen und zu debuggen (er kann Builds an Ihre Geräte senden und die Debug-Server Ihrer Apps steuern)"
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "この Mac 経由で App をビルド・配信・デバッグする（デバイスにビルドを送信し、App のデバッグサーバーを操作できます）"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "собирать, развёртывать и отлаживать приложения через этот Mac (он может отправлять сборки на ваши устройства и управлять отладочными серверами приложений)"
+      }
+    }
+  },
+  "pairing_asks_pair": {
+    "en": "to pair",
+    "translations": {
+      "de": {
+        "state": "needs_review",
+        "value": "zu koppeln"
+      },
+      "ja": {
+        "state": "needs_review",
+        "value": "ペアリングする"
+      },
+      "ru": {
+        "state": "needs_review",
+        "value": "создать сопряжение"
+      }
+    }
   }
 }

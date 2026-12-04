@@ -106,21 +106,21 @@ async function askPairedMac(root, /** @type {() => void} */ done) {
   setBusy(button, true);
   list.hidden = true;
   addressRow.hidden = true;
-  setStatus(status, "Asking your paired Mac. If it holds the key, it asks you to allow it on its own screen.");
+  setStatus(status, t("ask_mac_asking"));
   try {
     const result = await invoke("get_key_from_paired_mac");
     if (result.state === "imported") {
-      setStatus(status, `Got the key from ${result.from}. This computer signs with that certificate now.`, "good");
+      setStatus(status, t("ask_mac_got_key", {from: result.from}), "good");
       done();
       return true;
     }
     if (result.state === "none") {
-      setStatus(status, `${result.mac} holds no key for this Apple ID's certificates. Try Receive from a Nearby Device, or ask another Mac.`);
+      setStatus(status, t("ask_mac_no_key", {mac: result.mac}));
       showMacChoices();
       return false;
     }
     // Not paired with a Mac yet: pairing comes first.
-    setStatus(status, "Looking for Macs running Apparition on this network…");
+    setStatus(status, t("ask_mac_looking"));
     showMacChoices(await invoke("find_macs").catch(() => []));
   } catch (error) {
     setStatus(status, messageOf(error), "error");
@@ -137,25 +137,25 @@ async function askPairedMac(root, /** @type {() => void} */ done) {
       const choose = document.createElement("button");
       choose.type = "button";
       choose.className = "button quiet";
-      choose.textContent = `Pair with ${mac.name}`;
+      choose.textContent = t("ask_mac_pair_with", {name: mac.name});
       choose.addEventListener("click", () => pair(mac.address, mac.name));
       item.append(choose);
       list.append(item);
     }
     list.hidden = !found.length;
     addressRow.hidden = false;
-    if (found.length) setStatus(status, "Pairing first: both screens show a six-digit code, and you allow this computer on that Mac. Then it can ask that Mac for the key.");
-    else if (status.textContent?.startsWith("Looking")) setStatus(status, "No Mac running Apparition found on this network. Open Apparition on it, or type its address: its name, LAN or Tailscale address.");
+    if (found.length) setStatus(status, t("ask_mac_pairing_first"));
+    else if (status.textContent === t("ask_mac_looking")) setStatus(status, t("ask_mac_none_found"));
   }
 
   /** @returns {Promise<void>} */
   async function pair(/** @type {string} */ where, /** @type {string} */ name) {
     setBusy(pairButton, true);
-    setStatus(status, `Asking ${name} to pair…`);
+    setStatus(status, t("ask_mac_asking_to_pair", {name}));
     const stop = await listen("mac-pairing-code", (/** @type {any} */ e) => {
       code.textContent = String(e.payload);
       code.hidden = false;
-      setStatus(status, `On ${name}, allow this computer if it shows the same code.`);
+      setStatus(status, t("ask_mac_allow_code", {name}));
     });
     try {
       await invoke("pair_mac", { address: where, developer: false, keys: true });
@@ -174,7 +174,7 @@ async function askPairedMac(root, /** @type {() => void} */ done) {
 
   pairButton.onclick = () => {
     const typed = address.value.trim();
-    if (!typed) setStatus(status, "Type the Mac's address, or choose one from the list.", "error");
+    if (!typed) setStatus(status, t("ask_mac_type_address"), "error");
     else pair(typed, typed);
   };
 }
@@ -474,7 +474,7 @@ function headset() {
         } else if (row.device.needsRepair) {
           // The device turned this computer's pairing down: an install pairs an iPhone or iPad
           // again by itself, and a headset or Apple TV asks for a code. Said here before it fails.
-          meta.textContent = `${row.device.name} no longer trusts this computer's pairing. Choose it to pair again.`;
+          meta.textContent = t("device_no_longer_trusts", {device: row.device.name});
           badge.textContent = t("pair_again");
           badge.classList.remove("online");
         } else {
@@ -1424,24 +1424,24 @@ function certificateState(/** @type {any} */ item) {
 
 /** What the account's certificates are, in plain words: how many still work, and what to do about the two slots. */
 function certificatesSummary(/** @type {any[]} */ items) {
-  if (!items.length) return "The account has no development certificates.";
+  if (!items.length) return t("certs_none");
   const states = items.map(certificateState);
   const valid = states.filter((s) => s === "valid").length;
   const gone = items.length - valid;
-  const counts = `${items.length} certificate${items.length === 1 ? "" : "s"}: ${valid} still valid${gone ? `, ${gone} expired or revoked` : ", none expired"}.`;
+  const counts = t(gone ? "certs_counts_gone" : "certs_counts_clean", {count: items.length, valid, gone});
   const here = items.some((item, i) => item.inUseHere && states[i] === "valid");
   const elsewhere = items.some((item, i) => item.madeByApparition && !item.inUseHere && states[i] === "valid");
   let advice;
   if (items.length < 2) {
-    advice = "Apple says both of this Apple ID's certificate slots are taken, but lists fewer. After a revoke, Apple can take a while to free the slot; try again later, or use the certificate you already have by choosing Share Signing in Apparition on your other device.";
+    advice = t("certs_advice_fewer");
   } else if (here) {
-    advice = "This computer signs with one of them. A free Apple ID has room for two: revoke one you no longer need to make room for another device.";
+    advice = t("certs_advice_here");
   } else if (elsewhere) {
-    advice = "This computer holds the key to none of them: another device or computer running Apparition made them. To sign with one without using a slot, get its key from that device (Ask My Paired Mac, or Receive from a Nearby Device, below). To make a new one here instead, revoke one you no longer need first.";
+    advice = t("certs_advice_elsewhere");
   } else {
-    advice = "Revoke one you no longer need, then Apparition installs again.";
+    advice = t("certs_advice_revoke");
   }
-  return `${counts} ${advice} Nothing is revoked until you confirm.`;
+  return `${counts} ${advice} ${t("certs_nothing_revoked")}`;
 }
 
 async function showSlots(box, slot, retry, sample, manager = false) {
@@ -1512,7 +1512,7 @@ async function showSlots(box, slot, retry, sample, manager = false) {
     if (certificates) {
       title.textContent = `${item.name ?? "Certificate"} (${item.platform ?? "any platform"})`;
       const state = certificateState(item);
-      meta.textContent = `Made on “${item.machineName ?? "?"}”, ${state === "valid" ? "valid until" : state} ${day(item.expires)}`;
+      meta.textContent = t(`cert_meta_${state}`, {machine: item.machineName ?? "?", date: day(item.expires)});
       badge.textContent = item.inUseHere ? "This computer signs with it" : item.madeByApparition ? "Apparition on another device" : "";
     } else {
       title.textContent = item.identifier ?? "?";
@@ -1669,10 +1669,10 @@ let installPlanReply = null;
 function pairingAsks(/** @type {string[] | undefined} */ grants) {
   const list = grants ?? ["anisette"];
   const parts = [];
-  if (list.includes("anisette")) parts.push("to use this Mac's anisette");
-  if (list.includes("keys")) parts.push("to ask this Mac for an Apple ID's certificate key (you allow each ask here, on this Mac)");
-  if (list.includes("developer")) parts.push("to build, deploy and debug apps through this Mac (it can send builds to your devices and drive your apps' debug servers)");
-  return parts.join(", and ") || "to pair";
+  if (list.includes("anisette")) parts.push(t("pairing_asks_anisette"));
+  if (list.includes("keys")) parts.push(t("pairing_asks_keys"));
+  if (list.includes("developer")) parts.push(t("pairing_asks_developer"));
+  return parts.join(t("pairing_asks_join")) || t("pairing_asks_pair");
 }
 
 const companionPairingDialog = /** @type {HTMLDialogElement} */ (document.getElementById("companion-pairing-prompt"));
@@ -1725,7 +1725,7 @@ function openKeyRequest(/** @type {any} */ payload) {
   if (!Number.isInteger(payload?.id)) return;
   keyRequestId = payload.id;
   document.getElementById("key-request-text").textContent =
-    `${payload.device || "A paired device"} asks for the signing key of ${payload.appleId || "an Apple ID"}.`;
+    t("key_request_text", {device: payload.device || t("key_request_a_paired_device"), appleId: payload.appleId || t("key_request_an_apple_id")});
   if (!keyRequestDialog.open) keyRequestDialog.showModal();
   document.getElementById("key-request-decline").focus();
 }
@@ -2220,16 +2220,16 @@ function buildCompanion() {
     }));
     if (chosen) fixDevice.value = chosen;
     fixPairing.disabled = !devices.length;
-    if (!devices.length) setStatus(fixPairingStatus, "No device is paired with this computer yet.");
+    if (!devices.length) setStatus(fixPairingStatus, t("fix_no_device_paired"));
   };
   drawFixDevices();
   fixDevice.addEventListener("focus", drawFixDevices);
   fixPairing.addEventListener("click", async () => {
     fixPairing.disabled = true;
-    setStatus(fixPairingStatus, "Giving Apparition on the device its pairing…");
+    setStatus(fixPairingStatus, t("fix_giving_pairing"));
     try {
       const done = await invoke("hand_off_pairing", { udid: fixDevice.value });
-      setStatus(fixPairingStatus, `Done. Close Apparition on ${done.device} completely and open it again: it reads the pairing when it starts.`, "good");
+      setStatus(fixPairingStatus, t("fix_pairing_done", {device: done.device}), "good");
     } catch (error) {
       setStatus(fixPairingStatus, messageOf(error), "error");
     } finally {
@@ -2241,7 +2241,7 @@ function buildCompanion() {
   const fixCertManager = $(companionPanel, "fix-cert-manager");
   fixCertificates.addEventListener("click", () => {
     if (state.signing?.mode !== "appleId") {
-      setStatus(fixCertificatesStatus, "Sign in with your Apple ID first (Install, then Signing), then come back here: Apple only lists a certificate to the account that owns it.", "error");
+      setStatus(fixCertificatesStatus, t("fix_sign_in_first"), "error");
       return;
     }
     setStatus(fixCertificatesStatus, "");
