@@ -154,12 +154,14 @@ echo "▶ Quitting the running app (if any)…"
 running() { pgrep -f "^$DEST/Contents/MacOS/$APP_NAME( |\$)" >/dev/null 2>&1; }
 if running; then
   osascript -e "tell application id \"$BUNDLE_ID\" to quit" 2>/dev/null || true
-  for _ in $(seq 1 20); do
+  # Quitting saves the anisette VM first (up to 30 s, core's vm::quit), so give it that long, not a few seconds.
+  echo "  (waiting up to 45 s: the app saves the anisette VM before it exits)"
+  for _ in $(seq 1 150); do
     running || break
     sleep 0.3
   done
   if running; then
-    echo "✗ $APP_NAME is still running after a quit request. Quit it from its menu-bar icon and run this again." >&2
+    echo "✗ $APP_NAME is still running 45 s after a quit request. Quit it from its menu-bar icon and run this again." >&2
     exit 1
   fi
 fi
