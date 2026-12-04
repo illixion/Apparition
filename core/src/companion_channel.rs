@@ -585,6 +585,43 @@ mod tests {
         server.abort();
     }
 
+    /// A computer paired with a Mac asks it through the client half (companion_client.rs), as a phone does.
+    #[tokio::test]
+    async fn a_computer_paired_with_this_mac_can_ask_it_for_a_certificate_key() {
+        use base64::Engine;
+        use rsa::pkcs1::EncodeRsaPublicKey;
+        let _desk = crate::key_requests::TEST_DESK.lock().unwrap_or_else(|e| e.into_inner());
+        let root = tempfile::tempdir().unwrap();
+        std::fs::write(root.path().join("paired-devices.json"), serde_json::to_vec(&serde_json::json!({
+            "devices": [{"id": "pc", "name": "Other Mac", "token": "pc-token", "paired": 0, "grants": ["anisette"]}]
+        })).unwrap()).unwrap();
+        let key = rsa::RsaPrivateKey::new(&mut rand::thread_rng(), 1024).unwrap();
+        let encoded = base64::engine::general_purpose::STANDARD.encode(rsa::pkcs8::EncodePrivateKey::to_pkcs8_der(&key).unwrap().as_bytes());
+        let keys = root.path().join("keys");
+        std::fs::create_dir_all(&keys).unwrap();
+        crate::FileStorage::open(keys.join("storage.json")).put(&crate::share::key_name("me@example.com"), &encoded).unwrap();
+        let public = base64::engine::general_purpose::STANDARD.encode(key.to_public_key().to_pkcs1_der().unwrap().as_bytes());
+        crate::key_requests::configure(keys, "Test Mac".into(), Arc::new(|_| Box::pin(async { true })));
+        let devices = Arc::new(PairedDevices::load(root.path()));
+        let (port, server) = start("127.0.0.1:0".parse().unwrap(), "127.0.0.1:9".parse().unwrap(), devices,
+            Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(false)), Default::default()).await.unwrap();
+        let client = tempfile::tempdir().unwrap();
+        std::fs::write(client.path().join("paired-mac.json"), serde_json::to_vec(&serde_json::json!({
+            "macId": "mac", "macName": "Test Mac", "host": "127.0.0.1", "relayPort": port.wrapping_sub(2),
+            "deviceId": "pc", "token": "pc-token", "paired": 0, "grants": ["anisette"]
+        })).unwrap()).unwrap();
+        let ask = serde_json::json!({"appleId": "me@example.com", "certificateKeys": [public]});
+        let wait = Duration::from_secs(10);
+        let (status, found) = crate::companion_client::signing(client.path(), "/signing/lookup", &ask, wait).await.unwrap();
+        assert_eq!((status, found["has"].clone()), (200, serde_json::json!(true)));
+        let (status, given) = crate::companion_client::signing(client.path(), "/signing/key", &ask, wait).await.unwrap();
+        assert_eq!(status, 200);
+        let file = crate::companion_client::signing_file(&given).expect("a signing file");
+        let to = tempfile::tempdir().unwrap();
+        assert_eq!(crate::share::import_signing_file(to.path(), &file).unwrap()["appleId"], "me@example.com");
+        server.abort();
+    }
+
     /// The Store reached through the channel, with anisette not offered at all (a Mac on macOS
     /// 27): the grant decides, the app's token replaces the computer's credentials, and a
     /// computer without the grant, or a Store that isn't running, gets a plain answer.

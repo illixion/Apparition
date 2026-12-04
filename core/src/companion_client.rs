@@ -542,6 +542,36 @@ pub async fn developer(dir: &Path, method: &str, path: &str, content_type: Optio
         .map_err(|e| e.context(format!("{} didn't answer", paired.mac_name)).into_dynamic())
 }
 
+/// A certificate-key request to the paired Mac (`/signing/lookup`, `/signing/key`: key_requests.rs): the HTTP
+/// status and JSON body it answers with. The same question a phone asks its paired Macs; the Mac hands a key over
+/// only once the person allows it on its own screen, so `wait` for `/signing/key` is the time they have.
+pub async fn signing(dir: &Path, path: &str, body: &serde_json::Value, wait: Duration) -> Result<(u16, serde_json::Value), Report> {
+    let Some(paired) = load(dir) else {
+        bail!("This computer isn't paired with a Mac.");
+    };
+    let port = channel_port(&paired).await;
+    let connector = connector(&paired)?;
+    let mut tls = open_channel(&paired, port, &connector).await.map_err(|refusal| match refusal {
+        Refusal::Unreachable(why) => report!("Can't reach {} ({why}). Check that it's on, awake and running Apparition, on this network or your tailnet.", paired.mac_name),
+        Refusal::NotPaired => report!("{} no longer accepts this computer. Pair with it again.", paired.mac_name),
+    })?;
+    let bytes = serde_json::to_vec(body)?;
+    let reply = tokio::time::timeout(wait, exchange(&mut tls, "POST", path, "apparition-companion", None, Some("application/json"), Upload::Bytes(&bytes), Some(256 * 1024))).await
+        .map_err(|_| report!("{} didn't answer in time.", paired.mac_name))?
+        .map_err(|e| e.context(format!("{} didn't answer", paired.mac_name)).into_dynamic())?;
+    Ok((reply.status, serde_json::from_slice(&reply.body).unwrap_or_default()))
+}
+
+/// The signing file in a `/signing/key` answer.
+pub fn signing_file(reply: &serde_json::Value) -> Option<Vec<u8>> {
+    B64.decode(reply["file"].as_str()?).ok()
+}
+
+/// The name of the Mac this computer is paired with, for messages.
+pub fn paired_name(dir: &Path) -> Option<String> {
+    load(dir).map(|paired| paired.mac_name)
+}
+
 /// One request to this Mac's own Store on loopback (`apparition mcp` on the Mac the app runs on),
 /// with the token the app left for this user.
 pub async fn local_developer(address: SocketAddr, token: &str, method: &str, path: &str, content_type: Option<&str>, body: Upload<'_>) -> Result<Reply, Report> {

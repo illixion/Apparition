@@ -693,6 +693,37 @@ pub async fn import_signing_key(state: Shared<'_>, path: String, words: Option<S
     .await
 }
 
+/// Asks the Mac this computer is paired with whether it holds the key of one of the signed-in Apple ID's
+/// certificates, and takes it once the person allows it on that Mac. The same question a phone asks its paired Macs
+/// (core's key_requests.rs). Returns `{state: "imported", from}`, `{state: "none", mac}` when that Mac holds no
+/// matching key, or `{state: "unpaired"}`; a refusal or an unreachable Mac is an error saying so.
+#[tauri::command]
+pub async fn get_key_from_paired_mac(state: Shared<'_>) -> Result<Value, Failure> {
+    let apple_dir = state.store.apple_id_dir();
+    let anisette = api::anisette_dir(&apple_dir);
+    let Some(mac) = api::paired_mac::paired_name(&anisette) else { return Ok(json!({ "state": "unpaired" })) };
+    let (email, keys) = with_session(state.inner().clone(), async |session: &mut api::Session| {
+        let listed = api::list_certificates(session).await?;
+        let keys: Vec<String> = listed["certificates"].as_array().into_iter().flatten()
+            .filter(|c| c["inUseHere"] != true)
+            .filter_map(|c| c["publicKey"].as_str().map(str::to_owned))
+            .collect();
+        Ok((session.email().to_string(), keys))
+    })
+    .await?;
+    let ask = json!({ "appleId": email, "certificateKeys": keys });
+    let (status, reply) = api::paired_mac::signing(&anisette, "/signing/lookup", &ask, std::time::Duration::from_secs(10)).await?;
+    if status != 200 || reply["has"] != true {
+        return Ok(json!({ "state": "none", "mac": reply["computer"].as_str().unwrap_or(&mac) }));
+    }
+    let (status, reply) = api::paired_mac::signing(&anisette, "/signing/key", &ask, std::time::Duration::from_secs(135)).await?;
+    let Some(file) = Some(status).filter(|status| *status == 200).and_then(|_| api::paired_mac::signing_file(&reply)) else {
+        return Err(Failure::new(reply["error"].as_str().unwrap_or("That Mac didn't send the key.")));
+    };
+    let imported = blocking(move || Ok(api::import_any_signing_file(&apple_dir, &file, None)?)).await?;
+    Ok(json!({ "state": "imported", "from": imported["from"], "appleId": imported["appleId"] }))
+}
+
 // MARK: The certificate key to or from Apparition close by
 
 /// Asks the page whether the other device shows `code` (a `prompt` of kind "nearbyCode").

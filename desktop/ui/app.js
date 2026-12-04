@@ -89,6 +89,35 @@ const megabytes = (/** @type {number} */ bytes) =>
   bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} KB` : `${(bytes / 1e6).toFixed(bytes > 1e8 ? 0 : 1)} MB`;
 
 /**
+ * Asks the Mac this computer is paired with for the Apple ID's certificate key; it hands it over only after the person
+ * allows it on that Mac. Resolves true once the key is imported.
+ * @param {HTMLElement} root holds the ask-mac button and ask-mac-status
+ */
+async function askPairedMac(root) {
+  const button = /** @type {HTMLButtonElement} */ ($(root, "ask-mac"));
+  const status = $(root, "ask-mac-status");
+  setBusy(button, true);
+  setStatus(status, "Asking your paired Mac. If it holds the key, it asks you to allow it on its own screen.");
+  try {
+    const result = await invoke("get_key_from_paired_mac");
+    if (result.state === "imported") {
+      setStatus(status, `Got the key from ${result.from}. This computer signs with that certificate now.`, "good");
+      return true;
+    }
+    if (result.state === "unpaired") {
+      setStatus(status, "This computer isn't paired with a Mac. Pair it (sign-in, then Anisette, then Pair with a Mac) to ask it directly, or use Receive from a Nearby Device.");
+    } else {
+      setStatus(status, `${result.mac} holds no key for this Apple ID's certificates. Try Receive from a Nearby Device from another computer or device.`);
+    }
+  } catch (error) {
+    setStatus(status, messageOf(error), "error");
+  } finally {
+    setBusy(button, false);
+  }
+  return false;
+}
+
+/**
  * Waits for Apparition on a nearby device or computer to send this computer its certificate key
  * (Share Signing there); the code comparison comes up as a prompt. `root` holds the
  * nearby-receive button, nearby-stop, nearby-hint and nearby-status. Resolves with the import
@@ -1295,6 +1324,12 @@ function installError(/** @type {any} */ error) {
 function showShared(box, retry) {
   box.replaceChildren(template("t-shared"));
   box.hidden = false;
+  $(box, "ask-mac").addEventListener("click", async () => {
+    if (await askPairedMac(box)) {
+      box.hidden = true;
+      retry();
+    }
+  });
   $(box, "nearby-receive").addEventListener("click", async () => {
     if (await receiveNearby(box)) {
       box.hidden = true;
@@ -1342,7 +1377,7 @@ function certificatesSummary(/** @type {any[]} */ items) {
   } else if (here) {
     advice = "This computer signs with one of them. A free Apple ID has room for two: revoke one you no longer need to make room for another device.";
   } else if (elsewhere) {
-    advice = "This computer holds the key to none of them: another device or computer running Apparition made them. To sign with one without using a slot, get its key from that device (Receive from a Nearby Device, below). To make a new one here instead, revoke one you no longer need first.";
+    advice = "This computer holds the key to none of them: another device or computer running Apparition made them. To sign with one without using a slot, get its key from that device (Ask My Paired Mac, or Receive from a Nearby Device, below). To make a new one here instead, revoke one you no longer need first.";
   } else {
     advice = "Revoke one you no longer need, then Apparition installs again.";
   }
@@ -1361,6 +1396,12 @@ async function showSlots(box, slot, retry, sample, manager = false) {
   $(box, "word").textContent = word;
   if (certificates) {
     $(box, "share").hidden = false;
+    $(box, "ask-mac").addEventListener("click", async () => {
+      if (await askPairedMac(box)) {
+        box.hidden = true;
+        retry();
+      }
+    });
     $(box, "nearby-receive").addEventListener("click", async () => {
       if (await receiveNearby(box)) {
         box.hidden = true;
