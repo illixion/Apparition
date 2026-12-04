@@ -381,16 +381,19 @@ pub fn hardware_fields() -> Vec<(&'static str, String)> {
     if let Some(serial) = platform_expert_string(c"IOPlatformSerialNumber").filter(|text| alnum(text, 8..=14)) {
         fields.push(("X-Apple-I-SRL-NO", serial));
     }
-    if let Some(board) = mobile_gestalt_string(c"MLBSerialNumber").or_else(|| nvram_text("MLB")).filter(|text| alnum(text, 13..=17)) {
-        fields.push(("X-Apple-I-MLB", board));
+    // A virtual machine has no logic board: its akd sends the key with an empty value (traced in a macOS 26.6.2
+    // guest, December 2026), so an empty answer is sent as is rather than left out.
+    match mobile_gestalt_string(c"MLBSerialNumber").or_else(|| nvram_text("MLB")) {
+        Some(board) if alnum(&board, 13..=17) => fields.push(("X-Apple-I-MLB", board)),
+        Some(board) if board.is_empty() => fields.push(("X-Apple-I-MLB", board)),
+        _ => {}
     }
     if let Some(rom) = nvram("ROM").filter(|bytes| bytes.len() == 6) {
         // Lower case, as akd writes it.
         fields.push(("X-Apple-I-ROM", rom.iter().map(|byte| format!("{byte:02x}")).collect()));
     }
-    if let Some(color) = device_color() {
-        fields.push(("dc", color));
-    }
+    // `unknown` is what AuthKit itself reports when the machine has no colour (the VM's akd sent it).
+    fields.push(("dc", device_color().unwrap_or_else(|| "unknown".to_string())));
     fields.push(("X-Apple-I-Device-Configuration-Mode", "0".to_string()));
     fields
 }
