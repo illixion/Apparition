@@ -28,7 +28,7 @@ use tokio::net::{TcpListener, TcpStream};
 pub const RELAY_PORT: u16 = 49160;
 /// The loopback port a Mac's companion serves its own anisette on, for its encrypted channel.
 pub const ANISETTE_PORT: u16 = 6969;
-const SERVICE_TYPE: &str = "_apparition._tcp.local.";
+pub(crate) const SERVICE_TYPE: &str = "_apparition._tcp.local.";
 /// How many finished connections are remembered for display.
 const HISTORY: usize = 100;
 

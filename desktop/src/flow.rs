@@ -470,16 +470,23 @@ pub fn paired_mac(state: Shared<'_>) -> Option<api::paired_mac::Summary> {
 /// Store too. The six-digit code to compare
 /// comes as a `mac-pairing-code` event while the person allows this computer on the Mac.
 #[tauri::command]
-pub async fn pair_mac(app: AppHandle, state: Shared<'_>, address: String, developer: Option<bool>) -> Result<api::paired_mac::Summary, Failure> {
+pub async fn pair_mac(app: AppHandle, state: Shared<'_>, address: String, developer: Option<bool>, keys: Option<bool>) -> Result<api::paired_mac::Summary, Failure> {
     let dir = api::anisette_dir(&state.store.apple_id_dir());
     // Developer access too, when asked: deploys and the apps' debug servers through the Mac's
     // Store, for `apparition mcp` and `apparition deploy` here. One approval on the Mac.
-    let access = if developer.unwrap_or(false) { api::paired_mac::Access::Both } else { api::paired_mac::Access::Anisette };
+    let access = if keys.unwrap_or(false) { api::paired_mac::Access::Keys }
+        else if developer.unwrap_or(false) { api::paired_mac::Access::Both } else { api::paired_mac::Access::Anisette };
     let paired = api::paired_mac::pair_for(&dir, &address, access, |code| {
         let _ = app.emit("mac-pairing-code", code);
     })
     .await?;
     Ok(paired)
+}
+
+/// The computers running Apparition on this network that this one can pair with: `[{name, address}]`.
+#[tauri::command]
+pub async fn find_macs() -> Result<Vec<api::paired_mac::FoundMac>, Failure> {
+    Ok(api::paired_mac::browse(4).await?)
 }
 
 /// Forgets the paired Mac here.

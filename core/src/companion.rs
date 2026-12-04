@@ -208,7 +208,9 @@ impl Companion {
 
     /// What a device can be granted now.
     fn offered(&self) -> Vec<String> {
-        let mut offered = Vec::new();
+        // Any running Apparition can be asked for a certificate key (each ask is allowed on its own screen), so a Mac
+        // with no anisette to give and no Store still pairs for that.
+        let mut offered = vec!["keys".to_string()];
         if self.anisette().is_some() {
             offered.extend(["anisette".to_string(), "appleRelay".to_string()]);
         }

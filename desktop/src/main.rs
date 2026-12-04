@@ -137,6 +137,7 @@ fn main() {
             flow::hand_off_build_signing,
             flow::hand_off_pairing,
             flow::get_key_from_paired_mac,
+            flow::find_macs,
             flow::send_developer_image,
             flow::list_certificates,
             flow::revoke_certificate,

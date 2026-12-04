@@ -532,8 +532,14 @@
     <div class="slots-inner" data-role="share" hidden>
       <p class="hint" data-l10n="revoking_a_certificate_stops_the_apps_it_signed">Revoking a certificate stops the apps it signed. If one of these is Apparition's on another device, get its key instead, and this computer signs with that one.</p>
       <div class="row">
-        <button type="button" class="button primary" data-role="ask-mac">Ask My Paired Mac</button>
+        <button type="button" class="button primary" data-role="ask-mac">Ask a Mac for the Key</button>
       </div>
+      <ul class="choices" data-role="mac-list" hidden></ul>
+      <div class="row" data-role="mac-address-row" hidden>
+        <label class="field">Or the Mac's address<input data-role="mac-address" autocomplete="off" spellcheck="false" placeholder="name.local or 192.168.1.20"></label>
+        <button type="button" class="button quiet" data-role="mac-pair">Pair</button>
+      </div>
+      <p class="pairing-code" data-role="ask-mac-code" hidden></p>
       <p class="status" data-role="ask-mac-status" hidden></p>
       <div class="row">
         <button type="button" class="button primary" data-role="nearby-receive" data-l10n="receive_from_a_nearby_device">Receive from a Nearby Device</button>
@@ -563,8 +569,14 @@
     <h2 class="small" data-l10n="use_your_other_apparition_s_certificate">Use your other Apparition's certificate</h2>
     <p class="hint" data-l10n="apparition_on_another_device_or_computer_already">Apparition on another device or computer already has a certificate for this Apple ID. Get its key, and this computer signs with the same one: a free Apple ID holds only two, and making one past that means revoking one, which stops the apps it signed.</p>
     <div class="row">
-      <button type="button" class="button primary" data-role="ask-mac">Ask My Paired Mac</button>
+      <button type="button" class="button primary" data-role="ask-mac">Ask a Mac for the Key</button>
     </div>
+    <ul class="choices" data-role="mac-list" hidden></ul>
+    <div class="row" data-role="mac-address-row" hidden>
+      <label class="field">Or the Mac's address<input data-role="mac-address" autocomplete="off" spellcheck="false" placeholder="name.local or 192.168.1.20"></label>
+      <button type="button" class="button quiet" data-role="mac-pair">Pair</button>
+    </div>
+    <p class="pairing-code" data-role="ask-mac-code" hidden></p>
     <p class="status" data-role="ask-mac-status" hidden></p>
     <div class="row">
       <button type="button" class="button primary" data-role="nearby-receive" data-l10n="receive_from_a_nearby_device">Receive from a Nearby Device</button>

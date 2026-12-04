@@ -32,6 +32,9 @@ use crate::pairing::{self, Exchange, Message, Namespace};
 use crate::relay::RELAY_PORT;
 
 const FILE: &str = "paired-mac.json";
+/// A Mac this computer is paired with for certificate keys alone (`Access::Keys`). Kept apart so asking for a key never
+/// replaces the Mac that gives this computer its anisette.
+const KEYS_FILE: &str = "paired-keys-mac.json";
 const CONNECT: Duration = Duration::from_secs(5);
 /// How long the person has to compare the codes and allow this computer on the Mac.
 const DECISION: Duration = Duration::from_secs(150);
@@ -113,19 +116,32 @@ impl PairedMac {
 }
 
 fn load(dir: &Path) -> Option<PairedMac> {
-    serde_json::from_slice(&std::fs::read(dir.join(FILE)).ok()?).ok()
+    load_file(dir, FILE)
+}
+
+fn load_file(dir: &Path, file: &str) -> Option<PairedMac> {
+    serde_json::from_slice(&std::fs::read(dir.join(file)).ok()?).ok()
+}
+
+/// The Mac to ask for a certificate key: the one this computer gets its anisette from, else the one it paired with for keys.
+fn load_for_keys(dir: &Path) -> Option<PairedMac> {
+    load(dir).or_else(|| load_file(dir, KEYS_FILE))
 }
 
 fn save(dir: &Path, paired: &PairedMac) -> Result<(), Report> {
+    save_file(dir, FILE, paired)
+}
+
+fn save_file(dir: &Path, file: &str, paired: &PairedMac) -> Result<(), Report> {
     std::fs::create_dir_all(dir)?;
-    let temporary = dir.join(format!("{FILE}.new"));
+    let temporary = dir.join(format!("{file}.new"));
     std::fs::write(&temporary, serde_json::to_vec_pretty(paired)?)?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&temporary, std::fs::Permissions::from_mode(0o600))?;
     }
-    std::fs::rename(&temporary, dir.join(FILE))?;
+    std::fs::rename(&temporary, dir.join(file))?;
     Ok(())
 }
 
@@ -214,6 +230,8 @@ pub enum Access {
     Developer,
     /// Both, with one approval.
     Both,
+    /// To ask it for the Apple ID's certificate key (each ask is allowed on the Mac's screen), nothing else.
+    Keys,
 }
 
 impl Access {
@@ -222,6 +240,7 @@ impl Access {
             Access::Anisette => vec!["anisette".into()],
             Access::Developer => vec!["developer".into()],
             Access::Both => vec!["anisette".into(), "developer".into()],
+            Access::Keys => vec!["keys".into()],
         }
     }
 }
@@ -236,7 +255,8 @@ pub async fn pair_for(dir: &Path, address: &str, access: Access, show_code: impl
         if access == Access::Anisette { bail!("{NOT_A_MAC}") }
         bail!("That computer's Apparition isn't offering pairing. Open Apparition on the Mac: it offers its Apparition Store, and on macOS 26 or earlier its anisette, while it runs.")
     };
-    let device_id = load(dir).map(|paired| paired.device_id).unwrap_or_else(pairing::new_token);
+    let file = if access == Access::Keys { KEYS_FILE } else { FILE };
+    let device_id = load_file(dir, file).map(|paired| paired.device_id).unwrap_or_else(pairing::new_token);
     let mut stream = connect(&host, pairing_port).await.context(Unreachable)?;
 
     let mine = Exchange::new();
@@ -292,7 +312,7 @@ pub async fn pair_for(dir: &Path, address: &str, access: Access, show_code: impl
         paired: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0),
         grants,
     };
-    save(dir, &paired)?;
+    save_file(dir, file, &paired)?;
     Ok(paired.summary())
 }
 
@@ -546,7 +566,7 @@ pub async fn developer(dir: &Path, method: &str, path: &str, content_type: Optio
 /// status and JSON body it answers with. The same question a phone asks its paired Macs; the Mac hands a key over
 /// only once the person allows it on its own screen, so `wait` for `/signing/key` is the time they have.
 pub async fn signing(dir: &Path, path: &str, body: &serde_json::Value, wait: Duration) -> Result<(u16, serde_json::Value), Report> {
-    let Some(paired) = load(dir) else {
+    let Some(paired) = load_for_keys(dir) else {
         bail!("This computer isn't paired with a Mac.");
     };
     let port = channel_port(&paired).await;
@@ -562,6 +582,38 @@ pub async fn signing(dir: &Path, path: &str, body: &serde_json::Value, wait: Dur
     Ok((reply.status, serde_json::from_slice(&reply.body).unwrap_or_default()))
 }
 
+/// A Mac running Apparition, as found on this network.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FoundMac {
+    pub name: String,
+    /// What to hand `pair_for`: an IPv4 address, with the port when it isn't the usual one.
+    pub address: String,
+}
+
+/// The computers running Apparition's companion on this network, browsed for `seconds` (this one left out).
+pub async fn browse(seconds: u64) -> Result<Vec<FoundMac>, Report> {
+    let daemon = mdns_sd::ServiceDaemon::new()?;
+    let events = daemon.browse(crate::relay::SERVICE_TYPE)?;
+    let own = crate::relay::machine_name();
+    let mut found: Vec<FoundMac> = Vec::new();
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(seconds);
+    while let Ok(Ok(event)) = tokio::time::timeout_at(deadline, events.recv_async()).await {
+        if let mdns_sd::ServiceEvent::ServiceResolved(info) = event {
+            let name = info.get_fullname().trim_end_matches(&format!(".{}", crate::relay::SERVICE_TYPE)).replace("\\032", " ");
+            let Some(ip) = info.get_addresses().iter().map(|a| a.to_ip_addr()).find(|a| a.is_ipv4()) else { continue };
+            let port = info.get_port();
+            let address = if port == RELAY_PORT { ip.to_string() } else { format!("{ip}:{port}") };
+            if name != own && !found.iter().any(|f| f.address == address) {
+                found.push(FoundMac { name, address });
+            }
+        }
+    }
+    let _ = daemon.stop_browse(crate::relay::SERVICE_TYPE);
+    let _ = daemon.shutdown();
+    Ok(found)
+}
+
 /// The signing file in a `/signing/key` answer.
 pub fn signing_file(reply: &serde_json::Value) -> Option<Vec<u8>> {
     B64.decode(reply["file"].as_str()?).ok()
@@ -569,7 +621,12 @@ pub fn signing_file(reply: &serde_json::Value) -> Option<Vec<u8>> {
 
 /// The name of the Mac this computer is paired with, for messages.
 pub fn paired_name(dir: &Path) -> Option<String> {
-    load(dir).map(|paired| paired.mac_name)
+    load_for_keys(dir).map(|paired| paired.mac_name)
+}
+
+/// The Mac this computer is paired with for certificate keys alone, if it is.
+pub fn keys_status(dir: &Path) -> Option<Summary> {
+    load_file(dir, KEYS_FILE).map(|paired| paired.summary())
 }
 
 /// One request to this Mac's own Store on loopback (`apparition mcp` on the Mac the app runs on),
@@ -897,6 +954,56 @@ mod developer_tests {
         let error = developer(here.path(), "GET", "/mcp", None, Upload::None).await.unwrap_err();
         assert!(error.to_string().contains("Pair again"), "{error}");
         channel.abort();
+        relay_task.abort();
+    }
+
+    /// A Mac that offers neither anisette nor a Store still pairs, for certificate keys alone, and that pairing
+    /// never replaces the Mac a computer gets its anisette from.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn pairs_for_keys_alone_without_replacing_the_anisette_mac() {
+        let host = tempfile::tempdir().unwrap();
+        let here = tempfile::tempdir().unwrap();
+        let devices = Arc::new(crate::companion::PairedDevices::open(host.path()));
+        let pairing_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let pairing_port = pairing_listener.local_addr().unwrap().port();
+        let relay = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let relay_port = relay.local_addr().unwrap().port();
+        let info = format!("INFO {{\"version\":1,\"pairing\":{pairing_port}}}\n");
+        let relay_task = tokio::spawn(async move {
+            loop {
+                let (mut stream, _) = relay.accept().await.unwrap();
+                let mut line = [0u8; 18];
+                stream.read_exact(&mut line).await.unwrap();
+                stream.write_all(info.as_bytes()).await.unwrap();
+            }
+        });
+        // This computer already gets its anisette from another Mac.
+        let anisette_mac = PairedMac {
+            mac_id: "other".into(), mac_name: "Anisette Mac".into(), host: "10.0.0.9".into(), relay_port: RELAY_PORT,
+            addresses: vec![], device_id: "me".into(), token: "t".into(), paired: 0, grants: vec!["anisette".into()],
+        };
+        save(here.path(), &anisette_mac).unwrap();
+        let host_devices = devices.clone();
+        let pairing_task = tokio::spawn(async move {
+            let (mut stream, _) = pairing_listener.accept().await.unwrap();
+            crate::pairing::serve(
+                Namespace::APPARITION, &mut stream, "test".into(), &host_devices.host_id(), "Key Mac",
+                vec!["127.0.0.1".into()], vec!["keys".into()],
+                |request| async move {
+                    assert_eq!(request.grants, ["keys"]);
+                    Some(host_devices.add(&request))
+                },
+            ).await.unwrap()
+        });
+        let summary = pair_for(here.path(), &format!("127.0.0.1:{relay_port}"), Access::Keys, |_| {}).await.unwrap();
+        assert!(pairing_task.await.unwrap());
+        assert_eq!(summary.mac_name, "Key Mac");
+        assert_eq!(status(here.path()).unwrap().mac_name, "Anisette Mac", "the anisette pairing is kept");
+        assert_eq!(keys_status(here.path()).unwrap().mac_name, "Key Mac");
+        // Asking prefers the anisette Mac, and with none, the keys Mac.
+        assert_eq!(paired_name(here.path()).as_deref(), Some("Anisette Mac"));
+        assert!(forget(here.path()));
+        assert_eq!(paired_name(here.path()).as_deref(), Some("Key Mac"));
         relay_task.abort();
     }
 }

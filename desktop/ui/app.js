@@ -89,32 +89,94 @@ const megabytes = (/** @type {number} */ bytes) =>
   bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} KB` : `${(bytes / 1e6).toFixed(bytes > 1e8 ? 0 : 1)} MB`;
 
 /**
- * Asks the Mac this computer is paired with for the Apple ID's certificate key; it hands it over only after the person
- * allows it on that Mac. Resolves true once the key is imported.
- * @param {HTMLElement} root holds the ask-mac button and ask-mac-status
+ * Asks a Mac for the Apple ID's certificate key. A computer paired with a Mac asks it at once; the Mac hands the key
+ * over only after the person allows it on its own screen. One that isn't paired is offered the Macs found on the
+ * network (and a typed address) to pair with first: the pairing, compared by code and allowed on that Mac, comes before
+ * the Mac says anything about its keys. `done` runs once the key is imported.
+ * @param {HTMLElement} root holds the ask-mac button, mac-list, mac-address-row, ask-mac-code and ask-mac-status
  */
-async function askPairedMac(root) {
+async function askPairedMac(root, /** @type {() => void} */ done) {
   const button = /** @type {HTMLButtonElement} */ ($(root, "ask-mac"));
   const status = $(root, "ask-mac-status");
+  const list = $(root, "mac-list");
+  const addressRow = $(root, "mac-address-row");
+  const code = $(root, "ask-mac-code");
+  const pairButton = /** @type {HTMLButtonElement} */ ($(root, "mac-pair"));
+  const address = /** @type {HTMLInputElement} */ ($(root, "mac-address"));
   setBusy(button, true);
+  list.hidden = true;
+  addressRow.hidden = true;
   setStatus(status, "Asking your paired Mac. If it holds the key, it asks you to allow it on its own screen.");
   try {
     const result = await invoke("get_key_from_paired_mac");
     if (result.state === "imported") {
       setStatus(status, `Got the key from ${result.from}. This computer signs with that certificate now.`, "good");
+      done();
       return true;
     }
-    if (result.state === "unpaired") {
-      setStatus(status, "This computer isn't paired with a Mac. Pair it (sign-in, then Anisette, then Pair with a Mac) to ask it directly, or use Receive from a Nearby Device.");
-    } else {
-      setStatus(status, `${result.mac} holds no key for this Apple ID's certificates. Try Receive from a Nearby Device from another computer or device.`);
+    if (result.state === "none") {
+      setStatus(status, `${result.mac} holds no key for this Apple ID's certificates. Try Receive from a Nearby Device, or ask another Mac.`);
+      showMacChoices();
+      return false;
     }
+    // Not paired with a Mac yet: pairing comes first.
+    setStatus(status, "Looking for Macs running Apparition on this network…");
+    showMacChoices(await invoke("find_macs").catch(() => []));
   } catch (error) {
     setStatus(status, messageOf(error), "error");
   } finally {
     setBusy(button, false);
   }
   return false;
+
+  /** Lists the Macs to pair with, and a field for one that isn't listed. */
+  function showMacChoices(/** @type {any[]} */ found = []) {
+    list.replaceChildren();
+    for (const mac of found) {
+      const item = document.createElement("li");
+      const choose = document.createElement("button");
+      choose.type = "button";
+      choose.className = "button quiet";
+      choose.textContent = `Pair with ${mac.name}`;
+      choose.addEventListener("click", () => pair(mac.address, mac.name));
+      item.append(choose);
+      list.append(item);
+    }
+    list.hidden = !found.length;
+    addressRow.hidden = false;
+    if (found.length) setStatus(status, "Pairing first: both screens show a six-digit code, and you allow this computer on that Mac. Then it can ask that Mac for the key.");
+    else if (status.textContent?.startsWith("Looking")) setStatus(status, "No Mac running Apparition found on this network. Open Apparition on it, or type its address: its name, LAN or Tailscale address.");
+  }
+
+  /** @returns {Promise<void>} */
+  async function pair(/** @type {string} */ where, /** @type {string} */ name) {
+    setBusy(pairButton, true);
+    setStatus(status, `Asking ${name} to pair…`);
+    const stop = await listen("mac-pairing-code", (/** @type {any} */ e) => {
+      code.textContent = String(e.payload);
+      code.hidden = false;
+      setStatus(status, `On ${name}, allow this computer if it shows the same code.`);
+    });
+    try {
+      await invoke("pair_mac", { address: where, developer: false, keys: true });
+      stop();
+      code.hidden = true;
+      setBusy(pairButton, false);
+      await askPairedMac(root, done);
+    } catch (error) {
+      setStatus(status, messageOf(error), "error");
+    } finally {
+      stop();
+      code.hidden = true;
+      setBusy(pairButton, false);
+    }
+  }
+
+  pairButton.onclick = () => {
+    const typed = address.value.trim();
+    if (!typed) setStatus(status, "Type the Mac's address, or choose one from the list.", "error");
+    else pair(typed, typed);
+  };
 }
 
 /**
@@ -1324,12 +1386,10 @@ function installError(/** @type {any} */ error) {
 function showShared(box, retry) {
   box.replaceChildren(template("t-shared"));
   box.hidden = false;
-  $(box, "ask-mac").addEventListener("click", async () => {
-    if (await askPairedMac(box)) {
-      box.hidden = true;
-      retry();
-    }
-  });
+  $(box, "ask-mac").addEventListener("click", () => askPairedMac(box, () => {
+    box.hidden = true;
+    retry();
+  }));
   $(box, "nearby-receive").addEventListener("click", async () => {
     if (await receiveNearby(box)) {
       box.hidden = true;
@@ -1396,12 +1456,10 @@ async function showSlots(box, slot, retry, sample, manager = false) {
   $(box, "word").textContent = word;
   if (certificates) {
     $(box, "share").hidden = false;
-    $(box, "ask-mac").addEventListener("click", async () => {
-      if (await askPairedMac(box)) {
-        box.hidden = true;
-        retry();
-      }
-    });
+    $(box, "ask-mac").addEventListener("click", () => askPairedMac(box, () => {
+      box.hidden = true;
+      retry();
+    }));
     $(box, "nearby-receive").addEventListener("click", async () => {
       if (await receiveNearby(box)) {
         box.hidden = true;
@@ -1612,6 +1670,7 @@ function pairingAsks(/** @type {string[] | undefined} */ grants) {
   const list = grants ?? ["anisette"];
   const parts = [];
   if (list.includes("anisette")) parts.push("to use this Mac's anisette");
+  if (list.includes("keys")) parts.push("to ask this Mac for an Apple ID's certificate key (you allow each ask here, on this Mac)");
   if (list.includes("developer")) parts.push("to build, deploy and debug apps through this Mac (it can send builds to your devices and drive your apps' debug servers)");
   return parts.join(", and ") || "to pair";
 }
