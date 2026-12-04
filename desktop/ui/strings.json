@@ -5381,7 +5381,7 @@
     "translations": {
       "de": {
         "state": "needs_review",
-        "value": "Beim Signieren heißt es, ein anderes Gerät habe das Zertifikat dieser Apple-ID bereits, oder das Konto hat keinen Platz mehr"
+        "value": "Beim Signieren heißt es, ein anderes Gerät habe das Zertifikat dieser Apple ID bereits, oder das Konto hat keinen Platz mehr"
       },
       "ja": {
         "state": "needs_review",
@@ -5398,7 +5398,7 @@
     "translations": {
       "de": {
         "state": "needs_review",
-        "value": "Eine kostenlose Apple-ID hat zwei Entwicklungszertifikate, und jedes signierende Apparition erstellt ein eigenes, sofern es nicht den Schlüssel eines vorhandenen erhält. Hier sehen Sie, was das Konto hat, ob jedes noch gültig ist und mit welchem dieser Computer signiert. Wird eines widerrufen, funktionieren die damit signierten Apps nicht mehr, bis sie neu signiert werden."
+        "value": "Eine kostenlose Apple ID hat zwei Entwicklungszertifikate, und jedes signierende Apparition erstellt ein eigenes, sofern es nicht den Schlüssel eines vorhandenen erhält. Hier sehen Sie, was das Konto hat, ob jedes noch gültig ist und mit welchem dieser Computer signiert. Wird eines widerrufen, funktionieren die damit signierten Apps nicht mehr, bis sie neu signiert werden."
       },
       "ja": {
         "state": "needs_review",
@@ -5415,7 +5415,7 @@
     "translations": {
       "de": {
         "state": "needs_review",
-        "value": "Zertifikate dieser Apple-ID anzeigen"
+        "value": "Zertifikate dieser Apple ID anzeigen"
       },
       "ja": {
         "state": "needs_review",
@@ -5483,7 +5483,7 @@
     "translations": {
       "de": {
         "state": "needs_review",
-        "value": "Erlauben Sie es nur, wenn Sie den Schlüssel gerade auf diesem Gerät angefordert haben. Mit dem Schlüssel signiert das Gerät mit demselben Zertifikat wie dieser Computer und belegt daher keinen weiteren Zertifikatsplatz der Apple-ID."
+        "value": "Erlauben Sie es nur, wenn Sie den Schlüssel gerade auf diesem Gerät angefordert haben. Mit dem Schlüssel signiert das Gerät mit demselben Zertifikat wie dieser Computer und belegt daher keinen weiteren Zertifikatsplatz der Apple ID."
       },
       "ja": {
         "state": "needs_review",
@@ -5500,7 +5500,7 @@
     "translations": {
       "de": {
         "state": "needs_review",
-        "value": "diesen Mac nach dem Zertifikatsschlüssel einer Apple-ID zu fragen (Sie erlauben jede Anfrage hier an diesem Mac)"
+        "value": "diesen Mac nach dem Zertifikatsschlüssel einer Apple ID zu fragen (Sie erlauben jede Anfrage hier an diesem Mac)"
       },
       "ja": {
         "state": "needs_review",
@@ -5670,7 +5670,7 @@
     "translations": {
       "de": {
         "state": "needs_review",
-        "value": "{mac} hat keinen Schlüssel für die Zertifikate dieser Apple-ID. Versuchen Sie „Von einem Gerät in der Nähe empfangen“ oder fragen Sie einen anderen Mac."
+        "value": "{mac} hat keinen Schlüssel für die Zertifikate dieser Apple ID. Versuchen Sie „Von einem Gerät in der Nähe empfangen“ oder fragen Sie einen anderen Mac."
       },
       "ja": {
         "state": "needs_review",
@@ -5738,7 +5738,7 @@
     "translations": {
       "de": {
         "state": "needs_review",
-        "value": "Apple meldet, dass beide Zertifikatsplätze dieser Apple-ID belegt sind, listet aber weniger auf. Nach einem Widerruf kann es dauern, bis Apple den Platz freigibt; versuchen Sie es später erneut oder verwenden Sie das vorhandene Zertifikat, indem Sie in Apparition auf Ihrem anderen Gerät „Signierung teilen“ wählen."
+        "value": "Apple meldet, dass beide Zertifikatsplätze dieser Apple ID belegt sind, listet aber weniger auf. Nach einem Widerruf kann es dauern, bis Apple den Platz freigibt; versuchen Sie es später erneut oder verwenden Sie das vorhandene Zertifikat, indem Sie in Apparition auf Ihrem anderen Gerät „Signierung teilen“ wählen."
       },
       "ja": {
         "state": "needs_review",
@@ -5755,7 +5755,7 @@
     "translations": {
       "de": {
         "state": "needs_review",
-        "value": "Dieser Computer signiert mit einem davon. Eine kostenlose Apple-ID hat Platz für zwei: Widerrufen Sie eines, das Sie nicht mehr brauchen, um Platz für ein weiteres Gerät zu schaffen."
+        "value": "Dieser Computer signiert mit einem davon. Eine kostenlose Apple ID hat Platz für zwei: Widerrufen Sie eines, das Sie nicht mehr brauchen, um Platz für ein weiteres Gerät zu schaffen."
       },
       "ja": {
         "state": "needs_review",
@@ -5908,7 +5908,7 @@
     "translations": {
       "de": {
         "state": "needs_review",
-        "value": "einer Apple-ID"
+        "value": "einer Apple ID"
       },
       "ja": {
         "state": "needs_review",
@@ -5976,7 +5976,7 @@
     "translations": {
       "de": {
         "state": "needs_review",
-        "value": "Melden Sie sich zuerst mit Ihrer Apple-ID an (Installieren, dann Signierung) und kommen Sie dann hierher zurück: Apple zeigt ein Zertifikat nur dem Konto, dem es gehört."
+        "value": "Melden Sie sich zuerst mit Ihrer Apple ID an (Installieren, dann Signierung) und kommen Sie dann hierher zurück: Apple zeigt ein Zertifikat nur dem Konto, dem es gehört."
       },
       "ja": {
         "state": "needs_review",
