@@ -4223,6 +4223,28 @@
         }
       }
     },
+    "App ID" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "App-ID"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "App ID"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "App ID"
+          }
+        }
+      }
+    },
     "App ID %@" : {
       "comment" : "A provisioning profile's App ID pattern, as in a profile's description; the argument is like com.example.*",
       "localizations" : {
@@ -13818,28 +13840,6 @@
         }
       }
     },
-    "App ID" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "App-ID"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "App ID"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "App ID"
-          }
-        }
-      }
-    },
     "Install under App ID" : {
       "localizations" : {
         "de" : {
@@ -19412,6 +19412,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Профили обеспечения"
+          }
+        }
+      }
+    },
+    "Push" : {
+      "comment" : "A pill on a provisioning profile: apps it signs can receive push notifications",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Push"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "プッシュ"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Push"
           }
         }
       }
@@ -30361,6 +30384,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "процесс недоступен"
+          }
+        }
+      }
+    },
+    "push notifications (development server)" : {
+      "comment" : "A provisioning profile's details: apps it signs can receive push notifications, sent by the app's server through Apple's development (sandbox) gateway",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Push-Mitteilungen (Entwicklungsserver)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "プッシュ通知（開発用サーバ）"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "push-уведомления (сервер разработки)"
+          }
+        }
+      }
+    },
+    "push notifications (production server)" : {
+      "comment" : "A provisioning profile's details: apps it signs can receive push notifications, sent by the app's server through Apple's production gateway",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Push-Mitteilungen (Produktionsserver)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "プッシュ通知（本番用サーバ）"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "push-уведомления (рабочий сервер)"
           }
         }
       }

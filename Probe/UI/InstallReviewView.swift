@@ -68,6 +68,11 @@ struct InstallReviewView: View {
             let granted = option.grants.map { names[$0] ?? $0 }.formatted(.list(type: .and))
             parts.append(String(localized: "grants \(granted)", comment: "A provisioning profile's details: the entitlements it grants, as a list"))
         }
+        switch option.push {
+        case "production": parts.append(String(localized: "push notifications (production server)", comment: "A provisioning profile's details: apps it signs can receive push notifications, sent by the app's server through Apple's production gateway"))
+        case "development": parts.append(String(localized: "push notifications (development server)", comment: "A provisioning profile's details: apps it signs can receive push notifications, sent by the app's server through Apple's development (sandbox) gateway"))
+        default: break
+        }
         return parts.joined(separator: " · ")
     }
 

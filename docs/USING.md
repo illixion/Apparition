@@ -126,32 +126,66 @@ container, like the free account's key.
 
 ### Push notifications for your own apps
 
-An app only gets push if its profile carries `aps-environment`, and a wildcard profile can't. So the
-app needs an explicit App ID with Push Notifications and a profile made after that, on a paid team.
-`apparition provision` does it from an App Store Connect API key (Users and Access > Integrations; the
-Manager role is enough for App IDs and profiles):
+Push notifications need a paid developer account (Apple Developer Program) and an app whose push
+server you run. A free Apple ID can't give an app push, and neither can a wildcard profile: the app
+needs its own App ID with Push Notifications switched on, and a profile made after that. Xcode does
+this for you when you build with automatic signing; for a sideloaded app, `apparition provision`
+does it from an App Store Connect API key, on a computer.
 
-    apparition provision --asc-key AuthKey_ABC123DEFG.p8 --bundle-id com.example.app \
-        --extension-id com.example.app.nse --p12 distribution.p12 --device ixPhone --type adhoc
+**What you need**
+- An **API key**: App Store Connect > Users and Access > Integrations > Team Keys. Manager or Admin
+  role. Download the `.p8` (it can be downloaded once) and note the **issuer ID** shown above the keys.
+- A **certificate you hold the key for**, as a `.p12`: Apple Development or Apple Distribution
+  (export it from Keychain Access, with its private key).
+- Each **device registered** on the team (developer.apple.com > Devices). `provision` won't
+  register one for you, because a registration counts against the yearly limit and can't be
+  removed. Apparition shows a device's UDID in `apparition devices`.
 
-- **adhoc** (Apple Distribution certificate) gives the production APNs gateway and loses JIT and
-  debugging. **development** (Apple Development certificate) gives the sandbox gateway and keeps both.
-  The app's server has to send to the gateway that matches: a mismatch makes APNs answer
-  `BadDeviceToken` for every device.
-- It reuses App IDs and profiles it made before, replaces one that no longer fits (a new device),
-  and checks the profile Apple returned really has `aps-environment`.
-- It never registers a device (a registration can't be undone and counts against the yearly limit; add
-  it on developer.apple.com first), never makes a certificate (you name the `.p12` you hold the key
-  for) and can't make the APNs key: whoever runs the app's push server creates that `.p8` under
-  Certificates, Identifiers & Profiles > Keys and gives it to the server.
-- An app group (for an extension that shares data) can't be created or assigned through the API. The
-  command warns when a profile has none; create the group and assign it to the App IDs on the website.
-- The API key can revoke certificates and delete apps, so run this on a computer and don't put the key
-  on a device. The profiles it writes go to the headset the usual way (`install --p12 … --profile …`,
-  `signing hand-off`, `deploy-signing import`).
+**Make the profiles**
 
-A profile from someone else's team (a signing service's) can still be imported and signs the app, but
-the app then belongs to that team, so only that team's APNs key can push to it.
+    APPARITION_ASC_ISSUER=<issuer ID> apparition provision --asc-key AuthKey_ABC123DEFG.p8 \
+        --ipa MyApp.ipa --p12 distribution.p12 --device "Vision Pro"
+
+It reads the app and its extensions from the IPA, makes or reuses their App IDs, switches Push
+Notifications on for the app, and writes one profile per App ID. It then prints the command that
+installs the app with them. Run it again whenever you add a device. Devices already on the profile
+stay on it, and a profile that still fits is reused, not remade.
+
+**Development or ad hoc.** The certificate decides, unless you pass `--type`:
+
+| Certificate | Profile | Push gateway the server must use | JIT and debugging |
+|---|---|---|---|
+| Apple Development | development | sandbox (`api.sandbox.push.apple.com`) | work |
+| Apple Distribution | ad hoc | production (`api.push.apple.com`) | don't |
+
+A device token belongs to one gateway. Sending it to the other one gets `BadDeviceToken` from APNs,
+and most servers then delete the token. When you switch an app between the two, reinstall it and
+let it register again, and point the server at the matching gateway.
+
+**The server's key.** The app's server signs its pushes with an APNs key (`.p8`) from the **same
+team**: developer.apple.com > Certificates, Identifiers & Profiles > Keys. The API can't make one,
+so a team member creates it on the website. This key is a different one from the API key above.
+
+**Getting it onto the device.** Use any of these:
+- `apparition install <app.ipa> --p12 … --profile …`, from the computer;
+- `apparition signing hand-off --p12 … --profile …`, after which Apparition on the device signs it;
+- copy the `.p12` and profiles to the device and import them in Settings > Your Certificates >
+  Certificates & Profiles.
+
+A profile with push shows a **Push** label there, and the install review says which push server it
+uses.
+
+**Not done for you**
+- An **app group** (data shared between an app and its extension) can't be created or assigned
+  through the API. `provision` warns when a profile has none; create the group and assign it to the
+  App IDs on developer.apple.com, then run `provision` again.
+- The API key can revoke certificates and delete apps, so keep it on the computer. Only the
+  profiles go to the device.
+
+**Apps from someone else.** Push only reaches an app signed by the team whose server sends it. An
+App Store app you re-sign keeps its push entitlement with a profile from a signing service, but its
+developer's server can't reach your copy. The same goes for an app you sign with another team's
+profile.
 
 ### Both an Apple ID and a certificate
 

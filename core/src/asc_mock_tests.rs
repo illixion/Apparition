@@ -204,7 +204,7 @@ fn request(mock: &Mock, udids: &[&str]) -> Request {
     Request {
         bundle_id: "chat.example.app".into(),
         extension_ids: vec!["chat.example.app.nse".into()],
-        kind: Kind::AdHoc,
+        kind: Some(Kind::AdHoc),
         push: true,
         udids: udids.iter().map(|u| u.to_string()).collect(),
         certificate: mock.signing.cert_der.clone(),
@@ -324,4 +324,29 @@ async fn a_mac_distribution_certificate_does_not_pass_for_an_ios_one() {
     let mock = serve(signing(), "MAC_APP_DISTRIBUTION", &[UDID]).await;
     let error = provision(&client(&mock.base), &request(&mock, &[UDID])).await.unwrap_err().to_string();
     assert!(error.contains("Distribution certificate"), "{error}");
+}
+
+#[tokio::test]
+async fn without_a_type_the_certificate_decides() {
+    if openssl_missing() { return }
+    let mock = serve(signing(), "DEVELOPMENT", &[UDID]).await;
+    let mut any = request(&mock, &[UDID]);
+    any.kind = None;
+    let made = provision(&client(&mock.base), &any).await.unwrap();
+    assert_eq!(made.kind, Kind::Development);
+    let team = mock.team.lock().unwrap();
+    assert!(team.profiles.iter().all(|p| p.3 == "IOS_APP_DEVELOPMENT" && p.2.ends_with(" development")), "{:?}", team.profiles.iter().map(|p| (&p.2, &p.3)).collect::<Vec<_>>());
+}
+
+#[tokio::test]
+async fn naming_another_device_keeps_the_ones_the_profile_had() {
+    if openssl_missing() { return }
+    let mock = serve(signing(), "DISTRIBUTION", &[UDID, OTHER_UDID]).await;
+    provision(&client(&mock.base), &request(&mock, &[UDID])).await.unwrap();
+    let again = provision(&client(&mock.base), &request(&mock, &[OTHER_UDID])).await.unwrap();
+    let listed = provisioned_devices(&again.profiles[0].data);
+    assert!(listed.contains(&UDID.to_string()) && listed.contains(&OTHER_UDID.to_string()), "{listed:?}");
+    // And a third run for the first device alone now reuses it instead of dropping the second.
+    let third = provision(&client(&mock.base), &request(&mock, &[UDID])).await.unwrap();
+    assert!(third.profiles.iter().all(|p| p.reused));
 }

@@ -12,9 +12,9 @@ use rootcause::prelude::*;
 use crate::{Error, ask_secret, fail, find_device, load_devices};
 
 pub async fn run(args: &[String]) -> Result<(), Error> {
-    let usage = || fail("usage: apparition provision --asc-key <AuthKey.p8> --bundle-id <id> --p12 <file> [--extension-id <id>]... [--type adhoc|development] [--no-push] [--device <name or UDID>]... [--key-id <id>] [--issuer <id>] [--out <folder>]");
+    let usage = || fail("usage: apparition provision --asc-key <AuthKey.p8> --p12 <file> (--ipa <app.ipa> | --bundle-id <id> [--extension-id <id>]...) [--type adhoc|development] [--no-push] [--device <name or UDID>]... [--key-id <id>] [--issuer <id>] [--out <folder>]");
     let (mut key, mut key_id, mut issuer, mut bundle_id, mut p12) = (None::<PathBuf>, None::<String>, std::env::var("APPARITION_ASC_ISSUER").ok(), None::<String>, None::<PathBuf>);
-    let (mut extensions, mut devices, mut out, mut kind, mut push) = (Vec::new(), Vec::new(), PathBuf::from("."), Kind::AdHoc, true);
+    let (mut extensions, mut devices, mut out, mut kind, mut push, mut ipa) = (Vec::new(), Vec::new(), PathBuf::from("."), None, true, None::<PathBuf>);
     let mut args = args.iter();
     while let Some(flag) = args.next() {
         if flag == "--no-push" {
@@ -27,13 +27,28 @@ pub async fn run(args: &[String]) -> Result<(), Error> {
             "--key-id" => key_id = Some(value.clone()),
             "--issuer" => issuer = Some(value.clone()),
             "--bundle-id" => bundle_id = Some(value.clone()),
+            "--ipa" => ipa = Some(value.into()),
             "--extension-id" => extensions.push(value.clone()),
             "--p12" => p12 = Some(value.into()),
             "--device" => devices.push(value.clone()),
             "--out" => out = value.into(),
-            "--type" => kind = Kind::parse(value).ok_or_else(|| fail("--type is adhoc or development (an App Store profile can't be installed on a device)"))?,
+            "--type" => kind = Some(Kind::parse(value).ok_or_else(|| fail("--type is adhoc or development (an App Store profile can't be installed on a device)"))?),
             _ => return Err(usage()),
         }
+    }
+    // The IPA names the app and every extension, so none is forgotten: an extension without a
+    // profile of its own would be signed with the app's and refused at install.
+    if let Some(ipa) = &ipa {
+        if bundle_id.is_some() || !extensions.is_empty() {
+            return Err(fail("give either --ipa or --bundle-id and --extension-id, not both"));
+        }
+        let inventory = apparition_core::install_plan::inspect(ipa).context(format!("Can't read the app in {}", ipa.display()))?;
+        bundle_id = Some(inventory.id.clone());
+        for extension in &inventory.extensions {
+            extensions.push(extension.id.clone());
+            extensions.extend(extension.nested.iter().cloned());
+        }
+        println!("{} ({}){}", inventory.name, inventory.id, if extensions.is_empty() { String::new() } else { format!(" with {}", extensions.join(", ")) });
     }
     let (Some(key), Some(bundle_id), Some(p12)) = (key, bundle_id, p12) else { return Err(usage()) };
     let key_id = key_id
@@ -77,16 +92,35 @@ pub async fn run(args: &[String]) -> Result<(), Error> {
     for change in &made.changes {
         println!("  {change}");
     }
+    println!(
+        "Profile type: {}{}",
+        made.kind.label(),
+        match made.kind {
+            Kind::AdHoc => " (Apple Distribution certificate: no JIT or debugger)",
+            Kind::Development => " (Apple Development certificate: JIT and debugging work)",
+        }
+    );
     if let Some(environment) = &made.aps_environment {
-        println!(
-            "Push: aps-environment {environment}. The app's server must send to the {} gateway with topic {bundle_id}, using an APNs key (.p8) from a team member's developer.apple.com > Keys, which the API can't make.",
-            kind.apns_environment()
-        );
+        println!();
+        println!("Push is on (aps-environment {environment}). For notifications to arrive, the app's server needs:");
+        println!("  - the {} APNs gateway{}", made.kind.apns_environment(), match made.kind {
+            Kind::AdHoc => " (api.push.apple.com)",
+            Kind::Development => " (api.sandbox.push.apple.com)",
+        });
+        println!("  - the topic {bundle_id}");
+        println!("  - an APNs key (.p8) from this team: developer.apple.com > Certificates, Identifiers & Profiles > Keys.");
+        println!("    The API can't make one; a key from another team gets every push refused.");
+        println!("A device token from a {} build doesn't work on the other gateway: reinstall, and let the app register again.",
+            if made.kind == Kind::AdHoc { "development" } else { "ad hoc" });
     }
     for warning in &made.warnings {
         println!("Note: {warning}");
     }
     let profiles: String = files.iter().map(|f| format!(" --profile {}", f.display())).collect();
-    println!("Install with: apparition install <app.ipa> --p12 {}{profiles}", p12.display());
+    let app = ipa.as_ref().map_or("<app.ipa>".to_string(), |p| p.display().to_string());
+    println!();
+    println!("Install from this computer:  apparition install {app} --p12 {}{profiles}", p12.display());
+    println!("Or let Apparition on the device sign it: apparition signing hand-off --p12 {}{profiles}", p12.display());
+    println!("  (or copy the .p12 and the profiles to it and import them in Settings > Your Certificates > Certificates & Profiles)");
     Ok(())
 }

@@ -100,11 +100,22 @@ impl Client {
 
     async fn send(&self, method: reqwest::Method, path: &str, body: Option<Value>) -> Result<Value, Report> {
         let url = if path.starts_with("http") { path.to_string() } else { format!("{}{path}", self.base) };
-        let mut request = self.http.request(method.clone(), &url).bearer_auth(self.credentials.token(now())?);
-        if let Some(body) = body {
-            request = request.json(&body);
-        }
-        let response = request.send().await.context("Can't reach App Store Connect")?;
+        // A read that couldn't connect is tried again: Apple's edge sometimes drops the first
+        // connection. A write isn't, as it may have arrived.
+        let mut attempt = 0;
+        let response = loop {
+            let mut request = self.http.request(method.clone(), &url).bearer_auth(self.credentials.token(now())?);
+            if let Some(body) = &body {
+                request = request.json(body);
+            }
+            match request.send().await {
+                Err(error) if method == reqwest::Method::GET && attempt < 2 && (error.is_connect() || error.is_timeout()) => {
+                    attempt += 1;
+                    tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+                }
+                result => break result.context("Can't reach App Store Connect")?,
+            }
+        };
         let status = response.status();
         let text = response.text().await.unwrap_or_default();
         if !status.is_success() {
@@ -163,11 +174,17 @@ impl Kind {
         }
     }
 
-    fn label(self) -> &'static str {
+    /// Its name in profile names and `--type`.
+    pub fn label(self) -> &'static str {
         match self {
             Self::Development => "development",
             Self::AdHoc => "adhoc",
         }
+    }
+
+    /// The kind a certificate of the API's `certificateType` makes, if it can make one at all.
+    fn for_certificate(certificate_type: &str) -> Option<Self> {
+        [Self::Development, Self::AdHoc].into_iter().find(|kind| kind.certificate_types().contains(&certificate_type))
     }
 
     /// The API's certificate types this kind of profile may use (Mac and Developer ID ones are not these).
@@ -193,7 +210,8 @@ pub struct Request {
     /// Extensions and the like: each gets an App ID and a profile, none gets push (only the
     /// app registers with APNs; an extension needs the shared app group).
     pub extension_ids: Vec<String>,
-    pub kind: Kind,
+    /// None: whatever the certificate makes (Development gives development, Distribution ad hoc).
+    pub kind: Option<Kind>,
     pub push: bool,
     /// Registered devices the profiles list.
     pub udids: Vec<String>,
@@ -218,6 +236,8 @@ pub struct Provisioned {
     pub warnings: Vec<String>,
     /// `aps-environment` in the main app's profile, if it has one.
     pub aps_environment: Option<String>,
+    /// The kind of profiles made: asked for, or the certificate's.
+    pub kind: Kind,
 }
 
 /// The signing certificate in a `.p12`, as DER: the one that holds the file's private key.
@@ -257,8 +277,6 @@ fn id(resource: &Value) -> &str {
 /// Makes the App IDs and profiles `request` needs on the team `client`'s key belongs to,
 /// reusing what an earlier run made.
 pub async fn provision(client: &Client, request: &Request) -> Result<Provisioned, Report> {
-    let mut out = Provisioned { profiles: Vec::new(), changes: Vec::new(), warnings: Vec::new(), aps_environment: None };
-
     // Devices: registered and enabled, never registered here.
     let devices = client.list("/v1/devices?limit=200").await?;
     let mut device_ids = Vec::new();
@@ -285,15 +303,26 @@ pub async fn provision(client: &Client, request: &Request) -> Result<Provisioned
         .iter()
         .find(|c| STANDARD.decode(attr(c, "certificateContent")).is_ok_and(|der| der == request.certificate))
         .ok_or_else(|| report!("That certificate isn't on the team this API key belongs to (or it was revoked)"))?;
-    if !request.kind.certificate_types().contains(&attr(certificate, "certificateType")) {
-        bail!(
-            "A {} profile needs an Apple {} certificate, and this one is {}",
-            request.kind.label(),
-            if request.kind == Kind::AdHoc { "Distribution" } else { "Development" },
-            attr(certificate, "certificateType")
-        );
-    }
+    let certificate_type = attr(certificate, "certificateType");
+    let kind = match request.kind {
+        Some(kind) if kind.certificate_types().contains(&certificate_type) => kind,
+        Some(kind) => bail!(
+            "{} needs an Apple {} certificate, and this one is {certificate_type}. Leave out --type to use what the certificate makes.",
+            if kind == Kind::AdHoc { "An ad hoc profile" } else { "A development profile" },
+            if kind == Kind::AdHoc { "Distribution" } else { "Development" },
+        ),
+        None => Kind::for_certificate(certificate_type).ok_or_else(|| {
+            report!("This certificate ({certificate_type}) can't sign apps for a device: use an Apple Development or Apple Distribution certificate")
+        })?,
+    };
     let certificate_id = id(certificate).to_string();
+    let mut out = Provisioned { profiles: Vec::new(), changes: Vec::new(), warnings: Vec::new(), aps_environment: None, kind };
+    // Devices a replaced profile listed stay on its replacement, so naming one device doesn't drop the others.
+    let eligible: Vec<(String, String)> = devices
+        .iter()
+        .filter(|d| attr(d, "status") == "ENABLED" && !matches!(attr(d, "deviceClass"), "APPLE_TV" | "APPLE_WATCH" | "MAC"))
+        .map(|d| (attr(d, "udid").to_ascii_lowercase(), id(d).to_string()))
+        .collect();
 
     let mut identifiers = vec![(request.bundle_id.clone(), request.push)];
     identifiers.extend(request.extension_ids.iter().map(|e| (e.clone(), false)));
@@ -315,7 +344,7 @@ pub async fn provision(client: &Client, request: &Request) -> Result<Provisioned
                 push_was_off = true;
             }
         }
-        let file = ensure_profile(client, request, &identifier, &bundle_id, push && push_was_off, &certificate_id, &device_ids, &mut out).await?;
+        let file = ensure_profile(client, request, kind, &identifier, &bundle_id, push && push_was_off, &certificate_id, &device_ids, &eligible, &mut out).await?;
         if push {
             let parsed = apparition_signer::ProvisioningProfile::parse(&file.data).context("Apple's profile can't be read")?;
             let environment = parsed.entitlements().get("aps-environment").and_then(Plist::as_string).map(str::to_string);
@@ -357,16 +386,18 @@ async fn ensure_bundle_id(client: &Client, identifier: &str, out: &mut Provision
 async fn ensure_profile(
     client: &Client,
     request: &Request,
+    kind: Kind,
     identifier: &str,
     bundle_id: &str,
     must_be_new: bool,
     certificate_id: &str,
     device_ids: &[String],
+    eligible: &[(String, String)],
     out: &mut Provisioned,
 ) -> Result<ProfileFile, Report> {
-    let name = format!("Apparition {identifier} {}", request.kind.label());
+    let name = format!("Apparition {identifier} {}", kind.label());
     let existing = client.list(&format!("/v1/bundleIds/{bundle_id}/profiles?limit=200")).await?;
-    let ours: Vec<&Value> = existing.iter().filter(|p| attr(p, "name") == name && attr(p, "profileType") == request.kind.profile_type()).collect();
+    let ours: Vec<&Value> = existing.iter().filter(|p| attr(p, "name") == name && attr(p, "profileType") == kind.profile_type()).collect();
     if !must_be_new {
         for profile in &ours {
             if attr(profile, "profileState") != "ACTIVE" {
@@ -378,7 +409,19 @@ async fn ensure_profile(
             }
         }
     }
-    // One of ours that no longer fits (a device was added, push was switched on) is replaced.
+    // One of ours that no longer fits (a device was added, push was switched on) is replaced,
+    // keeping the devices it listed that are still enabled on the team.
+    let mut device_ids = device_ids.to_vec();
+    for profile in &ours {
+        let data = STANDARD.decode(attr(profile, "profileContent")).unwrap_or_default();
+        for udid in provisioned_devices(&data) {
+            if let Some((_, device)) = eligible.iter().find(|(u, _)| u.eq_ignore_ascii_case(&udid)) {
+                if !device_ids.contains(device) {
+                    device_ids.push(device.clone());
+                }
+            }
+        }
+    }
     for profile in ours {
         client.send(reqwest::Method::DELETE, &format!("/v1/profiles/{}", id(profile)), None).await?;
         out.changes.push(format!("Replaced the profile {name}"));
@@ -386,7 +429,7 @@ async fn ensure_profile(
     let created = client
         .send(reqwest::Method::POST, "/v1/profiles", Some(json!({"data": {
             "type": "profiles",
-            "attributes": {"name": name, "profileType": request.kind.profile_type()},
+            "attributes": {"name": name, "profileType": kind.profile_type()},
             "relationships": {
                 "bundleId": {"data": {"type": "bundleIds", "id": bundle_id}},
                 "certificates": {"data": [{"type": "certificates", "id": certificate_id}]},
@@ -399,6 +442,15 @@ async fn ensure_profile(
     Ok(ProfileFile { bundle_id: identifier.to_string(), data, reused: false })
 }
 
+/// The UDIDs a profile lists.
+fn provisioned_devices(profile: &[u8]) -> Vec<String> {
+    apparition_signer::ProvisioningProfile::parse(profile)
+        .ok()
+        .and_then(|parsed| parsed.plist().get("ProvisionedDevices").and_then(Plist::as_array).cloned())
+        .map(|all| all.iter().filter_map(Plist::as_string).map(str::to_string).collect())
+        .unwrap_or_default()
+}
+
 /// Whether a profile lists `certificate` and every device in `udids`, and hasn't expired.
 fn covers(profile: &[u8], certificate: &[u8], udids: &[String]) -> bool {
     let Ok(parsed) = apparition_signer::ProvisioningProfile::parse(profile) else { return false };
@@ -407,11 +459,7 @@ fn covers(profile: &[u8], certificate: &[u8], udids: &[String]) -> bool {
         .get("DeveloperCertificates")
         .and_then(Plist::as_array)
         .is_some_and(|all| all.iter().filter_map(Plist::as_data).any(|der| der == certificate));
-    let devices: Vec<&str> = plist
-        .get("ProvisionedDevices")
-        .and_then(Plist::as_array)
-        .map(|all| all.iter().filter_map(Plist::as_string).collect())
-        .unwrap_or_default();
+    let devices = provisioned_devices(profile);
     let has_devices = udids.iter().all(|udid| devices.iter().any(|d| d.eq_ignore_ascii_case(udid)));
     let live = plist.get("ExpirationDate").and_then(Plist::as_date).is_some_and(|d| SystemTime::from(d) > SystemTime::now());
     has_certificate && has_devices && live

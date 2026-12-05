@@ -1954,6 +1954,8 @@ extension LibraryModel {
         let expires: String?
         /// Entitlements only an explicit App ID grants (increased memory limit and the like).
         let grants: [String]
+        /// `aps-environment` (`development` or `production`) when the profile gives the app push notifications.
+        var push: String? = nil
         /// The bundle ID the app is installed under with it, and the extensions it covers.
         let target: String
         let supportedExtensions: [String]

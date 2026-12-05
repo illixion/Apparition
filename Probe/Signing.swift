@@ -34,6 +34,8 @@ final class SigningStore {
         let kind: String
         /// get-task-allow: apps signed with it can be launched with JIT.
         let debuggable: Bool
+        /// `aps-environment` (`development` or `production`) when apps it signs can receive push notifications.
+        var push: String? = nil
         let platforms: [String]
         /// Lists this device's OS among its platforms (or none); a tvOS-only profile can't sign here.
         let forPlatform: Bool?

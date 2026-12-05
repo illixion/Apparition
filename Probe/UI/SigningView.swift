@@ -202,6 +202,9 @@ struct SigningView: View {
                     if profile.debuggable {
                         StatusPill(text: Text(verbatim: "JIT"), systemImage: "bolt.fill", tint: .purple)
                     }
+                    if profile.push != nil {
+                        StatusPill(text: Text("Push", comment: "A pill on a provisioning profile: apps it signs can receive push notifications"), systemImage: "bell.badge.fill", tint: .orange)
+                    }
                     expiryText(profile.expires)
                 }
                 if let problem = problem(profile, certificates: certificates) {

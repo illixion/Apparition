@@ -330,6 +330,7 @@ impl Profile {
             "appIdPattern": self.app_id_pattern(),
             "kind": self.kind(),
             "debuggable": self.get_task_allow(),
+            "push": self.parsed.entitlements().get("aps-environment").and_then(Plist::as_string),
             "platforms": self.platforms(),
             "forPlatform": self.for_platform(Platform::THIS),
             "deviceCount": self.devices().len(),
@@ -350,6 +351,7 @@ impl Profile {
         json!({
             "uuid": self.uuid(), "name": self.name(), "teamId": self.team(), "appIdPattern": self.app_id_pattern(),
             "kind": self.kind(), "debuggable": self.get_task_allow(), "expires": self.expires().map(iso), "grants": grants,
+            "push": entitlements.get("aps-environment").and_then(Plist::as_string),
         })
     }
 }
