@@ -170,10 +170,11 @@ impl Kind {
         }
     }
 
-    fn certificate_word(self) -> &'static str {
+    /// The API's certificate types this kind of profile may use (Mac and Developer ID ones are not these).
+    fn certificate_types(self) -> &'static [&'static str] {
         match self {
-            Self::Development => "DEVELOPMENT",
-            Self::AdHoc => "DISTRIBUTION",
+            Self::Development => &["DEVELOPMENT", "IOS_DEVELOPMENT"],
+            Self::AdHoc => &["DISTRIBUTION", "IOS_DISTRIBUTION"],
         }
     }
 
@@ -268,6 +269,10 @@ pub async fn provision(client: &Client, request: &Request) -> Result<Provisioned
         if attr(device, "status") != "ENABLED" {
             bail!("The device {udid} is registered but disabled on this team");
         }
+        // The profile types here are the iOS ones, which also cover visionOS; an Apple TV needs tvOS ones.
+        if matches!(attr(device, "deviceClass"), "APPLE_TV" | "APPLE_WATCH") {
+            bail!("The device {udid} is an {}: provision only makes iOS, iPadOS and visionOS profiles", attr(device, "deviceClass").to_lowercase().replace('_', " "));
+        }
         device_ids.push(id(device).to_string());
     }
     if device_ids.is_empty() {
@@ -280,7 +285,7 @@ pub async fn provision(client: &Client, request: &Request) -> Result<Provisioned
         .iter()
         .find(|c| STANDARD.decode(attr(c, "certificateContent")).is_ok_and(|der| der == request.certificate))
         .ok_or_else(|| report!("That certificate isn't on the team this API key belongs to (or it was revoked)"))?;
-    if !attr(certificate, "certificateType").contains(request.kind.certificate_word()) {
+    if !request.kind.certificate_types().contains(&attr(certificate, "certificateType")) {
         bail!(
             "A {} profile needs an Apple {} certificate, and this one is {}",
             request.kind.label(),

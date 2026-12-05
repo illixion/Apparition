@@ -26,6 +26,15 @@ struct Signing {
     key_pem: String,
 }
 
+/// These tests build real CMS profiles with the `openssl` command, so a machine without one skips them.
+fn openssl_missing() -> bool {
+    let missing = Command::new("openssl").arg("version").stdout(Stdio::null()).stderr(Stdio::null()).status().is_err();
+    if missing {
+        eprintln!("skipped: no openssl on PATH");
+    }
+    missing
+}
+
 fn signing() -> Signing {
     let key = KeyPair::generate().unwrap();
     let cert = CertificateParams::new(vec!["test".into()]).unwrap().self_signed(&key).unwrap();
@@ -138,7 +147,7 @@ fn route(team: &mut Team, signing: &Signing, method: &str, path: &str, body: &Va
     let parts: Vec<&str> = path.trim_start_matches('/').split('/').collect();
     let list = |items: Vec<Value>| (200, json!({"data": items}));
     match (method, parts.as_slice()) {
-        ("GET", ["v1", "devices"]) => list(team.devices.iter().enumerate().map(|(i, u)| json!({"id": format!("D{i}"), "attributes": {"udid": u, "status": "ENABLED"}})).collect()),
+        ("GET", ["v1", "devices"]) => list(team.devices.iter().enumerate().map(|(i, u)| json!({"id": format!("D{i}"), "attributes": {"udid": u, "status": "ENABLED", "deviceClass": if u.starts_with("ATV") { "APPLE_TV" } else { "IPHONE" }}})).collect()),
         ("GET", ["v1", "certificates"]) => list(vec![json!({"id": "C1", "attributes": {"certificateType": team.cert_type, "certificateContent": STANDARD.encode(&signing.cert_der)}})]),
         ("GET", ["v1", "bundleIds"]) => list(team.bundle_ids.iter().map(|(i, n)| json!({"id": i, "attributes": {"identifier": n}})).collect()),
         ("POST", ["v1", "bundleIds"]) => {
@@ -208,6 +217,7 @@ fn writes(mock: &Mock) -> Vec<String> {
 
 #[tokio::test]
 async fn a_fresh_team_gets_app_ids_push_on_the_app_only_and_profiles() {
+    if openssl_missing() { return }
     let mock = serve(signing(), "DISTRIBUTION", &[UDID, OTHER_UDID]).await;
     let made = provision(&client(&mock.base), &request(&mock, &[UDID])).await.unwrap();
 
@@ -225,6 +235,7 @@ async fn a_fresh_team_gets_app_ids_push_on_the_app_only_and_profiles() {
 
 #[tokio::test]
 async fn a_second_run_changes_nothing() {
+    if openssl_missing() { return }
     let mock = serve(signing(), "DISTRIBUTION", &[UDID]).await;
     provision(&client(&mock.base), &request(&mock, &[UDID])).await.unwrap();
     let before = writes(&mock).len();
@@ -236,6 +247,7 @@ async fn a_second_run_changes_nothing() {
 
 #[tokio::test]
 async fn a_profile_that_misses_a_device_is_replaced() {
+    if openssl_missing() { return }
     let mock = serve(signing(), "DISTRIBUTION", &[UDID, OTHER_UDID]).await;
     provision(&client(&mock.base), &request(&mock, &[UDID])).await.unwrap();
     let again = provision(&client(&mock.base), &request(&mock, &[UDID, OTHER_UDID])).await.unwrap();
@@ -248,6 +260,7 @@ async fn a_profile_that_misses_a_device_is_replaced() {
 
 #[tokio::test]
 async fn a_profile_made_before_push_was_on_is_not_reused() {
+    if openssl_missing() { return }
     let mock = serve(signing(), "DISTRIBUTION", &[UDID]).await;
     let mut no_push = request(&mock, &[UDID]);
     no_push.push = false;
@@ -260,6 +273,7 @@ async fn a_profile_made_before_push_was_on_is_not_reused() {
 
 #[tokio::test]
 async fn an_unregistered_device_is_an_error_not_a_registration() {
+    if openssl_missing() { return }
     let mock = serve(signing(), "DISTRIBUTION", &[UDID]).await;
     let error = provision(&client(&mock.base), &request(&mock, &[OTHER_UDID])).await.unwrap_err().to_string();
     assert!(error.contains("isn't registered") && error.contains("developer.apple.com"), "{error}");
@@ -268,6 +282,7 @@ async fn an_unregistered_device_is_an_error_not_a_registration() {
 
 #[tokio::test]
 async fn the_wrong_kind_of_certificate_is_refused_before_anything_is_made() {
+    if openssl_missing() { return }
     let mock = serve(signing(), "DEVELOPMENT", &[UDID]).await;
     let error = provision(&client(&mock.base), &request(&mock, &[UDID])).await.unwrap_err().to_string();
     assert!(error.contains("Distribution certificate"), "{error}");
@@ -276,6 +291,7 @@ async fn the_wrong_kind_of_certificate_is_refused_before_anything_is_made() {
 
 #[tokio::test]
 async fn a_certificate_from_another_team_is_refused() {
+    if openssl_missing() { return }
     let mock = serve(signing(), "DISTRIBUTION", &[UDID]).await;
     let mut other = request(&mock, &[UDID]);
     other.certificate = signing().cert_der;
@@ -286,8 +302,26 @@ async fn a_certificate_from_another_team_is_refused() {
 
 #[tokio::test]
 async fn a_rejected_key_says_so() {
+    if openssl_missing() { return }
     let mock = serve(signing(), "DISTRIBUTION", &[UDID]).await;
     let mut http = client(&mock.base);
     http.credentials.p8 = b"junk".to_vec();
     assert!(provision(&http, &request(&mock, &[UDID])).await.is_err());
+}
+
+#[tokio::test]
+async fn an_apple_tv_is_refused_instead_of_given_an_ios_profile() {
+    if openssl_missing() { return }
+    let mock = serve(signing(), "DISTRIBUTION", &[UDID, "ATV-1234"]).await;
+    let error = provision(&client(&mock.base), &request(&mock, &["ATV-1234"])).await.unwrap_err().to_string();
+    assert!(error.contains("apple tv"), "{error}");
+    assert!(writes(&mock).is_empty());
+}
+
+#[tokio::test]
+async fn a_mac_distribution_certificate_does_not_pass_for_an_ios_one() {
+    if openssl_missing() { return }
+    let mock = serve(signing(), "MAC_APP_DISTRIBUTION", &[UDID]).await;
+    let error = provision(&client(&mock.base), &request(&mock, &[UDID])).await.unwrap_err().to_string();
+    assert!(error.contains("Distribution certificate"), "{error}");
 }
