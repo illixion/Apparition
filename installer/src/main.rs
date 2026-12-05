@@ -32,6 +32,7 @@ mod developer;
 mod builder;
 mod crash_reports;
 mod login;
+mod provision;
 mod scratch;
 mod store;
 mod vm;
@@ -197,6 +198,21 @@ Apparition: puts Apparition (or any IPA) on your devices, and is their companion
       for it (`apparition deploy-signing import`, run on the Mac); otherwise it waits there and the
       device's Apparition installs it with its own signing once someone opens it. --keep only
       stores it. --local uses the Store of the Apparition app running on this Mac.
+  apparition provision --asc-key <AuthKey.p8> --bundle-id <id> --p12 <file>
+          [--extension-id <id>]... [--type adhoc|development] [--no-push]
+          [--device <name or UDID>]... [--key-id <id>] [--issuer <id>] [--out <folder>]
+      Make what a pushing sideloaded app needs from an App Store Connect API key (Users and
+      Access > Integrations; the Manager role is enough for App IDs and profiles): an explicit
+      App ID with Push Notifications, App IDs for the extensions, and a profile for each, written
+      to --out (default: here) with the command that installs with them. --p12 is the
+      certificate you hold the key for: Apple Development for --type development (sandbox
+      push, JIT works), Apple Distribution for adhoc (production push, no JIT or debugger).
+      The key ID comes from the file name and the issuer ID from APPARITION_ASC_ISSUER.
+      Already-made App IDs and profiles are reused, and nothing is ever deleted except an
+      earlier profile of this command's own that no longer fits. It never registers a device
+      (add it on developer.apple.com first), never makes a certificate and cannot make the
+      APNs key: whoever runs the app's push server creates that .p8 on the website. Run it on a
+      computer: the API key never goes to a device.
   apparition deploy-signing import <cert.p12> --profile <file>... [--device <name or UDID>] | list
       On the Mac that builds for you: give its Apparition Store a certificate and provisioning
       profiles, once, so it can sign what other computers send and install it without the
@@ -420,6 +436,7 @@ async fn run() -> ExitCode {
         Some("mac") => developer::mac(&args[1..]).await,
         Some("deploy") => developer::deploy(&args[1..]).await,
         Some("deploy-signing") => developer::deploy_signing(&args[1..]),
+        Some("provision") => provision::run(&args[1..]).await,
         Some("mcp") => developer::mcp(&args[1..]).await,
         Some("updates") => developer::updates(&args[1..]).await,
         Some("store") => store::run(&args[1..]).await,

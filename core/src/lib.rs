@@ -31,6 +31,7 @@ pub mod claimed_platform;
 mod share;
 mod nearby;
 mod identity;
+pub mod asc;
 mod ipa;
 pub mod legacy;
 mod migrate;

@@ -124,6 +124,35 @@ profile keeps each app's own bundle ID, and development profiles keep Launch wit
 The .p12 password is only used to open the file; the decrypted key is kept in Apparition's
 container, like the free account's key.
 
+### Push notifications for your own apps
+
+An app only gets push if its profile carries `aps-environment`, and a wildcard profile can't. So the
+app needs an explicit App ID with Push Notifications and a profile made after that, on a paid team.
+`apparition provision` does it from an App Store Connect API key (Users and Access > Integrations; the
+Manager role is enough for App IDs and profiles):
+
+    apparition provision --asc-key AuthKey_ABC123DEFG.p8 --bundle-id com.example.app \
+        --extension-id com.example.app.nse --p12 distribution.p12 --device ixPhone --type adhoc
+
+- **adhoc** (Apple Distribution certificate) gives the production APNs gateway and loses JIT and
+  debugging. **development** (Apple Development certificate) gives the sandbox gateway and keeps both.
+  The app's server has to send to the gateway that matches: a mismatch makes APNs answer
+  `BadDeviceToken` for every device.
+- It reuses App IDs and profiles it made before, replaces one that no longer fits (a new device),
+  and checks the profile Apple returned really has `aps-environment`.
+- It never registers a device (a registration can't be undone and counts against the yearly limit; add
+  it on developer.apple.com first), never makes a certificate (you name the `.p12` you hold the key
+  for) and can't make the APNs key: whoever runs the app's push server creates that `.p8` under
+  Certificates, Identifiers & Profiles > Keys and gives it to the server.
+- An app group (for an extension that shares data) can't be created or assigned through the API. The
+  command warns when a profile has none; create the group and assign it to the App IDs on the website.
+- The API key can revoke certificates and delete apps, so run this on a computer and don't put the key
+  on a device. The profiles it writes go to the headset the usual way (`install --p12 … --profile …`,
+  `signing hand-off`, `deploy-signing import`).
+
+A profile from someone else's team (a signing service's) can still be imported and signs the app, but
+the app then belongs to that team, so only that team's APNs key can push to it.
+
 ### Both an Apple ID and a certificate
 
 With an Apple ID and an imported certificate (a free account for trying apps out, a paid team
