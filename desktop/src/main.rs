@@ -167,6 +167,19 @@ fn main() {
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.set_title("Apparition");
             }
+            // SIGTERM is a request to quit, like the menu's Quit: it goes through Tauri's exit so the
+            // anisette VM is saved (RunEvent::Exit, below). Left alone, SIGTERM ends the process on the
+            // spot, and the next start boots the VM from scratch instead of resuming it.
+            #[cfg(unix)]
+            {
+                let handle = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    let Ok(mut term) = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) else { return };
+                    if term.recv().await.is_some() {
+                        handle.exit(0);
+                    }
+                });
+            }
             companion::setup(app.handle(), companion_state)?;
             updater::setup(app.handle());
             developer::setup(app.handle());

@@ -176,15 +176,15 @@ if running; then
   # Quitting saves the anisette VM first (up to 30 s, core's vm::quit), so give it that long, not a few seconds.
   echo "  (waiting up to 45 s: the app saves the anisette VM before it exits)"
   if ! wait_for_exit 450; then
-    # It ignored the quit (a modal dialog, a stuck save). Ask it to terminate by process id, which
-    # the app handles like a quit, and only then, if it still holds on, force it: this script is
-    # replacing the app, so a leftover copy would keep the old binary and its listening ports.
-    echo "  $APP_NAME ignored the quit request; terminating it (SIGTERM)…"
+    # It ignored the quit (a modal dialog, a stuck save). SIGTERM is a quit request too: the app
+    # handles it by exiting through the same path, which saves the anisette VM. Sent to the app's own
+    # process ids only. No SIGKILL: it would skip that save, so a hang is reported, with its pid.
+    echo "  $APP_NAME ignored the quit request; sending SIGTERM to it…"
     for pid in $(app_pids); do kill -TERM "$pid" 2>/dev/null || true; done
-    if ! wait_for_exit 200; then
-      echo "  still running after 20 s; forcing it to exit (SIGKILL)…"
-      for pid in $(app_pids); do kill -KILL "$pid" 2>/dev/null || true; done
-      wait_for_exit 50 || { echo "✗ $APP_NAME would not exit. Quit it from its menu-bar icon and run this again." >&2; exit 1; }
+    if ! wait_for_exit 600; then
+      echo "✗ $APP_NAME (pid $(app_pids | tr '\n' ' ')) is still running 60 s after SIGTERM. It is stuck in its exit; sample it" >&2
+      echo "  with \`sample <pid> 3\` to see where, then quit it by hand and run this again." >&2
+      exit 1
     fi
   fi
 fi
