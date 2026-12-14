@@ -149,20 +149,43 @@ codesign --verify --strict "$STAGE/$APP_NAME.app" \
 
 echo "▶ Quitting the running app (if any)…"
 # Graceful quit by bundle id, only when it is running, so AppleScript doesn't launch it to
-# quit it. Nothing is killed by name: if it ignores the quit, say so.
+# quit it. If it ignores the quit, it is stopped by its process id (below), never by name.
 # Matched by the installed binary's path: a bare name also matches the iOS Apparition app in the Simulator.
-running() { pgrep -f "^$DEST/Contents/MacOS/$APP_NAME( |\$)" >/dev/null 2>&1; }
+BINARY="$DEST/Contents/MacOS/$APP_NAME"
+running() { pgrep -f "^$BINARY( |\$)" >/dev/null 2>&1; }
+# The process ids of this app's own binary, each checked against `ps` so only a process whose
+# executable is exactly the installed one is ever signalled (the pattern alone is not trusted).
+app_pids() {
+  local pid
+  for pid in $(pgrep -f "^$BINARY( |\$)" 2>/dev/null); do
+    case "$(ps -o command= -p "$pid" 2>/dev/null)" in
+      "$BINARY"|"$BINARY "*) echo "$pid" ;;
+    esac
+  done
+}
+wait_for_exit() {  # $1 = tenths of a second to wait
+  local _
+  for _ in $(seq 1 "$1"); do
+    running || return 0
+    sleep 0.1
+  done
+  ! running
+}
 if running; then
   osascript -e "tell application id \"$BUNDLE_ID\" to quit" 2>/dev/null || true
   # Quitting saves the anisette VM first (up to 30 s, core's vm::quit), so give it that long, not a few seconds.
   echo "  (waiting up to 45 s: the app saves the anisette VM before it exits)"
-  for _ in $(seq 1 150); do
-    running || break
-    sleep 0.3
-  done
-  if running; then
-    echo "✗ $APP_NAME is still running 45 s after a quit request. Quit it from its menu-bar icon and run this again." >&2
-    exit 1
+  if ! wait_for_exit 450; then
+    # It ignored the quit (a modal dialog, a stuck save). Ask it to terminate by process id, which
+    # the app handles like a quit, and only then, if it still holds on, force it: this script is
+    # replacing the app, so a leftover copy would keep the old binary and its listening ports.
+    echo "  $APP_NAME ignored the quit request; terminating it (SIGTERM)…"
+    for pid in $(app_pids); do kill -TERM "$pid" 2>/dev/null || true; done
+    if ! wait_for_exit 200; then
+      echo "  still running after 20 s; forcing it to exit (SIGKILL)…"
+      for pid in $(app_pids); do kill -KILL "$pid" 2>/dev/null || true; done
+      wait_for_exit 50 || { echo "✗ $APP_NAME would not exit. Quit it from its menu-bar icon and run this again." >&2; exit 1; }
+    fi
   fi
 fi
 
