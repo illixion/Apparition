@@ -1088,7 +1088,10 @@ impl Build {
         self.log_file = build_dir.join("last-build.log");
 
         let caller_bundle_id = std::env::var("BUILD_BUNDLE_ID").ok().filter(|v| !v.is_empty());
-        let context = [("PROJECT_ROOT", root.display().to_string()), ("BUILD_DIR", build_dir.display().to_string())];
+        let mut context = vec![("PROJECT_ROOT", root.display().to_string()), ("BUILD_DIR", build_dir.display().to_string())];
+        // The conf branches on $PLATFORM (it picks the profile, e.g. a tvOS-only one), so
+        // `--platform` has to reach it before it is read, not only after.
+        if let Some(platform) = &o.platform { context.push(("PLATFORM", platform.clone())); }
         let mut conf = Conf::load(&root, &conf::default_global(), &context)?;
         if !o.sign_dylibs.is_empty() {
             return sign_dylibs(&conf, o.profile.as_deref(), &o.sign_dylibs);
