@@ -321,6 +321,10 @@ pub struct InstalledApp {
     pub name: String,
     pub version: Option<String>,
     pub build: Option<String>,
+    /// `ApparitionBuildID`, which `apparition build` stamps into every build it makes: unique to
+    /// that build, where `build` (the git state) is the same for a Release and a Debug build of
+    /// the same sources. None for an app Apparition didn't build, or one from before the stamp.
+    pub build_id: Option<String>,
 }
 
 /// The device's identity, from lockdown over the tunnel.
@@ -511,6 +515,7 @@ impl Tunnel {
                 name: text(info, "CFBundleDisplayName").or_else(|| text(info, "CFBundleName")).unwrap_or_else(|| bundle_id.clone()),
                 version: text(info, "CFBundleShortVersionString"),
                 build: text(info, "CFBundleVersion"),
+                build_id: text(info, "ApparitionBuildID"),
                 bundle_id: bundle_id.clone(),
             })
             .collect();

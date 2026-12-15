@@ -332,7 +332,7 @@ fn parse(args: &[String]) -> Result<Option<Options>, String> {
             "--inject" => o.inject = true,
             "--plan" => o.plan = true,
             "--inject-backend" => { o.inject_backend = Some(value(&mut args, arg)?); o.inject = true; }
-            "--platform" => o.platform = Some(value(&mut args, arg)?),
+            "--platform" => o.platform = Some(canonical_platform(&value(&mut args, arg)?)),
             "--device" => o.device = Some(value(&mut args, arg)?),
             "--via" => o.via = Some(Via::parse(&value(&mut args, arg)?)?),
             "--set" => o.settings.push(value(&mut args, arg)?),
@@ -348,6 +348,23 @@ fn parse(args: &[String]) -> Result<Option<Options>, String> {
         }
     }
     Ok(Some(o))
+}
+
+/// A platform's canonical spelling ("tvos" and "TVOS" are "tvOS"). The repo confs are bash and
+/// compare `$PLATFORM` as a string (`[[ "$PLATFORM" == "tvOS" ]]` picks the tvOS-only profile),
+/// so a wrong-case `--platform tvos` silently took the default profile and failed to sign for
+/// the Apple TV. A name this doesn't know is left as typed.
+fn canonical_platform(platform: &str) -> String {
+    match platform.trim().to_lowercase().as_str() {
+        "ios" => "iOS",
+        "ipad" | "ipados" => "iPad",
+        "visionos" | "xros" => "visionOS",
+        "tvos" => "tvOS",
+        "watchos" => "watchOS",
+        "macos" | "osx" => "macOS",
+        _ => return platform.to_string(),
+    }
+    .to_string()
 }
 
 /// The SDK a platform's build is stamped with (`DTPlatformName`), or None for one this doesn't know.
@@ -751,15 +768,27 @@ struct Launch<'a> {
     state: &'a Path,
 }
 
-/// Whether the device's installed build (`CFBundleVersion`, which build-and-sign stamps with the git state) is `expected`.
-fn build_applied(installed: Option<&str>, expected: &str) -> bool {
-    installed == Some(expected)
+/// Whether the build on the device is the one just made. `CFBundleVersion` is the git state, which a
+/// Release and a Debug build of the same sources share (2026-12-15: a Debug build of a dirty tree
+/// counted as installed over a Release one, so the old build was launched and reported as the new),
+/// so the build's own id (`ApparitionBuildID`, stamped into the bundle) decides. An app with none is
+/// not this build, since every build made here carries one.
+fn build_applied(installed: Option<&api::InstalledApp>, expected_id: &str) -> bool {
+    installed.and_then(|a| a.build_id.as_deref()) == Some(expected_id)
 }
 
-/// The installed build number of `bundle_id` on the device, None when it can't be read or isn't installed.
-async fn installed_build(paired: &api::PairedDevice, bundle_id: &str) -> Option<String> {
+/// How the device's copy reads, for a message: its build number and id.
+fn describe_installed(installed: Option<&api::InstalledApp>) -> String {
+    match installed {
+        None => "(unknown)".into(),
+        Some(a) => format!("{} (build id {})", a.build.as_deref().unwrap_or("?"), a.build_id.as_deref().map(|id| &id[..id.len().min(8)]).unwrap_or("none")),
+    }
+}
+
+/// `bundle_id` as the device lists it, None when it can't be read or isn't installed.
+async fn installed_app(paired: &api::PairedDevice, bundle_id: &str) -> Option<api::InstalledApp> {
     let mut tunnel = connect_or_repair(paired).await.ok()?;
-    tunnel.installed_apps(false).await.ok()?.into_iter().find(|a| a.bundle_id == bundle_id).and_then(|a| a.build)
+    tunnel.installed_apps(false).await.ok()?.into_iter().find(|a| a.bundle_id == bundle_id)
 }
 
 /// Polls `probe` every `every` until it says true or `limit` passes; whether it did.
@@ -777,9 +806,9 @@ where F: FnMut(u32) -> Fut, Fut: std::future::Future<Output = bool> {
 
 /// Waits until the device reports `expected` as `bundle_id`'s build. A held update (`queued`) is nudged along by
 /// closing the running app every few rounds, since installd applies it once the old build is gone.
-async fn await_installed_build(paired: &api::PairedDevice, device: &str, bundle_id: &str, expected: &str, queued: bool) -> Result<(), String> {
-    if build_applied(installed_build(paired, bundle_id).await.as_deref(), expected) { return Ok(()) }
-    println!("    waiting for {device} to report build {expected} installed{}...", if queued { " (the update is queued)" } else { "" });
+async fn await_installed_build(paired: &api::PairedDevice, device: &str, bundle_id: &str, expected: &str, expected_id: &str, queued: bool) -> Result<(), String> {
+    if build_applied(installed_app(paired, bundle_id).await.as_ref(), expected_id) { return Ok(()) }
+    println!("    waiting for {device} to report build {expected} ({}) installed{}...", &expected_id[..expected_id.len().min(8)], if queued { " (the update is queued)" } else { "" });
     let _ = std::io::stdout().flush();
     let limit = Duration::from_secs(if queued { 120 } else { 30 });
     let applied = poll_until(limit, Duration::from_secs(2), |round| async move {
@@ -790,22 +819,22 @@ async fn await_installed_build(paired: &api::PairedDevice, device: &str, bundle_
                 }
             }
         }
-        build_applied(installed_build(paired, bundle_id).await.as_deref(), expected)
+        build_applied(installed_app(paired, bundle_id).await.as_ref(), expected_id)
     }).await;
     if applied { return Ok(()) }
-    let now = installed_build(paired, bundle_id).await;
+    let now = installed_app(paired, bundle_id).await;
     Err(format!(
-        "{device} still has build {} of {bundle_id} installed, not {expected}, so it was not launched (it would start the previous build). Quit the app on the device and run the build again.",
-        now.as_deref().unwrap_or("(unknown)")
+        "{device} still has build {} of {bundle_id} installed, not {expected} ({}), so it was not launched (it would start the previous build). Quit the app on the device and run the build again.",
+        describe_installed(now.as_ref()), &expected_id[..expected_id.len().min(8)]
     ))
 }
 
 /// After a launch: the installed build is the one just built and its process is running.
-async fn verify_running_build(paired: &api::PairedDevice, bundle_id: &str, expected: &str) -> Result<(), String> {
+async fn verify_running_build(paired: &api::PairedDevice, bundle_id: &str, expected: &str, expected_id: &str) -> Result<(), String> {
     tokio::time::sleep(Duration::from_secs(2)).await;
-    let installed = installed_build(paired, bundle_id).await;
-    if !build_applied(installed.as_deref(), expected) {
-        return Err(format!("the device reports build {} installed, not {expected}", installed.as_deref().unwrap_or("(unknown)")));
+    let installed = installed_app(paired, bundle_id).await;
+    if !build_applied(installed.as_ref(), expected_id) {
+        return Err(format!("the device reports build {} installed, not {expected} ({})", describe_installed(installed.as_ref()), &expected_id[..expected_id.len().min(8)]));
     }
     let mut tunnel = connect_or_repair(paired).await.map_err(|e| format!("couldn't check the running build: {e}"))?;
     match tunnel.running_pid(bundle_id).await {
@@ -972,7 +1001,8 @@ async fn reuse_deploy(r: &Reuse<'_>) -> Result<Option<Launched>, String> {
     match tunnel.as_mut() {
         Some(tunnel) => {
             let Ok(apps) = tunnel.installed_apps(false).await else { return Ok(None) };
-            if !apps.iter().any(|a| a.bundle_id == bundle_id && a.build.as_deref() == Some(build)) { return Ok(None) }
+            let Some(kept_id) = kept["buildId"].as_str() else { return Ok(None) };
+            if !apps.iter().any(|a| a.bundle_id == bundle_id && a.build.as_deref() == Some(build) && a.build_id.as_deref() == Some(kept_id)) { return Ok(None) }
         }
         None if r.via != Via::Apparition && !o.jit => {
             if !launch::devicectl_has_build(&device.udid, bundle_id, build) { return Ok(None) }
@@ -1091,12 +1121,16 @@ impl Build {
         let mut context = vec![("PROJECT_ROOT", root.display().to_string()), ("BUILD_DIR", build_dir.display().to_string())];
         // The conf branches on $PLATFORM (it picks the profile, e.g. a tvOS-only one), so
         // `--platform` has to reach it before it is read, not only after.
-        if let Some(platform) = &o.platform { context.push(("PLATFORM", platform.clone())); }
+        // A `PLATFORM` in the shell's environment reaches the conf the same way, so it is
+        // spelled canonically here too.
+        let requested_platform = o.platform.clone()
+            .or_else(|| std::env::var("PLATFORM").ok().filter(|v| !v.is_empty()).map(|v| canonical_platform(&v)));
+        if let Some(platform) = &requested_platform { context.push(("PLATFORM", platform.clone())); }
         let mut conf = Conf::load(&root, &conf::default_global(), &context)?;
         if !o.sign_dylibs.is_empty() {
             return sign_dylibs(&conf, o.profile.as_deref(), &o.sign_dylibs);
         }
-        let platform = o.platform.clone().or_else(|| conf.get("PLATFORM").map(String::from)).unwrap_or_else(|| "visionOS".into());
+        let platform = o.platform.clone().or_else(|| conf.get("PLATFORM").map(canonical_platform)).unwrap_or_else(|| "visionOS".into());
         conf.set("PLATFORM", platform.clone());
         if let Some(device) = &o.device { conf.set("DEVICE_NAME", device.clone()); }
         let mut target = conf.get("TARGET_NAME").or(conf.get("SCHEME_NAME")).unwrap_or_default().to_string();
@@ -1410,6 +1444,10 @@ impl Build {
             }
         }
 
+        // This build's own id, which the device reports back (the git state below is shared by every
+        // build of the same sources, so it can't say which build is installed).
+        bundle::set_string(&info_path, "ApparitionBuildID", &build_id)?;
+
         // Step 4.6: the source commit as the build number, for any inventory to show.
         let mut git_stamp = String::new();
         // What made the stamp -dirty, for the report (the snapshot moves into the manifest).
@@ -1567,7 +1605,7 @@ impl Build {
             // device: launching then starts the previous build. Wait until the device reports this one.
             if done && !git_stamp.is_empty() && !sign_only {
                 if let Some(paired) = &device.paired {
-                    await_installed_build(paired, &device.name, &bundle_id, &git_stamp, queued).await?;
+                    await_installed_build(paired, &device.name, &bundle_id, &git_stamp, &build_id, queued).await?;
                 }
             }
             installed = true;
@@ -1603,11 +1641,11 @@ impl Build {
             // a launch of the previous build as a success.
             if installed && !sign_only && !git_stamp.is_empty() && !matches!(launched, Launched::None | Launched::Failed(_)) {
                 if let Some(paired) = &device.paired {
-                    if let Err(first) = verify_running_build(paired, &bundle_id, &git_stamp).await {
+                    if let Err(first) = verify_running_build(paired, &bundle_id, &git_stamp, &build_id).await {
                         println!("    {first}; relaunching once...");
                         launched = launch_app(&spec).await.unwrap_or_else(Launched::Failed);
                         if !matches!(launched, Launched::Failed(_)) {
-                            if let Err(second) = verify_running_build(paired, &bundle_id, &git_stamp).await {
+                            if let Err(second) = verify_running_build(paired, &bundle_id, &git_stamp, &build_id).await {
                                 eprintln!("WARNING: {} is running the PREVIOUS build of {bundle_id}: {second}. Quit and reopen the app on the device (then `apparition build --run` again if it persists).", device.name);
                                 launched = Launched::Failed(format!("{second}: the device is running the previous build. Quit and reopen {bundle_id} on {}", device.name));
                             }
@@ -1687,6 +1725,15 @@ pub fn exit_code() -> Option<u8> {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn a_platform_is_spelled_canonically_whatever_case_it_was_typed_in() {
+        for (typed, canonical) in [("tvos", "tvOS"), ("TVOS", "tvOS"), ("tvOS", "tvOS"), ("visionos", "visionOS"), ("XROS", "visionOS"),
+                                   ("ios", "iOS"), ("ipad", "iPad"), ("watchos", "watchOS"), ("MACOS", "macOS")] {
+            assert_eq!(super::canonical_platform(typed), canonical, "{typed}");
+        }
+        assert_eq!(super::canonical_platform("something-new"), "something-new");
+    }
+
+    #[test]
     fn the_install_route_is_chosen_or_falls_back_on_transport_errors_only() {
         assert_eq!(Via::parse("auto"), Ok(Via::Auto));
         assert_eq!(Via::parse("Apparition"), Ok(Via::Apparition));
@@ -1701,11 +1748,19 @@ mod tests {
 
     use super::*;
 
+    fn installed(build: &str, build_id: Option<&str>) -> api::InstalledApp {
+        api::InstalledApp { bundle_id: "com.example.app".into(), name: "App".into(), version: None, build: Some(build.into()), build_id: build_id.map(String::from) }
+    }
+
     #[test]
-    fn only_the_stamped_build_counts_as_installed() {
-        assert!(build_applied(Some("abc123-dirty"), "abc123-dirty"));
-        assert!(!build_applied(Some("abc122"), "abc123-dirty"));
-        assert!(!build_applied(None, "abc123"));
+    fn only_the_build_with_this_ones_id_counts_as_installed() {
+        assert!(build_applied(Some(&installed("abc123-dirty", Some("new-id"))), "new-id"));
+        // The same sources built another way (a Release over which a Debug build is installed): same
+        // build number, different build. This was reported as installed and the old one launched.
+        assert!(!build_applied(Some(&installed("abc123-dirty", Some("old-release-id"))), "new-id"));
+        // An app from before the stamp can't be this build.
+        assert!(!build_applied(Some(&installed("abc123-dirty", None)), "new-id"));
+        assert!(!build_applied(None, "new-id"));
     }
 
     #[tokio::test]
