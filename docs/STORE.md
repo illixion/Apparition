@@ -220,9 +220,17 @@ set. It is the same command you can run in a terminal, in the repo, with the sam
   JIT launches require Apparition's own pairing, including after installs through Xcode.
   `APPARITION_INSTALL_VIA` in a conf sets the route. `--no-deploy` builds and keeps without installing, `--unsigned` leaves signing to
   the device.
-- DerivedData is per checkout, in `<checkout>/build/DerivedData` (`DerivedData-inject` for
-  `--inject`). A per-checkout lock (`build/.build-and-sign.lock`) makes two builds in one checkout
-  queue instead of colliding; a dead holder's lock is cleared.
+- Each platform has its own build state in the checkout's ignored `build/` folder: `build/DerivedData-<platform>`
+  (`DerivedData-inject` for `--inject`), a work folder `build/<platform>/` (the IPAs, unpacked Payload,
+  `last-build.log` and `last-deploy.json`) and a lock (`build/.build-and-sign-<platform>.lock`), so two builds
+  of one platform queue and builds of different platforms run side by side. `build-and-sign --platforms
+  visionOS,iOS,tvOS,macOS` starts one build per platform at once, prefixes each line with its platform and ends
+  with a summary; all builds run at a lower CPU priority (`APPARITION_NICE`, default 10, `0` to opt out) and
+  leave the scheduling to macOS. The repo's pre-build hook is the one step they take turns at (`build/.pre-build.lock`).
+  `--platforms` can't be combined with `--run`, `--log`, `--mcp`, `--jit`, `--inject` or `--device`.
+  A signed build whose sources, packages and arguments match a kept build is installed from the kept IPA
+  instead of compiled (`--rebuild` forces a build); kept builds age out after `APPARITION_BUILD_MAX_AGE_DAYS`
+  (default 14, at most 365) except the newest per app and platform.
 - Mac apps (`PLATFORM=macOS`) are signed with their target's entitlements and no profile, kept as
   `build/<Name>-macOS.app`, and never installed or launched.
 

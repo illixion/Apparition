@@ -18,6 +18,7 @@ mod bundle;
 mod conf;
 mod keep;
 mod launch;
+mod parallel;
 mod provenance;
 mod reuse;
 
@@ -36,7 +37,7 @@ const USAGE: &str = "\
 apparition build: build, sign, keep and install the app of the repo you're in (build-and-sign's flags)
 
   apparition build [--debug] [--no-deploy] [--unsigned] [--sign-only] [--ipa FILE] [--profile FILE]
-                   [--platform P] [--device NAME] [--via auto|apparition|devicectl] [--set KEY=VALUE]...
+                   [--platform P | --platforms A,B,...] [--device NAME] [--via auto|apparition|devicectl] [--set KEY=VALUE]...
                    [--omit-watch] [--strip-extensions] [--run] [--rebuild] [--log] [--log-all]
                    [--mcp | --no-mcp] [--jit] [--inject] [--inject-backend dynamic|apparition]
   apparition build --sign-dylib FILE...     sign Mach-O files with the conf's certificate (a live patch)
@@ -50,7 +51,12 @@ and ordinary launch. --log streams the console to build/device-console.log, --mc
 launch a debug session for the `apps` tools (MCP_DEFAULT=on makes every --run one), and --jit
 serves the app's JIT requests through Apparition's own pairing.
 
-A --run of the same sources, flags and device as the last install (build/last-deploy.json) that is still
+--platforms builds each listed platform at the same time (each with its own DerivedData, work folder and lock,
+at lower CPU priority, so the Mac stays usable), prints every line prefixed with its platform and ends with a
+summary. It can't be combined with --run, --log, --mcp, --jit, --inject or --device (those are one app on one
+device). Every build is kept, and the next one with the same sources reuses it.
+
+A --run of the same sources, flags and device as the last install (build/<platform>/last-deploy.json) that is still
 on the device skips the build, signing and install and only launches it; --rebuild does them anyway.
 ";
 
@@ -308,6 +314,8 @@ struct Options {
     sign_dylibs: Vec<PathBuf>,
     /// `--plan`: print what the conf resolves to for this platform, as JSON, and stop.
     plan: bool,
+    /// `--platforms A,B,...`: build each of these at the same time (see `run_parallel`).
+    platforms: Vec<String>,
 }
 
 fn parse(args: &[String]) -> Result<Option<Options>, String> {
@@ -333,6 +341,10 @@ fn parse(args: &[String]) -> Result<Option<Options>, String> {
             "--inject" => o.inject = true,
             "--plan" => o.plan = true,
             "--inject-backend" => { o.inject_backend = Some(value(&mut args, arg)?); o.inject = true; }
+            "--platforms" => {
+                o.platforms = value(&mut args, arg)?.split(',').map(|p| p.trim()).filter(|p| !p.is_empty()).map(canonical_platform).collect();
+                if o.platforms.is_empty() { return Err("--platforms needs a comma-separated list, e.g. visionOS,iOS,tvOS,macOS".into()) }
+            }
             "--platform" => o.platform = Some(canonical_platform(&value(&mut args, arg)?)),
             "--device" => o.device = Some(value(&mut args, arg)?),
             "--via" => o.via = Some(Via::parse(&value(&mut args, arg)?)?),
@@ -405,8 +417,12 @@ fn holder_alive(pid: i32) -> bool {
 }
 
 impl BuildLock {
-    fn acquire(build_dir: &Path, root: &Path) -> Result<BuildLock, String> {
-        let dir = build_dir.join(".build-and-sign.lock");
+    /// A lock named `name` in `build/`. Builds of one platform queue behind each other (each holds that
+    /// platform's own `DerivedData-<platform>` and work folder); builds of different platforms hold different
+    /// locks and run side by side. `pre-build` is a short lock around the repo's pre-build hook, which writes
+    /// files every platform reads.
+    fn acquire(build_dir: &Path, root: &Path, name: &str) -> Result<BuildLock, String> {
+        let dir = build_dir.join(format!(".{name}.lock"));
         let mut waited = 0u32;
         loop {
             if fs::create_dir(&dir).is_ok() {
@@ -421,13 +437,13 @@ impl BuildLock {
                     .and_then(|t| t.elapsed().ok()).is_some_and(|age| age > Duration::from_secs(60)),
             };
             if stale {
-                let aside = build_dir.join(format!(".build-and-sign.lock.stale.{}", std::process::id()));
+                let aside = build_dir.join(format!(".{name}.lock.stale.{}", std::process::id()));
                 if fs::rename(&dir, &aside).is_ok() { let _ = fs::remove_dir_all(&aside); }
                 continue;
             }
             let who = holder.map(|p| p.to_string()).unwrap_or_else(|| "?".into());
             if waited == 0 {
-                eprintln!("==> Another build (pid {who}) is building in {}; waiting for it (they share build/)", root.display());
+                eprintln!("==> Another build (pid {who}) holds {name} in {}; waiting for it", root.display());
             }
             waited += 1;
             if waited > 2400 {
@@ -528,7 +544,7 @@ fn prune_derived_data(build_dir: &Path, running: impl FnOnce() -> Vec<String>) {
     for entry in entries.filter_map(Result::ok) {
         let path = entry.path();
         let name = entry.file_name().to_string_lossy().into_owned();
-        if !entry.file_type().is_ok_and(|k| k.is_dir()) || ["DerivedData", "DerivedData-inject", "DerivedData-inject-apparition"].contains(&name.as_str()) {
+        if !entry.file_type().is_ok_and(|k| k.is_dir()) || name.starts_with("DerivedData-") {
             continue;
         }
         if path.join("Info.plist").is_file() && path.join("Build/Products").is_dir() && path.join("Build/Intermediates.noindex").is_dir() {
@@ -967,6 +983,8 @@ struct Reuse<'a> {
     platform: &'a str,
     root: &'a Path,
     build_dir: &'a Path,
+    /// This platform's scratch folder (`build/<platform>`): the install record lives here.
+    work_dir: &'a Path,
     derived_data: &'a Path,
     backend: &'a str,
     signed_ipa: PathBuf,
@@ -1027,7 +1045,7 @@ async fn install_ipa(device: &TargetDevice, via: Via, signed_ipa: &Path, bundle_
 /// place of building. The device already holding that exact build is not installed over again. None
 /// when something needed to launch it (a debug session's token) is missing, so the caller builds.
 async fn reuse_kept(r: &Reuse<'_>, hit: &reuse::Hit, state: &Path) -> Result<Option<Launched>, String> {
-    let Reuse { o, conf, device, platform, build_dir, .. } = *r;
+    let Reuse { o, conf, device, platform, build_dir, work_dir, .. } = *r;
     let m = &hit.manifest;
     let Some(bundle_id) = m["app"]["bundleId"].as_str() else { return Ok(None) };
     let git_stamp = m["app"]["build"].as_str().unwrap_or_default();
@@ -1066,8 +1084,8 @@ async fn reuse_kept(r: &Reuse<'_>, hit: &reuse::Hit, state: &Path) -> Result<Opt
         "hasDebugtrace": m["deploy"]["hasDebugtrace"], "hasServer": m["deploy"]["hasServer"],
         "signedIpaSha256": m["artifact"]["sha256"], "appName": m["deploy"]["appName"],
     });
-    let _ = fs::remove_file(build_dir.join("last-deploy.json"));
-    fs::write(build_dir.join("last-deploy.json"), record.to_string()).map_err(|e| format!("couldn't record the install: {e}"))?;
+    let _ = fs::remove_file(work_dir.join("last-deploy.json"));
+    fs::write(work_dir.join("last-deploy.json"), record.to_string()).map_err(|e| format!("couldn't record the install: {e}"))?;
 
     let mut launched = Launched::None;
     if o.run {
@@ -1087,12 +1105,12 @@ async fn reuse_kept(r: &Reuse<'_>, hit: &reuse::Hit, state: &Path) -> Result<Opt
 
 /// Launches the build already on the device when it is this run's: the sources (every git checkout and
 /// package the app builds from, with uncommitted changes), the `xcodebuild` arguments, the toolchain and
-/// the builder match what `build/last-deploy.json` recorded, the signed IPA is the one recorded, and the
+/// the builder match what `build/<platform>/last-deploy.json` recorded, the signed IPA is the one recorded, and the
 /// device has that build number installed. None when any of it differs or can't be checked: the caller
 /// then builds. The app is closed and launched fresh, as an install would leave it.
 async fn reuse_deploy(r: &Reuse<'_>) -> Result<Option<Launched>, String> {
-    let Reuse { o, conf, device, platform, root, build_dir, .. } = *r;
-    let Some(kept) = fs::read(build_dir.join("last-deploy.json")).ok().and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok()) else { return Ok(None) };
+    let Reuse { o, conf, device, platform, root, build_dir, work_dir, .. } = *r;
+    let Some(kept) = fs::read(work_dir.join("last-deploy.json")).ok().and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok()) else { return Ok(None) };
     if kept["format"] != "apparition-deploy/1" || kept["udid"] != device.udid.as_str() || kept["platform"] != platform
         || kept["configuration"] != o.config || kept["inject"] != o.inject || kept["backend"] != r.backend {
         return Ok(None);
@@ -1182,6 +1200,11 @@ pub async fn run(args: &[String]) -> Result<(), crate::Error> {
     if !cfg!(target_os = "macos") {
         return Err(crate::fail("apparition build runs Xcode, so it runs on a Mac; elsewhere build with xtool and send the IPA with `apparition deploy`"));
     }
+    // Builds run at a lower priority than the work you are doing (APPARITION_NICE=0 opts out); xcodebuild inherits it.
+    parallel::lower_priority();
+    if !options.platforms.is_empty() {
+        return parallel::run(args, &options.platforms).map_err(crate::fail);
+    }
     let mut build = Build::default();
     let result = build.go(options).await;
     if let Err(message) = &result {
@@ -1244,6 +1267,12 @@ impl Build {
         }
         let platform = o.platform.clone().or_else(|| conf.get("PLATFORM").map(canonical_platform)).unwrap_or_else(|| "visionOS".into());
         conf.set("PLATFORM", platform.clone());
+        // This platform's own scratch space: its IPAs, unpacked Payload, build log and install record, so
+        // platforms built at the same time never write the same file. (DerivedData, `inject/` and the
+        // device console log stay directly in build/.)
+        let pdir = build_dir.join(platform.to_lowercase());
+        fs::create_dir_all(&pdir).map_err(|e| e.to_string())?;
+        self.log_file = pdir.join("last-build.log");
         if let Some(device) = &o.device { conf.set("DEVICE_NAME", device.clone()); }
         let mut target = conf.get("TARGET_NAME").or(conf.get("SCHEME_NAME")).unwrap_or_default().to_string();
         let profile_path = o.profile.clone().or_else(|| conf.get("DEV_PROFILE_PATH").map(PathBuf::from));
@@ -1281,7 +1310,7 @@ impl Build {
 
         let backend = o.inject_backend.clone().or_else(|| conf.get("INJECT_BACKEND").map(String::from)).unwrap_or_else(|| "dynamic".into());
         let derived_data = match (o.inject, backend.as_str()) {
-            (false, _) => build_dir.join("DerivedData"),
+            (false, _) => build_dir.join(format!("DerivedData-{}", platform.to_lowercase())),
             (true, "dynamic") => build_dir.join("DerivedData-inject"),
             (true, "apparition") => build_dir.join("DerivedData-inject-apparition"),
             _ => return Err("INJECT_BACKEND must be dynamic or apparition".into()),
@@ -1368,15 +1397,15 @@ impl Build {
             _ => None,
         };
 
-        let _lock = BuildLock::acquire(&build_dir, &root)?;
+        let _lock = BuildLock::acquire(&build_dir, &root, &format!("build-and-sign-{}", platform.to_lowercase()))?;
         let log = fs::File::create(&self.log_file).map_err(|e| e.to_string())?;
         self.log_started = true;
         // The same build again: nothing to build, sign or install, only to launch.
         if o.run && !o.rebuild && !sign_only && !mac && !o.unsigned && !no_deploy {
             if let Some(device) = device.as_ref() {
                 let reuse = Reuse {
-                    o: &o, conf: &conf, device, via, platform: &platform, root: &root, build_dir: &build_dir, derived_data: &derived_data,
-                    backend: &backend, signed_ipa: build_dir.join(format!("{target}-signed.ipa")), log_app, mcp_session,
+                    o: &o, conf: &conf, device, via, platform: &platform, root: &root, build_dir: &build_dir, work_dir: &pdir, derived_data: &derived_data,
+                    backend: &backend, signed_ipa: pdir.join(format!("{target}-signed.ipa")), log_app, mcp_session,
                 };
                 if let Some(launched) = reuse_deploy(&reuse).await? {
                     return finish_reused(launched, device);
@@ -1389,7 +1418,7 @@ impl Build {
         let (mut before, mut after) = (None, None);
         let mut app_path: Option<PathBuf> = None;
         let mut inject_dir: Option<PathBuf> = None;
-        let unsigned_ipa = build_dir.join(format!("{target}.ipa"));
+        let unsigned_ipa = pdir.join(format!("{target}.ipa"));
         // A Mac app's copy that is signed and kept (`build/<product>-macOS.app`), and its entitlements.
         let mut mac_app: Option<PathBuf> = None;
         let mut mac_entitlements = plist::Dictionary::new();
@@ -1403,6 +1432,8 @@ impl Build {
                 ("PLATFORM", platform.clone()), ("DEVICE_NAME", device_name.clone().unwrap_or_default()),
                 ("CONFIG", o.config.to_string()), ("INJECT", o.inject.to_string()),
             ];
+            // The hook writes files every platform's build reads: one platform at a time runs it and fingerprints.
+            let hook_lock = BuildLock::acquire(&build_dir, &root, "pre-build")?;
             if conf.get("PRE_BUILD_HOOK").is_some() {
                 writeln!(&log, "==> Running pre-build hook: {}", conf.get("PRE_BUILD_HOOK").unwrap_or_default()).ok();
                 self.show_log = true;
@@ -1411,6 +1442,7 @@ impl Build {
             }
             let arguments: Vec<u8> = xcb.iter().flat_map(|a| a.bytes().chain([0])).collect();
             before = Some(provenance::snapshot(&root, Some(&arguments), Some(&env))?);
+            drop(hook_lock);
             // The same sources, packages and arguments as a build already kept for this platform: install that
             // one instead of compiling again. A package that moved (RAVESDK's HEAD) is a different fingerprint.
             if !o.rebuild && !o.unsigned && !mac && input_ipa.is_none() {
@@ -1429,8 +1461,8 @@ impl Build {
                         match device.as_ref() {
                             Some(device) if !no_deploy => {
                                 let reuse = Reuse {
-                                    o: &o, conf: &conf, device, via, platform: &platform, root: &root, build_dir: &build_dir, derived_data: &derived_data,
-                                    backend: &backend, signed_ipa: build_dir.join(format!("{target}-signed.ipa")), log_app, mcp_session,
+                                    o: &o, conf: &conf, device, via, platform: &platform, root: &root, build_dir: &build_dir, work_dir: &pdir, derived_data: &derived_data,
+                                    backend: &backend, signed_ipa: pdir.join(format!("{target}-signed.ipa")), log_app, mcp_session,
                                 };
                                 let state = conf.get("XDG_STATE_HOME").map(PathBuf::from).unwrap_or_else(|| home().join(".local/state"));
                                 if let Some(launched) = reuse_kept(&reuse, &hit, &state).await? {
@@ -1509,7 +1541,7 @@ impl Build {
                 mac_app = Some(copy.clone());
                 copy
             } else {
-                let payload = build_dir.join("Payload");
+                let payload = pdir.join("Payload");
                 let _ = fs::remove_dir_all(&payload);
                 fs::create_dir_all(&payload).map_err(|e| e.to_string())?;
                 clone_tree(&product, &payload)?;
@@ -1522,7 +1554,7 @@ impl Build {
                     &log, "building the live-patching runtime")?;
             }
             if !mac {
-                zip_payload(&build_dir, &unsigned_ipa, &log)?;
+                zip_payload(&pdir, &unsigned_ipa, &log)?;
             }
             app_path = Some(product);
         }
@@ -1535,7 +1567,7 @@ impl Build {
             if !ipa.is_file() { return Err(format!("IPA not found at {}", ipa.display())) }
             run_logged(Command::new("/usr/bin/unzip").arg("-qo").arg(&ipa).arg("-d").arg(&unpack), &log, "unzip")?;
         } else if !mac {
-            clone_tree(&build_dir.join("Payload"), &unpack)?;
+            clone_tree(&pdir.join("Payload"), &unpack)?;
         }
         // A Mac app is signed where it is kept; a mobile one in the scratch folder, then zipped.
         let app = match &mac_app { Some(app) => app.clone(), None => first_app(&unpack.join("Payload")).ok_or("No .app found in IPA")? };
@@ -1675,7 +1707,7 @@ impl Build {
         }
 
         // Step 7: repack (a Mac app stays the signed .app).
-        let signed_ipa = build_dir.join(format!("{target}-{}.ipa", if o.unsigned { "unsigned" } else { "signed" }));
+        let signed_ipa = pdir.join(format!("{target}-{}.ipa", if o.unsigned { "unsigned" } else { "signed" }));
         let artifact = match &mac_app {
             Some(app) => app.clone(),
             None => { zip_payload(&unpack, &signed_ipa, &log)?; signed_ipa.clone() }
@@ -1741,9 +1773,9 @@ impl Build {
                     "hasDebugtrace": has_debugtrace, "hasServer": has_server, "signedIpaSha256": file_digest(&signed_ipa).ok().map(|d| d.0),
                     "appName": bundle::read_info(&info_path).ok().and_then(|i| bundle::string(&i, "CFBundleDisplayName").or_else(|| bundle::string(&i, "CFBundleName"))),
                 });
-                let _ = fs::remove_file(build_dir.join("last-deploy.json"));
+                let _ = fs::remove_file(pdir.join("last-deploy.json"));
                 if record["fingerprint"].is_string() {
-                    fs::write(build_dir.join("last-deploy.json"), record.to_string()).map_err(|e| format!("couldn't record the install: {e}"))?;
+                    fs::write(pdir.join("last-deploy.json"), record.to_string()).map_err(|e| format!("couldn't record the install: {e}"))?;
                 }
             }
         }
@@ -2009,7 +2041,7 @@ mod tests {
         fs::create_dir(&lock_dir).unwrap();
         // A pid that isn't running, or isn't a build: stale.
         fs::write(lock_dir.join("pid"), "999999\n").unwrap();
-        let lock = BuildLock::acquire(dir.path(), dir.path()).unwrap();
+        let lock = BuildLock::acquire(dir.path(), dir.path(), "build-and-sign").unwrap();
         assert_eq!(fs::read_to_string(lock_dir.join("pid")).unwrap().trim(), std::process::id().to_string());
         drop(lock);
         assert!(!lock_dir.exists());
@@ -2033,7 +2065,9 @@ mod tests {
         let dead = tree("dd-dead");
         fs::write(dead.join(".in-use"), "999999\n").unwrap();
         let named = tree("dd-raw");
-        let kept = tree("DerivedData");
+        let kept = tree("DerivedData-ios");
+        let kept_inject = tree("DerivedData-inject");
+        let shared_before_per_platform = tree("DerivedData");
         prune_derived_data(dir.path(), || {
             vec!["/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild build-for-testing -derivedDataPath build/dd-raw -quiet".into()]
         });
@@ -2042,7 +2076,8 @@ mod tests {
         assert!(live.exists(), "its .in-use names a running pid");
         assert!(!dead.exists(), "the pid its .in-use names is gone");
         assert!(named.exists(), "a running build names it on its command line");
-        assert!(kept.exists(), "build-and-sign's own cache");
+        assert!(kept.exists() && kept_inject.exists(), "build-and-sign's own per-platform caches");
+        assert!(!shared_before_per_platform.exists(), "the one DerivedData every platform used to share is legacy now");
     }
 
     #[test]
