@@ -19,6 +19,7 @@ mod conf;
 mod keep;
 mod launch;
 mod provenance;
+mod reuse;
 
 use std::{
     fs,
@@ -973,6 +974,117 @@ struct Reuse<'a> {
     mcp_session: bool,
 }
 
+/// Installs a signed IPA over Apparition's pairing (Xcode's tunnel when that can't reach the device), then
+/// waits until the device reports this build. Returns the route a launch should use.
+async fn install_ipa(device: &TargetDevice, via: Via, signed_ipa: &Path, bundle_id: &str, git_stamp: &str, build_id: &str, sign_only: bool) -> Result<Via, String> {
+    let mut launch_via = via;
+    let mut done = false;
+    let mut queued = false;
+    if via != Via::Devicectl {
+        if let Some(paired) = &device.paired {
+            let attempt: Result<serde_json::Value, String> = async {
+                let mut tunnel = connect_or_repair(paired).await?;
+                let existing = tunnel.installed_app(&bundle_id).await.map_err(|e| api::describe(&e))?.is_some();
+                tunnel.install_signed_ipa(&signed_ipa, Some(&bundle_id), if existing { 20_000 } else { 0 }).await
+                    .map_err(|e| format!("Install through Apparition failed:\n    {}", api::describe(&e)))
+            }.await;
+            match attempt {
+                Ok(reply) => {
+                    if reply["closed"].as_bool() == Some(true) {
+                        println!("    closed the running app so its update applies now");
+                    }
+                    if reply["queued"].as_bool() == Some(true) {
+                        println!("    {} holds the update until the app is closed", device.name);
+                        queued = true;
+                    }
+                    done = true;
+                }
+                // A device that can't be reached over Apparition's pairing may still be reachable through Xcode's.
+                Err(message) if via == Via::Auto && is_transport_error(&message) => {
+                    println!("    Apparition's own route couldn't reach {}: {}", device.name, message.lines().last().unwrap_or("").trim());
+                    println!("    Trying Xcode's tunnel (devicectl) instead...");
+                }
+                Err(message) => return Err(message),
+            }
+        }
+    }
+    if !done {
+        install_with_devicectl(&device.udid, &signed_ipa)?;
+        launch_via = Via::Devicectl;
+        println!("    installed through Xcode's tunnel (devicectl)");
+    }
+    // installd can say it is done, or hold the update, while the old build is still what is on the
+    // device: launching then starts the previous build. Wait until the device reports this one.
+    if done && !git_stamp.is_empty() && !sign_only {
+        if let Some(paired) = &device.paired {
+            await_installed_build(paired, &device.name, &bundle_id, &git_stamp, &build_id, queued).await?;
+        }
+    }
+    Ok(launch_via)
+}
+
+/// Installs, and launches when asked, a kept signed build that matches the sources just fingerprinted, in
+/// place of building. The device already holding that exact build is not installed over again. None
+/// when something needed to launch it (a debug session's token) is missing, so the caller builds.
+async fn reuse_kept(r: &Reuse<'_>, hit: &reuse::Hit, state: &Path) -> Result<Option<Launched>, String> {
+    let Reuse { o, conf, device, platform, build_dir, .. } = *r;
+    let m = &hit.manifest;
+    let Some(bundle_id) = m["app"]["bundleId"].as_str() else { return Ok(None) };
+    let git_stamp = m["app"]["build"].as_str().unwrap_or_default();
+    let key_id = m["keyId"].as_str().filter(|k| !k.is_empty());
+    let has_server = m["deploy"]["hasServer"].as_bool() == Some(true) && conf.get("DEBUGTRACE_SERVER") != Some("off");
+    let ledger = conf.get("DEBUGTRACE_KEY_DIR").map(PathBuf::from).unwrap_or_else(|| state.join("debugtrace/keys"));
+    let command_token = key_id.and_then(|id| fs::read(ledger.join(format!("{id}.json"))).ok())
+        .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
+        .and_then(|v| v["commandToken"].as_str().map(String::from));
+    if r.mcp_session && has_server && command_token.is_none() { return Ok(None) }
+
+    println!("==> Reusing kept build {} ({git_stamp}): the sources, arguments and toolchain are unchanged (--rebuild to force)", &hit.build_id[..hit.build_id.len().min(8)]);
+    let _ = std::io::stdout().flush();
+    fs::copy(&hit.ipa, &r.signed_ipa).map_err(|e| format!("couldn't copy the kept build: {e}"))?;
+    let mut launch_via = r.via;
+    let already = match &device.paired {
+        Some(paired) => build_applied(installed_app(paired, bundle_id).await.as_ref(), &hit.build_id),
+        None => false,
+    };
+    if already {
+        println!("==> {} already holds this build; not installing it again", device.name);
+        if let Some(paired) = &device.paired {
+            if o.run {
+                if let Ok(mut tunnel) = connect_or_repair(paired).await { let _ = tunnel.close_running(bundle_id).await; }
+            }
+        }
+    } else {
+        println!("==> Installing to {}...", device.name);
+        let _ = std::io::stdout().flush();
+        launch_via = install_ipa(device, r.via, &r.signed_ipa, bundle_id, git_stamp, &hit.build_id, false).await?;
+    }
+    let record = serde_json::json!({
+        "format": "apparition-deploy/1", "fingerprint": m["source"]["before"]["fingerprint"],
+        "buildId": hit.build_id, "build": git_stamp, "bundleId": bundle_id, "udid": device.udid, "platform": platform,
+        "configuration": o.config, "inject": o.inject, "backend": r.backend, "keyId": key_id,
+        "hasDebugtrace": m["deploy"]["hasDebugtrace"], "hasServer": m["deploy"]["hasServer"],
+        "signedIpaSha256": m["artifact"]["sha256"], "appName": m["deploy"]["appName"],
+    });
+    let _ = fs::remove_file(build_dir.join("last-deploy.json"));
+    fs::write(build_dir.join("last-deploy.json"), record.to_string()).map_err(|e| format!("couldn't record the install: {e}"))?;
+
+    let mut launched = Launched::None;
+    if o.run {
+        launched = launch_app(&Launch {
+            o, device, via: launch_via, bundle_id, app_name: m["deploy"]["appName"].as_str().map(String::from), log_app: r.log_app, mcp_session: r.mcp_session,
+            has_debugtrace: m["deploy"]["hasDebugtrace"].as_bool() == Some(true), has_server, command_token, key_id,
+            inject_dir: Some(build_dir.join("inject")).filter(|d| o.inject && d.is_dir()).as_deref(), platform, root: r.root, build_dir, state,
+        }).await.unwrap_or_else(Launched::Failed);
+    }
+    println!();
+    println!("  {:<12} {bundle_id}", "App:");
+    println!("  {:<12} {git_stamp} (build {})", "Build:", hit.build_id);
+    println!("  {:<12} reused a kept build, not rebuilt: {}", "Status:", if already { format!("already on {}", device.name) } else { format!("✓ installed on {}", device.name) });
+    println!("  {:<12} {}", "IPA:", r.signed_ipa.display());
+    Ok(Some(launched))
+}
+
 /// Launches the build already on the device when it is this run's: the sources (every git checkout and
 /// package the app builds from, with uncommitted changes), the `xcodebuild` arguments, the toolchain and
 /// the builder match what `build/last-deploy.json` recorded, the signed IPA is the one recorded, and the
@@ -1299,6 +1411,44 @@ impl Build {
             }
             let arguments: Vec<u8> = xcb.iter().flat_map(|a| a.bytes().chain([0])).collect();
             before = Some(provenance::snapshot(&root, Some(&arguments), Some(&env))?);
+            // The same sources, packages and arguments as a build already kept for this platform: install that
+            // one instead of compiling again. A package that moved (RAVESDK's HEAD) is a different fingerprint.
+            if !o.rebuild && !o.unsigned && !mac && input_ipa.is_none() {
+                let kept_store = conf.get("APPARITION_BUILD_DIR").map(PathBuf::from)
+                    .unwrap_or_else(|| conf.get("XDG_STATE_HOME").map(PathBuf::from).unwrap_or_else(|| home().join(".local/state")).join("apparition/builds"));
+                if let Some(fingerprint) = before.as_ref().and_then(|b| b["fingerprint"].as_str()) {
+                    let hit = reuse::find(&kept_store, &reuse::Query {
+                        fingerprint, platform: &platform, configuration: o.config, bundle_id: conf.get("BUILD_BUNDLE_ID"), inject: o.inject, backend: &backend,
+                    });
+                    let current = profile_path.as_ref().and_then(|p| fs::read(p).ok()).and_then(|b| reuse::profile_info(&b)).map(|p| p.uuid);
+                    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|t| t.as_secs() as i64).unwrap_or(0);
+                    // Installing needs the profile to carry this device; only keeping a build needs it to be the current, unexpired one.
+                    let udid = device.as_ref().map(|d| d.udid.as_str());
+                    let fits = hit.as_ref().and_then(|h| reuse::ipa_profile(&h.ipa)).is_some_and(|p| reuse::profile_fits(&p, current.as_deref(), udid, now));
+                    if let (Some(hit), true) = (hit, fits) {
+                        match device.as_ref() {
+                            Some(device) if !no_deploy => {
+                                let reuse = Reuse {
+                                    o: &o, conf: &conf, device, via, platform: &platform, root: &root, build_dir: &build_dir, derived_data: &derived_data,
+                                    backend: &backend, signed_ipa: build_dir.join(format!("{target}-signed.ipa")), log_app, mcp_session,
+                                };
+                                let state = conf.get("XDG_STATE_HOME").map(PathBuf::from).unwrap_or_else(|| home().join(".local/state"));
+                                if let Some(launched) = reuse_kept(&reuse, &hit, &state).await? {
+                                    return finish_reused(launched, device);
+                                }
+                            }
+                            _ if no_deploy => {
+                                println!("==> Build {} ({}) of {platform} is already kept for these sources: nothing to build (--rebuild to force)",
+                                    &hit.build_id[..hit.build_id.len().min(8)], hit.manifest["app"]["build"].as_str().unwrap_or("?"));
+                                println!("  {:<12} {}", "Build ID:", hit.build_id);
+                                println!("  {:<12} reused: already kept", "Status:");
+                                return Ok(());
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+            }
             let xcodebuild = |extra: &[&str]| {
                 let mut command = Command::new("xcodebuild");
                 command.env_clear().envs(env.iter().map(|(k, v)| (k, v))).current_dir(&root).args(extra).args(&xcb);
@@ -1554,7 +1704,21 @@ impl Build {
             key_id: credential.as_ref().map(|c| c.key_id.as_str()), platform: &platform, configuration: o.config,
             original_bundle_id: &original_bundle_id, symbols: symbols.as_deref(),
             signing: if o.unsigned && !mac { profile_path.as_ref().and_then(|p| fs::read(p).ok()).as_deref().and_then(signing_hint) } else { None },
+            deploy: (!o.unsigned && !mac && !sign_only).then(|| serde_json::json!({
+                "inject": o.inject, "backend": backend, "hasDebugtrace": has_debugtrace, "hasServer": has_server,
+                "appName": bundle::read_info(&info_path).ok().and_then(|i| bundle::string(&i, "CFBundleDisplayName").or_else(|| bundle::string(&i, "CFBundleName"))),
+                "profileUuid": profile_path.as_ref().and_then(|p| fs::read(p).ok()).and_then(|b| reuse::profile_info(&b)).map(|p| p.uuid),
+            })),
         }).map_err(|e| format!("Build manifest: {e}"))?;
+        // Age out old kept builds: each platform keeps its newest however old (never infinite otherwise).
+        {
+            let days = keep::max_age_days(conf.get("APPARITION_BUILD_MAX_AGE_DAYS").or(std::env::var("APPARITION_BUILD_MAX_AGE_DAYS").ok().as_deref()));
+            let dsyms = conf.get("DEBUGTRACE_DSYM_DIR").map(PathBuf::from).unwrap_or_else(|| state.join("debugtrace/dsyms"));
+            let pruned = keep::prune(&store, &dsyms, days, &std::collections::BTreeSet::from([build_id.clone()]), false);
+            if !pruned.removed.is_empty() {
+                println!("==> Aged out {} kept build(s) older than {days} days ({} MB); each platform keeps its newest", pruned.removed.len(), pruned.freed_bytes / 1_000_000);
+            }
+        }
         // Said now, not only in the report: the Store ties the kept build to its job by this line.
         println!("  {:<12} {build_id}", "Build ID:");
         let _ = std::io::stdout().flush();
@@ -1566,48 +1730,8 @@ impl Build {
             let device = device.as_ref().ok_or("no device to install to")?;
             println!("==> Installing to {}...", device.name);
             let _ = std::io::stdout().flush();
-            let mut done = false;
-            let mut queued = false;
-            if via != Via::Devicectl {
-                if let Some(paired) = &device.paired {
-                    let attempt: Result<serde_json::Value, String> = async {
-                        let mut tunnel = connect_or_repair(paired).await?;
-                        let existing = tunnel.installed_app(&bundle_id).await.map_err(|e| api::describe(&e))?.is_some();
-                        tunnel.install_signed_ipa(&signed_ipa, Some(&bundle_id), if existing { 20_000 } else { 0 }).await
-                            .map_err(|e| format!("Install through Apparition failed:\n    {}", api::describe(&e)))
-                    }.await;
-                    match attempt {
-                        Ok(reply) => {
-                            if reply["closed"].as_bool() == Some(true) {
-                                println!("    closed the running app so its update applies now");
-                            }
-                            if reply["queued"].as_bool() == Some(true) {
-                                println!("    {} holds the update until the app is closed", device.name);
-                                queued = true;
-                            }
-                            done = true;
-                        }
-                        // A device that can't be reached over Apparition's pairing may still be reachable through Xcode's.
-                        Err(message) if via == Via::Auto && is_transport_error(&message) => {
-                            println!("    Apparition's own route couldn't reach {}: {}", device.name, message.lines().last().unwrap_or("").trim());
-                            println!("    Trying Xcode's tunnel (devicectl) instead...");
-                        }
-                        Err(message) => return Err(message),
-                    }
-                }
-            }
-            if !done {
-                install_with_devicectl(&device.udid, &signed_ipa)?;
-                launch_via = Via::Devicectl;
-                println!("    installed through Xcode's tunnel (devicectl)");
-            }
-            // installd can say it is done, or hold the update, while the old build is still what is on the
-            // device: launching then starts the previous build. Wait until the device reports this one.
-            if done && !git_stamp.is_empty() && !sign_only {
-                if let Some(paired) = &device.paired {
-                    await_installed_build(paired, &device.name, &bundle_id, &git_stamp, &build_id, queued).await?;
-                }
-            }
+            let outcome = install_ipa(device, via, &signed_ipa, &bundle_id, &git_stamp, &build_id, sign_only).await?;
+            launch_via = outcome;
             installed = true;
             if !sign_only && !mac && !o.unsigned && !git_stamp.is_empty() {
                 let record = serde_json::json!({

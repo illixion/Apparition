@@ -170,6 +170,10 @@ pub struct Publish<'a> {
     pub symbols: Option<&'a Path>,
     /// For an unsigned build, the profile the device should sign it with (`signing_hint`).
     pub signing: Option<Value>,
+    /// What a later install of this build needs to launch it without rebuilding: whether it was an
+    /// `--inject` build and its backend, whether it links DebugTrace and its server, the app name and the
+    /// provisioning profile it was signed with. None for a build that is not reusable (unsigned, re-sign).
+    pub deploy: Option<Value>,
 }
 
 /// Copies the artifact into the build store under its digest and writes its manifest, all
@@ -237,6 +241,7 @@ pub fn publish(p: Publish) -> Result<PathBuf, String> {
             "source": source,
             "origin": { "kind": if p.before.is_some() && p.after.is_some() { "build-and-sign" } else { "resign" } },
             "signing": p.signing,
+            "deploy": p.deploy,
         });
         let mut file = super::private_file(&stage.join("manifest.json"))?;
         std::io::Write::write_all(&mut file, serde_json::to_string_pretty(&manifest).map_err(|e| e.to_string())?.as_bytes()).map_err(|e| e.to_string())?;
@@ -248,4 +253,118 @@ pub fn publish(p: Publish) -> Result<PathBuf, String> {
         let _ = fs::remove_dir_all(&stage);
     }
     result
+}
+
+/// What `prune` decided; `dry_run` reports without deleting.
+#[derive(Debug, Default, PartialEq)]
+pub struct Pruned {
+    pub removed: Vec<String>,
+    pub kept: usize,
+    pub freed_bytes: u64,
+}
+
+/// Default and limits of the kept-build age-out: never infinite, never so short a build vanishes
+/// while it is still being installed.
+pub const DEFAULT_MAX_AGE_DAYS: u64 = 14;
+pub const MAX_AGE_DAYS: u64 = 365;
+
+/// The configured age in days, clamped to 1..=365 (a missing or unparsable value is the default).
+pub fn max_age_days(configured: Option<&str>) -> u64 {
+    configured.and_then(|v| v.trim().parse::<u64>().ok()).filter(|d| *d > 0).unwrap_or(DEFAULT_MAX_AGE_DAYS).clamp(1, MAX_AGE_DAYS)
+}
+
+/// Ages out kept builds. Each app keeps **its newest build for every platform** (per bundle ID,
+/// platform, configuration and signing mode) however old, so every device can be updated from a
+/// kept build; any other build is removed once its manifest is older than `max_age_days`, with the
+/// dSYMs archived for it. A branch is not a key: a build on another branch is one more version of
+/// the same slot, so it replaces the older one rather than adding a second. `protected` ids
+/// (an installed build) survive regardless. Unreadable manifests are left alone.
+pub fn prune(store: &Path, dsyms: &Path, max_age_days: u64, protected: &BTreeSet<String>, dry_run: bool) -> Pruned {
+    let mut result = Pruned::default();
+    let Ok(read) = fs::read_dir(store) else { return result };
+    let max_age = std::time::Duration::from_secs(max_age_days.clamp(1, MAX_AGE_DAYS) * 86_400);
+    // slot -> builds, with the manifest's age and size.
+    let mut slots: BTreeMap<(String, String, String, bool), Vec<(String, std::time::Duration, u64, String)>> = BTreeMap::new();
+    for entry in read.flatten() {
+        let Some(id) = entry.file_name().to_str().map(String::from) else { continue };
+        if id.starts_with('.') || !entry.file_type().is_ok_and(|t| t.is_dir()) { continue }
+        let manifest_path = entry.path().join("manifest.json");
+        let Some(manifest) = fs::read(&manifest_path).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()) else { continue };
+        let (Some(bundle), Some(platform)) = (manifest["app"]["bundleId"].as_str(), manifest["platform"].as_str()) else { continue };
+        let age = manifest_path.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok()).unwrap_or_default();
+        let bytes = manifest["artifact"]["bytes"].as_u64().unwrap_or(0);
+        let key = (bundle.to_string(), platform.to_lowercase(), manifest["configuration"].as_str().unwrap_or("").to_string(), !manifest["signing"].is_null());
+        slots.entry(key).or_default().push((id, age, bytes, bundle.to_string()));
+    }
+    for builds in slots.values_mut() {
+        builds.sort_by_key(|b| b.1); // newest (smallest age) first
+        for (index, (id, age, bytes, bundle)) in builds.iter().enumerate() {
+            if index == 0 || *age <= max_age || protected.contains(id) {
+                result.kept += 1;
+                continue;
+            }
+            if !dry_run {
+                if fs::remove_dir_all(store.join(id)).is_err() { result.kept += 1; continue }
+                let _ = fs::remove_dir_all(dsyms.join(format!("{bundle}@{id}")));
+            }
+            result.freed_bytes += bytes;
+            result.removed.push(id.clone());
+        }
+    }
+    result
+}
+
+#[cfg(test)]
+mod prune_tests {
+    use super::*;
+
+    fn build(store: &Path, id: &str, bundle: &str, platform: &str, days_old: u64) {
+        let dir = store.join(id);
+        fs::create_dir_all(&dir).unwrap();
+        let manifest = dir.join("manifest.json");
+        fs::write(&manifest, json!({ "app": { "bundleId": bundle }, "platform": platform, "configuration": "Release",
+            "artifact": { "bytes": 10 }, "signing": null }).to_string()).unwrap();
+        let when = std::time::SystemTime::now() - std::time::Duration::from_secs(days_old * 86_400);
+        fs::File::options().write(true).open(&manifest).unwrap().set_modified(when).unwrap();
+    }
+
+    #[test]
+    fn the_newest_build_of_every_platform_survives_however_old() {
+        let (store, dsyms) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        build(store.path(), "a1", "com.x", "visionOS", 100);
+        build(store.path(), "a2", "com.x", "iOS", 90);
+        build(store.path(), "a3", "com.x", "tvOS", 80);
+        build(store.path(), "b1", "com.y", "visionOS", 70);
+        let out = prune(store.path(), dsyms.path(), 14, &BTreeSet::new(), false);
+        assert!(out.removed.is_empty(), "{out:?}");
+        assert_eq!(out.kept, 4);
+    }
+
+    #[test]
+    fn older_builds_of_a_slot_age_out_and_a_branch_is_not_a_slot() {
+        let (store, dsyms) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        build(store.path(), "new", "com.x", "visionOS", 1);
+        build(store.path(), "recent", "com.x", "visionOS", 10);
+        build(store.path(), "old", "com.x", "visionOS", 30);
+        build(store.path(), "older", "com.x", "visionOS", 60);
+        fs::create_dir_all(dsyms.path().join("com.x@old")).unwrap();
+        let dry = prune(store.path(), dsyms.path(), 14, &BTreeSet::new(), true);
+        assert_eq!(dry.removed.len(), 2);
+        assert!(store.path().join("old").exists(), "a dry run deletes nothing");
+        let out = prune(store.path(), dsyms.path(), 14, &BTreeSet::new(), false);
+        assert_eq!(out.removed.len(), 2);
+        assert!(store.path().join("new").exists() && store.path().join("recent").exists());
+        assert!(!store.path().join("old").exists() && !dsyms.path().join("com.x@old").exists());
+    }
+
+    #[test]
+    fn a_protected_build_survives_and_the_age_is_never_infinite() {
+        let (store, dsyms) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        build(store.path(), "new", "com.x", "iOS", 1);
+        build(store.path(), "installed", "com.x", "iOS", 50);
+        build(store.path(), "ancient", "com.x", "iOS", 400);
+        let out = prune(store.path(), dsyms.path(), 0, &BTreeSet::from(["installed".to_string()]), false);
+        assert_eq!(out.removed, vec!["ancient".to_string()]);
+        assert_eq!((max_age_days(None), max_age_days(Some("0")), max_age_days(Some("9999")), max_age_days(Some("30"))), (14, 14, 365, 30));
+    }
 }
