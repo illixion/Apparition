@@ -11,6 +11,8 @@
 //! A Mac app (`PLATFORM=macOS`) is built, signed with its target's .entitlements and kept as
 //! `build/<Name>-macOS.app`, as `build-and-sign` does; it is never installed or launched.
 //!
+//! Package macros need `TRUSTED_MACROS` (see `macros`).
+//!
 //! Not here yet (`build-and-sign` still does them): `--distribution`, and the conf keys
 //! `EXTRA_ENTITLEMENTS_PLIST` and `ASSOCIATED_DOMAINS`, which no repo sets.
 
@@ -18,6 +20,7 @@ mod bundle;
 mod conf;
 mod keep;
 mod launch;
+mod macros;
 mod parallel;
 mod provenance;
 mod reuse;
@@ -45,7 +48,8 @@ apparition build: build, sign, keep and install the app of the repo you're in (b
 
 Reads ~/.config/build-signing/global.conf and the repo's (scripts/)build-signing.conf. Signs with
 the conf's .p12 and profile, keeps the build (and its dSYMs) in the build store, installs it over
-Apparition's own pairing with the device, and with --run, launches it. By default, Xcode's
+Apparition's own pairing with the device, and with --run, launches it. TRUSTED_MACROS in the conf
+approves package macros, as (\"package@<full git revision>\" ...). By default, Xcode's
 tunnel (devicectl) takes over if Apparition's route fails. --via selects the route for install
 and ordinary launch. --log streams the console to build/device-console.log, --mcp makes the
 launch a debug session for the `apps` tools (MCP_DEFAULT=on makes every --run one), and --jit
@@ -765,6 +769,14 @@ fn xcodebuild_args(conf: &Conf, o: &Options, platform: &str, derived_data: &Path
     Ok(xcb)
 }
 
+/// What a kept build is keyed on: the arguments, and the macro approvals it was built under, so a
+/// changed list builds (and checks) again.
+fn fingerprint_arguments(conf: &Conf, arguments: &[String]) -> Vec<u8> {
+    let approvals = conf.trusted_macros.iter()
+        .flat_map(|list| std::iter::once("TRUSTED_MACROS").chain(list.iter().map(String::as_str)));
+    arguments.iter().map(String::as_str).chain(approvals).flat_map(|a| a.bytes().chain([0])).collect()
+}
+
 /// What launching an installed app needs, from a build just made or from the one kept for the checkout.
 struct Launch<'a> {
     o: &'a Options,
@@ -1118,7 +1130,7 @@ async fn reuse_deploy(r: &Reuse<'_>) -> Result<Option<Launched>, String> {
     let (Some(bundle_id), Some(build), Some(fingerprint)) = (kept["bundleId"].as_str(), kept["build"].as_str(), kept["fingerprint"].as_str()) else { return Ok(None) };
     if conf.get("BUILD_BUNDLE_ID").is_some_and(|wanted| wanted != bundle_id) { return Ok(None) }
     if file_digest(&r.signed_ipa).ok().map(|d| d.0).as_deref() != kept["signedIpaSha256"].as_str() { return Ok(None) }
-    let arguments: Vec<u8> = xcodebuild_args(conf, o, platform, r.derived_data, r.backend)?.iter().flat_map(|a| a.bytes().chain([0])).collect();
+    let arguments = fingerprint_arguments(conf, &xcodebuild_args(conf, o, platform, r.derived_data, r.backend)?);
     let now = provenance::snapshot(root, Some(&arguments), Some(&conf.environment))?;
     if now["fingerprint"].as_str() != Some(fingerprint) { return Ok(None) }
 
@@ -1219,6 +1231,9 @@ pub async fn run(args: &[String]) -> Result<(), crate::Error> {
         if build.log_started {
             eprintln!("Full log: {}", build.log_file.display());
         }
+        if let Some(hint) = &build.hint {
+            eprintln!("\n{hint}");
+        }
     }
     result.map_err(|_| crate::fail("the build failed"))
 }
@@ -1230,6 +1245,8 @@ struct Build {
     show_log: bool,
     /// Whether this run wrote the log (a failure points at it).
     log_started: bool,
+    /// What to do about the failure, printed last.
+    hint: Option<String>,
 }
 
 /// What the report says about the launch.
@@ -1368,6 +1385,8 @@ impl Build {
                 "profile": profile_path, "certificate": conf.get("DEV_P12_PATH"),
                 "profileDevices": profile.as_deref().map(profile_devices).unwrap_or_default(),
             });
+            let mut plan = plan;
+            if let Some(list) = &conf.trusted_macros { plan["trustedMacros"] = serde_json::json!(list); }
             println!("{plan}");
             return Ok(());
         }
@@ -1440,7 +1459,7 @@ impl Build {
                 conf.run_hook(&resolved, &log)?;
                 self.show_log = false;
             }
-            let arguments: Vec<u8> = xcb.iter().flat_map(|a| a.bytes().chain([0])).collect();
+            let arguments = fingerprint_arguments(&conf, &xcb);
             before = Some(provenance::snapshot(&root, Some(&arguments), Some(&env))?);
             drop(hook_lock);
             // The same sources, packages and arguments as a build already kept for this platform: install that
@@ -1489,10 +1508,30 @@ impl Build {
             println!("==> Building for {platform} ({}){}...", o.config, if o.inject { " for live patching" } else { "" });
             let _ = std::io::stdout().flush();
             self.show_log = true;
+            let packages = macros::packages_dir(&xcb, &derived_data, &root);
+            // Macro approvals: resolve first, so what is checked is what gets built, and the build may
+            // not move off it.
+            let mut approved: &[&str] = &[];
+            if let Some(list) = &conf.trusted_macros {
+                self.show_log = false;
+                let trusted = macros::parse(list)?;
+                self.show_log = true;
+                run_logged(xcodebuild(&["-resolvePackageDependencies"]).arg("-quiet"), &log, "resolving the Swift packages")?;
+                self.show_log = false;
+                if macros::check(&packages, &trusted, &conf.label(), &env)? {
+                    approved = &["-skipMacroValidation", "-disableAutomaticPackageResolution"];
+                }
+                self.show_log = true;
+            }
             // Not -quiet for --inject: the compiler's command lines in the log are what
             // `inject` replays to compile a patch as the app was compiled.
             let mut command = if o.inject { xcodebuild(&[]) } else { xcodebuild(&["-quiet"]) };
-            run_logged(command.arg("build"), &log, "xcodebuild")?;
+            if let Err(error) = run_logged(command.args(approved).arg("build"), &log, "xcodebuild") {
+                let text = String::from_utf8_lossy(&fs::read(&self.log_file).unwrap_or_default()).into_owned();
+                let trusted = conf.trusted_macros.as_deref().and_then(|list| macros::parse(list).ok());
+                self.hint = macros::refusal_hint(&text, &packages, trusted.as_deref(), &conf.label(), &env);
+                return Err(error);
+            }
             self.show_log = false;
             println!("  Build succeeded.");
 

@@ -123,6 +123,7 @@ BUILD_BUNDLE_ID="com.example.myapp"
 DEVICE_NAME="My iPhone"             # as `apparition devices` lists it
 # PRE_BUILD_HOOK="scripts/fetch-deps.sh"
 # EXTRA_BUILD_SETTINGS=('SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) MY_FLAG')
+# TRUSTED_MACROS=("swift-perception@<full 40-character git revision>")   # see "Package macros"
 ```
 
 The Developer tab's **Add a project** writes a minimal conf (project, scheme, platform, device; no
@@ -142,6 +143,35 @@ certificates or passwords) when the checkout has none, and never replaces an exi
   repo's conf.
 - Repo-specific behaviour (`PRE_BUILD_HOOK`, `EXTRA_BUILD_SETTINGS`, aliases) belongs in the conf,
   never in the Store.
+
+### Package macros
+
+A Swift package macro is a program that runs on this Mac during the build. Xcode asks before running
+one from a package it hasn't seen; `xcodebuild` can't ask, so the build fails with `Macro "…" from
+package "…" must be enabled before it can be used`. Approve packages in the project's conf, each at
+one full git revision:
+
+```sh
+TRUSTED_MACROS=("swift-perception@597afd46249f4a71885b95d26b26cc5b893daf32")
+```
+
+The failed build prints this line ready to paste. Read the package's macro code first. With the key
+set, `apparition build` resolves the packages, asks SwiftPM which of them declare a macro target, and
+only when every one is listed at the revision checked out does it pass `-skipMacroValidation` (with
+`-disableAutomaticPackageResolution`, so the build can't move off what was checked). Otherwise it
+stops before building and names the package, revision and URL. An update to a listed package stops
+the build again until you approve the new revision.
+
+- Packages referenced by a local path are your own code and aren't listed; Xcode doesn't ask about
+  them either. A git package on a `file://` URL is listed like any other.
+- Xcode's own "Trust & Enable" list is neither read nor changed.
+- A macro package the key can't pin (a registry package) is refused.
+- The check trusts what `swift package dump-package` says the manifest declares. A manifest written
+  to show Xcode a macro it hides from that command would get through, so the list is a guard against
+  unnoticed macros, not a sandbox for a package you don't trust.
+- Without the key nothing changes. With it, each build resolves first: about 1 to 2 seconds on a
+  warm checkout on an idle Mac.
+- Build-tool plugins have the same Xcode check and no key yet.
 
 A project is added from the Developer tab (**Add a project**, or **Advanced: register a project by
 hand**) or by editing `config.json`. Adding one validates the checkout, writes `config.json`

@@ -17,8 +17,8 @@ const NAMES: &[&str] = &[
 ];
 
 /// Sources the confs in `bash` and writes, to fd 3, NUL-separated: each set variable of
-/// `NAMES` as name, value; then `EXTRA_BUILD_SETTINGS`, its count and items; then the
-/// exported environment. The confs' own output goes to stderr.
+/// `NAMES` as name, value; then `EXTRA_BUILD_SETTINGS`, its count and items;
+/// `TRUSTED_MACROS`, its count (-1 when unset) and items; then the exported environment. The confs' own output goes to stderr.
 const DUMP: &str = r#"
 exec 3>&1 1>&2
 global="$1"; repo="$2"; shift 2
@@ -34,6 +34,13 @@ if [ -n "${EXTRA_BUILD_SETTINGS+x}" ]; then
 else
     printf '0\0' >&3
 fi
+# declare -p: bash 3.2 reads an empty array as unset, and () still means "check".
+if declare -p TRUSTED_MACROS >/dev/null 2>&1; then
+    printf '%s\0' "${#TRUSTED_MACROS[@]}" >&3
+    [ "${#TRUSTED_MACROS[@]}" -eq 0 ] || for item in "${TRUSTED_MACROS[@]}"; do printf '%s\0' "$item" >&3; done
+else
+    printf '%s\0' -1 >&3
+fi
 /usr/bin/env -0 >&3
 "#;
 
@@ -44,6 +51,8 @@ pub struct Conf {
     pub repo: Option<PathBuf>,
     values: HashMap<String, String>,
     pub extra_build_settings: Vec<String>,
+    /// `TRUSTED_MACROS`, None when no conf sets it. See `macros`.
+    pub trusted_macros: Option<Vec<String>>,
     /// What the confs exported (`DEVELOPER_DIR`, a `PATH`), for `xcodebuild` and the tools.
     pub environment: Vec<(String, String)>,
 }
@@ -148,6 +157,12 @@ fn parse(output: &[u8]) -> Result<Conf, String> {
     for _ in 0..count {
         conf.extra_build_settings.push(fields.next().ok_or("the build config's reader stopped early")?);
     }
+    let count: i64 = fields.next().and_then(|c| c.parse().ok()).ok_or("the build config's reader stopped early")?;
+    if count >= 0 {
+        let items: Vec<String> = fields.by_ref().take(count as usize).collect();
+        if items.len() != count as usize { return Err("the build config's reader stopped early".into()) }
+        conf.trusted_macros = Some(items);
+    }
     conf.environment = fields.filter_map(|entry| {
         let (key, value) = entry.split_once('=')?;
         Some((key.to_string(), value.to_string()))
@@ -186,11 +201,25 @@ ROOT_SEEN="$PROJECT_ROOT"
         assert_eq!(conf.extra_build_settings, ["A=1 2", "B=$(inherited) C"]);
         assert!(conf.environment.iter().any(|(k, v)| k == "DEVELOPER_DIR" && v == "/Applications/Xcode-beta.app"));
         assert_eq!(conf.get("PROJECT_PATH"), None);
+        assert_eq!(conf.trusted_macros, None);
         assert!(conf.label().ends_with("scripts/build-signing.conf"));
 
         let plain = Conf::load(&repo, &global, &[]).unwrap();
         assert_eq!(plain.get("PLATFORM"), Some("visionOS"));
         assert_eq!(plain.get("DEVICE_NAME"), Some("AVP"));
+    }
+
+    #[test]
+    fn trusted_macros_is_a_list_that_a_repo_can_add_to() {
+        let dir = tempfile::tempdir().unwrap();
+        let global = dir.path().join("global.conf");
+        write(&global, "TRUSTED_MACROS=('a@1')\n");
+        write(&dir.path().join("build-signing.conf"), "TRUSTED_MACROS+=('b@2')\nexport MARKER=after\n");
+        let conf = Conf::load(dir.path(), &global, &[]).unwrap();
+        assert_eq!(conf.trusted_macros.as_deref(), Some(&["a@1".to_string(), "b@2".to_string()][..]));
+        assert!(conf.environment.iter().any(|(k, v)| k == "MARKER" && v == "after"));
+        write(&dir.path().join("build-signing.conf"), "TRUSTED_MACROS=()\n");
+        assert_eq!(Conf::load(dir.path(), &global, &[]).unwrap().trusted_macros, Some(Vec::new()));
     }
 
     #[test]

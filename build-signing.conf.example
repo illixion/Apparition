@@ -22,6 +22,10 @@ esac
 # build so the version and linked core match the checkout being stamped into the app.
 PRE_BUILD_HOOK="export PATH=\"$HOME/.cargo/bin:/opt/homebrew/bin:/usr/bin:/bin\"; xcodegen generate --quiet && scripts/build-core.sh ${CORE_PLATFORM:?Unsupported platform alias}"
 
+# A project whose packages run Swift macros approves each one at a full git revision, or the
+# command-line build fails (docs/STORE.md, "Package macros"):
+# TRUSTED_MACROS=("swift-perception@<full 40-character git revision>")
+
 SCHEME_NAME="${SCHEME_NAME:-Apparition}"
 TARGET_NAME="${TARGET_NAME:-Apparition}"
 BUILD_BUNDLE_ID="${BUILD_BUNDLE_ID:-com.illixion.apparition}"
