@@ -88,9 +88,10 @@ anisette = ["anisette-server", "dep:libc"]
 
 
 
+# Needs libc, which "anisette" brings: without it `cargo test --features desktop` skips the example.
 [[example]]
 name = "signin_e2e"
-required-features = ["desktop"]
+required-features = ["desktop", "anisette"]
 
 [dev-dependencies]
 rand = "0.8"
