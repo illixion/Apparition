@@ -49,10 +49,14 @@ pub fn outcome(lines: &[String]) -> (Option<String>, bool) {
 /// `APPARITION_NICE=0` leaves it alone, another number sets that nice value.
 pub fn lower_priority() {
     let nice = std::env::var("APPARITION_NICE").ok().and_then(|v| v.parse::<i32>().ok()).unwrap_or(10);
+    // Builds only run on a Mac; the Windows installer compiles this too, and has no libc crate.
+    #[cfg(unix)]
     if nice > 0 {
         // SAFETY: setpriority only changes this process's scheduling priority.
         unsafe { libc::setpriority(libc::PRIO_PROCESS, 0, nice) };
     }
+    #[cfg(not(unix))]
+    let _ = nice;
 }
 
 pub fn run(args: &[String], platforms: &[String]) -> Result<(), String> {

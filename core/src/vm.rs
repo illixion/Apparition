@@ -1384,8 +1384,8 @@ mod tests {
     #[test]
     fn the_pinned_build_is_the_one_the_runner_verified() {
         let runner = include_str!("../../selfhost/macos-vm/main.swift");
-        let line = runner.lines().find(|l| l.starts_with("let verifiedBuilds")).unwrap();
-        let first = line.split('"').nth(1).unwrap();
+        let line = runner.lines().find(|l| l.contains("Profile(name: \"anisette\"")).unwrap();
+        let first = line.split("verifiedBuilds: [\"").nth(1).and_then(|l| l.split('"').next()).unwrap();
         assert_eq!(first, RESTORE_IMAGE.build);
         assert!(RESTORE_IMAGE.url.ends_with(&format!("_{}_{}_Restore.ipsw", RESTORE_IMAGE.version, RESTORE_IMAGE.build)));
     }
