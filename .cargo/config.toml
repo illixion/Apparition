@@ -9,3 +9,12 @@
 # carries the same cfg.
 [target.'cfg(target_arch = "aarch64")']
 rustflags = ["--cfg", "aes_armv8"]
+
+# Windows on ARM also needs the instructions at compile time: cpufeatures has no arm64 detection
+# for Windows and answers "no", so AES was software there whatever the cfg above (measured: AES-256-CBC
+# 37 MB/s, 806 with this). Cargo joins these with the flags above. Such a build doesn't check the CPU,
+# so it needs the ARMv8 crypto extensions. Windows calls them optional, but the Snapdragon PCs
+# Windows 11 runs on all have them, and a Raspberry Pi 4, which hasn't, lacks the ARMv8.1 it requires.
+# sha2 0.10 and sha1 0.10 stay software on arm64 either way.
+[target.aarch64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+aes,+sha2"]

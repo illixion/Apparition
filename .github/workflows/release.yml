@@ -347,7 +347,9 @@ jobs:
         if: steps.finished.outputs.cache-hit != 'true'
         with:
           workspaces: Apparition
-          key: windows-${{ matrix.arch }}-msvc
+          # "-asm": ARM64 builds OpenSSL with another Configure target (package-release.sh), which
+          # Cargo can't see, so a cache from before would keep the plain C one.
+          key: windows-${{ matrix.arch }}-msvc${{ matrix.arch == 'arm64' && '-asm' || '' }}
           cache-on-failure: true
           cache-bin: false
           save-if: ${{ env.SAVE_CACHE == 'true' }}

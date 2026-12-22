@@ -536,6 +536,7 @@ if has windows; then
     command -v nasm >/dev/null || export PATH="$PATH:/c/Strawberry/c/bin"
   esac
   for arch in ${WINDOWS_ARCHS:-x86_64}; do
+    build_env=()
     case "$arch" in
       # MSVC when this runs on Windows (CI's windows-2025 runner), like ARM64: one toolchain for
       # both release builds, the WebView2 loader linked in and the VC runtime too (installer/build.rs).
@@ -546,11 +547,19 @@ if has windows; then
       # TLS server handshake crashes: openssl/openssl#26239). /Gs in CPPFLAGS lands after those
       # flags, and no other build reads it (cc-rs would hand a plain CFLAGS to ring's clang).
       # Written -Gs, not /Gs: Git Bash rewrites a value starting with / into a Windows path.
-      arm64) target=aarch64-pc-windows-msvc; export CPPFLAGS="${CPPFLAGS:--Gs}" ;;
+      #
+      # OpenSSL also gets its assembly there (scripts/windows/openssl-clangasm; in plain C the
+      # companion channel is over ten times slower). PERL5* go to cargo alone: Git Bash's own
+      # perl tools would read them too. Cargo doesn't rebuild OpenSSL when they change, so a
+      # target folder built before this keeps the C one (cargo clean -p openssl-sys).
+      arm64) target=aarch64-pc-windows-msvc; export CPPFLAGS="${CPPFLAGS:--Gs}"
+        module_dir="$ROOT/scripts/windows/openssl-clangasm"
+        if command -v cygpath >/dev/null; then module_dir="$(cygpath -m "$module_dir")"; fi
+        build_env=("PERL5LIB=$module_dir" PERL5OPT=-MApparitionClangAsm) ;;
       *) echo "error: WINDOWS_ARCHS takes x86_64 and arm64, not $arch" >&2; exit 2 ;;
     esac
     echo "==> installer and desktop app for Windows ($arch)"
-    cargo build -q --release --locked --target "$target" "${both[@]}"
+    env ${build_env[@]+"${build_env[@]}"} cargo build -q --release --locked --target "$target" "${both[@]}"
     windows_runtime_check "target/$target/release/$bin.exe" "target/$target/release/apparition-app.exe"
     mkdir -p "$WORK/windows-$arch"
     # Windows is case-insensitive: apparition.exe collides with the desktop's Apparition.exe.
