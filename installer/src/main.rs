@@ -26,6 +26,7 @@ use apparition_core::{
     release,
 };
 use rootcause::prelude::*;
+mod android;
 mod inject;
 mod device_tools;
 mod developer;
@@ -43,6 +44,9 @@ Apparition: puts Apparition (or any IPA) on your devices, and is their companion
 
   apparition devices
       Devices on this network that are paired or waiting to pair.
+  apparition android <devices|connect|wifi|info|apps|install|launch|stop|logs|screenshot|pull|push|reboot|shell>
+      Android devices (a Quest too) over ADB: by cable through an installed adb, or over Wi-Fi
+      without one. `apparition android help` lists them.
   apparition apps [--device <name or UDID>] [--all] [--json]
       What a paired device has installed (user apps; --all for every app), with each app's
       version and build. Over this pairing's own tunnel, so it never asks a PIN and Xcode's
@@ -409,6 +413,7 @@ async fn run() -> ExitCode {
     }
     let result = match args.first().map(String::as_str) {
         Some("devices") => devices().await,
+        Some("android") => android::run(&args[1..]),
         Some("apps") => apps(&args[1..]).await,
         Some("push") => push(&args[1..]).await,
         Some("launch") => launch(&args[1..]).await,

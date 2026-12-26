@@ -56,6 +56,9 @@ dirs = { version = "6", optional = true }
 mdns-sd = { version = "0.21.5", optional = true }
 # This computer's LAN addresses, where a device knocks to wake it (relay.rs); mdns-sd uses it too.
 if-addrs = { version = "0.15", optional = true }
+# Android devices (android.rs). No "usb": it builds libusb in, which is LGPL.
+adb_client = { version = "4.0.1", default-features = false, optional = true }
+rand = { version = "0.8", optional = true }
 # Pairing a device with the companion (pairing.rs): RAVESDK's exchange, which needs a fixed
 # X25519 key in its tests and a plain HKDF.
 x25519-dalek = { version = "2", features = ["static_secrets"], optional = true }
@@ -78,7 +81,7 @@ windows-registry = { version = "0.6", optional = true }
 
 [features]
 # For the desktop installer and app; the headset's static library leaves it out.
-desktop = ["anisette-server", "dep:windows-registry", "dep:dirs", "dep:mdns-sd", "dep:if-addrs", "dep:x25519-dalek", "dep:hkdf", "dep:openssl", "dep:tokio-openssl", "tokio/time", "tokio/net", "tokio/io-util", "tokio/process"]
+desktop = ["anisette-server", "dep:windows-registry", "dep:dirs", "dep:mdns-sd", "dep:if-addrs", "dep:x25519-dalek", "dep:hkdf", "dep:openssl", "dep:tokio-openssl", "dep:adb_client", "dep:rand", "tokio/time", "tokio/net", "tokio/io-util", "tokio/process"]
 # The anisette v3 server (anisette/server.rs) on every platform: the desktop companion offers a third-party
 # server's anisette to paired devices through it (anisette/remote.rs).
 anisette-server = ["dep:axum", "dep:tokio-tungstenite", "tokio/net", "tokio/time", "tokio/sync"]

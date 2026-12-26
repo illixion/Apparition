@@ -60,6 +60,7 @@ desktop's `Apparition.exe` on a case-insensitive filesystem.
 | `certificates`, `app-ids` | Show what uses up a free account's two certificates and ten App IDs, and free one you choose after you confirm. |
 | `signing receive`, `send`, `hand-off`, `share`, `import` | Move the Apple ID's certificate key between your devices and computers; see [Sharing one certificate](PAIRING_AND_SIGNING.md#sharing-one-certificate). |
 | `forget <name or UDID>` | Forgets a paired device. |
+| `android <command>` | Android devices, a Quest among them, over ADB: see [Android devices](#android-devices). |
 | `apps [--device <name or UDID>] [--all] [--json]` | What a paired device has installed, with versions, over this pairing's own tunnel. A sleeping Apple TV stays asleep. |
 | `push <signed.ipa>` | Installs an IPA that is already signed for the device, as it is, with no re-signing. |
 | `uninstall <bundle ID>` | Removes an app and its data container. |
@@ -141,6 +142,29 @@ sent into Documents/Signing over the device's pairing, so the headset can sign w
 builds without a reinstall (`--p12 <file>... --profile <file>...` sends files you name). The
 Developer view's **Signing on devices** does it with a button. Apparition on the device asks for
 each .p12's password once; the passwords are never sent.
+
+## Android devices
+
+`apparition android` installs APKs and does basic troubleshooting on any Android device that has
+developer mode and USB debugging on. There is no signing or seven-day refresh: an APK installs as it is,
+and an update keeps the app's data as long as it is signed with the same key.
+
+A cabled device is reached through an installed `adb` (Android's platform-tools). `apparition android wifi`
+then has it listen on the network until it restarts, and Apparition reaches it there by itself, with or
+without `adb`. A device already listening is added with `apparition android connect <ip>`. The first time,
+allow debugging on the device.
+
+```sh
+apparition android devices
+apparition android wifi                      # once, with the cable in
+apparition android install app.apk --device 192.168.1.20:5555
+apparition android logs com.example.app --follow
+```
+
+`apparition android help` lists the rest: `info`, `apps`, `launch`, `stop`, `screenshot`, `pull`, `push`,
+`reboot` and `shell`. Nothing here uninstalls an app or clears its data.
+
+Wi-Fi ADB is not encrypted on most devices. Use it on a network you trust.
 
 ## Building it
 

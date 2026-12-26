@@ -47,6 +47,8 @@ pub mod watch;
 pub mod stop;
 #[cfg(feature = "desktop")]
 pub mod firewall;
+#[cfg(feature = "desktop")]
+pub mod android;
 #[cfg(feature = "anisette-server")]
 pub mod anisette;
 #[cfg(feature = "desktop")]
