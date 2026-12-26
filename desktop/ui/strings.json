@@ -6072,5 +6072,617 @@
         "value": "создать сопряжение"
       }
     }
+  },
+  "android_devices": {
+    "en": "Android, including Quest",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Android, auch Quest"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Android（Questを含む）"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Android, включая Quest"
+      }
+    }
+  },
+  "android_list": {
+    "en": "Android devices",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Android-Geräte"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Androidデバイス"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Устройства Android"
+      }
+    }
+  },
+  "android_how": {
+    "en": "Turn on developer mode and USB debugging, plug the device into this computer, and allow debugging when it asks. For a Quest, developer mode is in the Meta Horizon phone app.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Aktiviere den Entwicklermodus und USB-Debugging, schließe das Gerät an diesen Computer an und erlaube das Debugging, wenn es fragt. Bei einer Quest findest du den Entwicklermodus in der Meta-Horizon-App auf dem Smartphone."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "開発者モードとUSBデバッグをオンにしてこのコンピュータに接続し、確認が表示されたらデバッグを許可してください。Questの開発者モードは、スマートフォンのMeta Horizonアプリで設定します。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Включите режим разработчика и отладку по USB, подключите устройство к этому компьютеру и разрешите отладку, когда оно спросит. Для Quest режим разработчика включается в приложении Meta Horizon на телефоне."
+      }
+    }
+  },
+  "android_no_adb": {
+    "en": "A device on a cable needs adb, from Android’s platform-tools. A device already listening on the network can be added by its address.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Für ein Gerät am Kabel wird adb aus den Android platform-tools benötigt. Ein Gerät, das bereits im Netzwerk lauscht, kann über seine Adresse hinzugefügt werden."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ケーブル接続のデバイスには、Androidのplatform-toolsに含まれるadbが必要です。すでにネットワークで待ち受けているデバイスは、アドレスで追加できます。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Для устройства на кабеле нужен adb из Android platform-tools. Устройство, уже принимающее подключения по сети, можно добавить по адресу."
+      }
+    }
+  },
+  "android_add": {
+    "en": "Add over Wi-Fi",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Über WLAN hinzufügen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Wi-Fiで追加"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Добавить по Wi-Fi"
+      }
+    }
+  },
+  "android_connecting": {
+    "en": "Connecting… allow debugging on the device if it asks.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Verbinden … Erlaube das Debugging auf dem Gerät, wenn es fragt."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "接続中… 確認が表示されたら、デバイスでデバッグを許可してください。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Подключение… Если устройство спросит, разрешите отладку."
+      }
+    }
+  },
+  "android_ready": {
+    "en": "Ready",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Bereit"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "準備完了"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Готово"
+      }
+    }
+  },
+  "android_unauthorized": {
+    "en": "Allow debugging on it",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Debugging dort erlauben"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "デバイスで許可してください"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Разрешите отладку на нём"
+      }
+    }
+  },
+  "android_over_wifi": {
+    "en": "Wi-Fi, {address}",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "WLAN, {address}"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Wi-Fi、{address}"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Wi-Fi, {address}"
+      }
+    }
+  },
+  "android_install": {
+    "en": "Install APK…",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "APK installieren …"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "APKをインストール…"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Установить APK…"
+      }
+    }
+  },
+  "android_screenshot": {
+    "en": "Screenshot",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Bildschirmfoto"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "スクリーンショット"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Снимок экрана"
+      }
+    }
+  },
+  "android_wifi": {
+    "en": "Turn on Wi-Fi ADB",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "WLAN-ADB aktivieren"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Wi-Fi ADBをオンにする"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Включить ADB по Wi-Fi"
+      }
+    }
+  },
+  "android_wifi_starting": {
+    "en": "Turning on Wi-Fi ADB…",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "WLAN-ADB wird aktiviert …"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Wi-Fi ADBをオンにしています…"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Включаем ADB по Wi-Fi…"
+      }
+    }
+  },
+  "android_restart": {
+    "en": "Restart…",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Neu starten …"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "再起動…"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Перезагрузить…"
+      }
+    }
+  },
+  "android_restart_confirm": {
+    "en": "Press again to restart",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Zum Neustarten erneut drücken"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "もう一度押すと再起動します"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Нажмите ещё раз для перезагрузки"
+      }
+    }
+  },
+  "android_restarting": {
+    "en": "Restarting {device}. Wi-Fi ADB is off after a restart.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "{device} wird neu gestartet. Nach einem Neustart ist WLAN-ADB aus."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "{device}を再起動しています。再起動後はWi-Fi ADBがオフになります。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "{device} перезагружается. После перезагрузки ADB по Wi-Fi выключен."
+      }
+    }
+  },
+  "android_drop_hint": {
+    "en": "You can also drop an APK onto this window. An update keeps the app’s data.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Du kannst auch eine APK auf dieses Fenster ziehen. Bei einem Update bleiben die Daten der App erhalten."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "このウインドウにAPKをドロップすることもできます。アップデートしてもアプリのデータは保持されます。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "APK можно также перетащить в это окно. При обновлении данные приложения сохраняются."
+      }
+    }
+  },
+  "android_apps": {
+    "en": "Apps",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Apps"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "アプリ"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Приложения"
+      }
+    }
+  },
+  "android_refresh": {
+    "en": "Refresh",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Aktualisieren"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "更新"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Обновить"
+      }
+    }
+  },
+  "android_filter": {
+    "en": "Filter apps",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Apps filtern"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "アプリを絞り込む"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Фильтр приложений"
+      }
+    }
+  },
+  "android_loading": {
+    "en": "Loading…",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Wird geladen …"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "読み込み中…"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Загрузка…"
+      }
+    }
+  },
+  "android_no_apps": {
+    "en": "No apps to show.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Keine Apps vorhanden."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "表示するアプリはありません。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Нет приложений."
+      }
+    }
+  },
+  "android_open": {
+    "en": "Open",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Öffnen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "開く"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Открыть"
+      }
+    }
+  },
+  "android_stop": {
+    "en": "Stop",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Beenden"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "停止"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Остановить"
+      }
+    }
+  },
+  "android_log_app": {
+    "en": "Log",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Protokoll"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ログ"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Журнал"
+      }
+    }
+  },
+  "android_log": {
+    "en": "Device log",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Geräteprotokoll"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "デバイスのログ"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Журнал устройства"
+      }
+    }
+  },
+  "android_log_of": {
+    "en": "Log of {app}",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Protokoll von {app}"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "{app}のログ"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Журнал {app}"
+      }
+    }
+  },
+  "android_log_all": {
+    "en": "Whole device",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Ganzes Gerät"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "デバイス全体"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Всё устройство"
+      }
+    }
+  },
+  "android_log_show": {
+    "en": "Show latest",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Neueste anzeigen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "最新を表示"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Показать последние"
+      }
+    }
+  },
+  "android_log_copy": {
+    "en": "Copy",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Kopieren"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "コピー"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Копировать"
+      }
+    }
+  },
+  "android_battery": {
+    "en": "Battery {level}%",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Batterie {level} %"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "バッテリー{level}%"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Батарея {level} %"
+      }
+    }
+  },
+  "android_battery_charging": {
+    "en": "Battery {level}%, charging",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Batterie {level} %, lädt"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "バッテリー{level}%、充電中"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Батарея {level} %, заряжается"
+      }
+    }
+  },
+  "android_storage": {
+    "en": "{free} GB free of {total} GB",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "{free} GB von {total} GB frei"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "{total} GB中{free} GB空き"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Свободно {free} ГБ из {total} ГБ"
+      }
+    }
+  },
+  "android_installing": {
+    "en": "Installing on {device}…",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Wird auf {device} installiert …"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "{device}にインストール中…"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Установка на {device}…"
+      }
+    }
+  },
+  "android_installed": {
+    "en": "Installed {name}.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "{name} installiert."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "{name}をインストールしました。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Установлено: {name}."
+      }
+    }
+  },
+  "android_saved": {
+    "en": "Saved to {path}",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Gespeichert unter {path}"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "{path}に保存しました"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Сохранено: {path}"
+      }
+    }
   }
 }

@@ -145,7 +145,7 @@ impl From<&str> for Failure {
 }
 
 /// Runs `job` on a blocking thread; it drives async core calls with [`block_on`].
-async fn blocking<T: Send + 'static>(job: impl FnOnce() -> Result<T, Failure> + Send + 'static) -> Result<T, Failure> {
+pub(crate) async fn blocking<T: Send + 'static>(job: impl FnOnce() -> Result<T, Failure> + Send + 'static) -> Result<T, Failure> {
     tauri::async_runtime::spawn_blocking(job).await.map_err(|error| Failure::new(error.to_string()))?
 }
 

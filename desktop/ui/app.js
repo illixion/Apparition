@@ -3,6 +3,7 @@ import { DeveloperView } from './developer.js';
 import { UpdateBanner, UpdatePreferences } from './updater.js';
 import { guardRepeatedActivation } from './clicks.js';
 import { loadLocalization, t } from './l10n.js';
+import { androidPage } from './android.js';
 // Apparition's page: the install wizard and the Companion view. Every action is a Rust command
 // (see src/flow.rs and src/companion.rs); this page only shows steps and collects answers. Passwords are read from their field, sent with the
 // command and cleared from the field at once; nothing here stores them.
@@ -21,6 +22,8 @@ const state = {
   /** @type {any[]} */ paired: [],
   /** @type {any[]} */ found: [],
   /** iPhones and iPads usbmuxd sees. @type {any[]} */ usb: [],
+  /** Android devices adb sees or added by address. @type {any[]} */ android: [],
+  /** The Android device whose page is open. @type {any} */ androidDevice: null,
   /** @type {any} */ selected: null,
   /** The headset installed to: {udid, name, address, osVersion?}. @type {any} */ device: null,
   pairSkipped: false,
@@ -392,7 +395,10 @@ function render() {
   renderTrail();
   panel.replaceChildren();
   actionsBar.replaceChildren();
-  ({ welcome, headset, pair, signing, install, done })[state.step]();
+  // An Android device needs no pairing or signing, so its page has no steps beside it.
+  /** @type {HTMLElement} */ (document.querySelector(".trail")).hidden = state.step === "android";
+  installView.classList.toggle("no-trail", state.step === "android");
+  ({ welcome, headset, pair, signing, install, done, android })[state.step]();
   // The step's buttons live below the scrolling panel (their listeners move with them).
   const actions = panel.querySelector(".actions");
   if (actions) actionsBar.append(actions);
@@ -417,6 +423,22 @@ function welcome() {
     } finally {
       starting = false;
     }
+  });
+}
+
+// ------------------------------------------------------------ Android
+
+function android() {
+  panel.append(template("t-android"));
+  panel.querySelector('[data-go="headset"]')?.addEventListener("click", () => go("headset"));
+  leaveStep = androidPage(panel, state.androidDevice, {
+    invoke,
+    listen,
+    // Wi-Fi was turned on: carry on with the device over the network, so the cable can go.
+    replaced: (device) => {
+      state.androidDevice = device;
+      go("android");
+    },
   });
 }
 
@@ -455,7 +477,10 @@ function headset() {
       .map((d) => ({ kind: "usb", name: t("iphone_or_ipad"), udid: d.udid, usb: d.usb, key: `usb:${d.udid}` }));
     const usbList = $(panel, "usb-list");
     usbList.replaceChildren();
-    for (const row of [...rows, ...usbRows]) {
+    const androidList = $(panel, "android-list");
+    androidList.replaceChildren();
+    const androidRows = state.android.map((device) => ({ kind: "android", device, key: `android:${device.id}` }));
+    for (const row of [...rows, ...usbRows, ...androidRows]) {
       const item = template("t-device");
       const li = /** @type {HTMLElement} */ (item.querySelector("li"));
       const input = /** @type {HTMLInputElement} */ (item.querySelector("input"));
@@ -464,7 +489,22 @@ function headset() {
       const meta = /** @type {HTMLElement} */ (item.querySelector(".choice-meta"));
       input.value = row.key;
       input.checked = state.selected?.key === row.key;
-      if (row.kind === "paired") {
+      if (row.kind === "android") {
+        const { device } = row;
+        title.textContent = device.name;
+        meta.textContent = device.network ? t("android_over_wifi", { address: device.id }) : t("on_a_cable");
+        badge.textContent = t(device.state === "ready" ? "android_ready" : device.state === "unauthorized" ? "android_unauthorized" : "not_seen");
+        badge.classList.toggle("ready", device.state === "ready");
+        input.disabled = device.state !== "ready";
+        if (device.saved) {
+          const forget = /** @type {HTMLButtonElement} */ (item.querySelector(".forget"));
+          forget.hidden = false;
+          forget.addEventListener("click", async () => {
+            await invoke("android_forget", { address: device.id });
+            await searchAndroid();
+          });
+        }
+      } else if (row.kind === "paired") {
         title.textContent = row.device.name;
         if (row.device.legacy) {
           // Before iOS 17.4: no tunnel service to see, only usbmuxd's cable or Wi-Fi sync.
@@ -498,10 +538,10 @@ function headset() {
         badge.classList.add("ready");
       }
       input.addEventListener("change", () => choose(row));
-      (row.kind === "usb" ? usbList : list).append(item);
+      (row.kind === "usb" ? usbList : row.kind === "android" ? androidList : list).append(item);
     }
-    rows.push(...usbRows);
-    $(panel, "empty").hidden = rows.length > 0 || !searching.hidden;
+    rows.push(...usbRows, ...androidRows);
+    $(panel, "empty").hidden = rows.length > androidRows.length || !searching.hidden;
     const hint = $(panel, "mdns-hint");
     const nothing = state.found.length === 0 && searching.hidden;
     hint.hidden = !(nothing && state.info.platform === "macos-universal");
@@ -533,6 +573,37 @@ function headset() {
     searchButton.disabled = false;
     draw();
   };
+
+  const androidButton = $(panel, "android-search");
+  const androidNote = $(panel, "android-status");
+  const searchAndroid = async () => {
+    androidButton.disabled = true;
+    try {
+      const found = await invoke("android_devices");
+      state.android = found.devices;
+      $(panel, "android-no-adb").hidden = found.hasAdb;
+    } catch (error) {
+      state.android = [];
+      setStatus(androidNote, messageOf(error), "error");
+    }
+    if (state.step !== "headset") return;
+    androidButton.disabled = false;
+    draw();
+  };
+  androidButton.addEventListener("click", searchAndroid);
+  $(panel, "android-add").addEventListener("submit", async (/** @type {SubmitEvent} */ event) => {
+    event.preventDefault();
+    const form = /** @type {HTMLFormElement} */ (event.target);
+    setStatus(androidNote, t("android_connecting"));
+    try {
+      await invoke("android_connect", { address: form.address.value });
+      setStatus(androidNote, "");
+      form.reset();
+      await searchAndroid();
+    } catch (error) {
+      setStatus(androidNote, messageOf(error), "error");
+    }
+  });
 
   const usbButton = $(panel, "usb-search");
   const searchUsb = async () => {
@@ -574,7 +645,10 @@ function headset() {
   continueButton.addEventListener("click", () => {
     const choice = state.selected;
     if (!choice) return;
-    if (choice.kind === "paired") {
+    if (choice.kind === "android") {
+      state.androidDevice = choice.device;
+      go("android");
+    } else if (choice.kind === "paired") {
       state.device = choice.device;
       state.pairSkipped = true;
       go("signing");
@@ -583,7 +657,7 @@ function headset() {
     }
   });
 
-  refreshPaired().then(() => Promise.all([search(), searchUsb()]));
+  refreshPaired().then(() => Promise.all([search(), searchUsb(), searchAndroid()]));
 }
 
 /** Replaces a row's Forget link with an inline confirmation. */

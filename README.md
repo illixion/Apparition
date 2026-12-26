@@ -80,6 +80,9 @@ comparison of anisette sources is in [docs/ANISETTE.md](docs/ANISETTE.md).
   ([how](docs/PAIRING_AND_SIGNING.md)).
 - **Away from home**, a companion on your computer keeps signing, refreshing and JIT working over
   [Tailscale](docs/REMOTE_ACCESS.md).
+- **Manage Android devices** too, a Quest among them, over ADB: install and update APKs and do basic
+  troubleshooting (apps, logs, screenshot) by cable or Wi-Fi, from the desktop app or the command line
+  ([how](docs/COMMAND_LINE.md#android-devices)).
 - **Build and debug your own apps** with the Apparition Store, built into the Mac app: builds, crash reports,
   live patching and an MCP server for agents ([docs/DEVELOPER.md](docs/DEVELOPER.md)).
 

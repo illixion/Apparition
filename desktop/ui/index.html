@@ -300,9 +300,62 @@
       </form>
     </details>
 
+    <div class="group">
+      <div class="group-head">
+        <h2 class="small" data-l10n="android_devices">Android, including Quest</h2>
+        <button type="button" class="button quiet small" data-role="android-search" data-l10n="look_again">Look again</button>
+      </div>
+      <p class="hint" data-l10n="android_how">Turn on developer mode and USB debugging, plug the device into this computer, and allow debugging when it asks. For a Quest, developer mode is in the Meta Horizon phone app.</p>
+      <ul class="choices" data-role="android-list" aria-label="Android devices" data-l10n-aria-label="android_list"></ul>
+      <p class="hint" data-role="android-no-adb" hidden data-l10n="android_no_adb">A device on a cable needs adb, from Android’s platform-tools. A device already listening on the network can be added by its address.</p>
+      <form class="row" data-role="android-add">
+        <label class="field" data-l10n="ip_address_input">IP address<input name="address" required autocomplete="off" spellcheck="false" placeholder="192.168.1.30" data-l10n-slot="input"></label>
+        <button type="submit" class="button quiet" data-l10n="android_add">Add over Wi-Fi</button>
+      </form>
+      <p class="status" data-role="android-status" hidden></p>
+    </div>
+
     <div class="actions">
       <button type="button" class="button quiet" data-go="welcome" data-l10n="back">Back</button>
       <button type="button" class="button primary" data-role="continue" disabled data-l10n="continue">Continue</button>
+    </div>
+  </section>
+</template>
+
+<template id="t-android">
+  <section class="step android">
+    <h1 data-role="android-name"></h1>
+    <p class="lede" data-role="android-summary"></p>
+    <div class="row">
+      <button type="button" class="button primary small" data-role="android-install" data-l10n="android_install">Install APK…</button>
+      <button type="button" class="button quiet small" data-role="android-screenshot" data-l10n="android_screenshot">Screenshot</button>
+      <button type="button" class="button quiet small" data-role="android-wifi" hidden data-l10n="android_wifi">Turn on Wi-Fi ADB</button>
+      <button type="button" class="button quiet small" data-role="android-reboot" data-l10n="android_restart">Restart…</button>
+    </div>
+    <p class="hint" data-l10n="android_drop_hint">You can also drop an APK onto this window. An update keeps the app’s data.</p>
+    <p class="status" data-role="status" hidden></p>
+
+    <div class="group">
+      <div class="group-head">
+        <h2 class="small" data-l10n="android_apps">Apps</h2>
+        <button type="button" class="button quiet small" data-role="android-refresh" data-l10n="android_refresh">Refresh</button>
+      </div>
+      <input type="search" class="android-filter" data-role="android-filter" autocomplete="off" spellcheck="false" aria-label="Filter apps" data-l10n-aria-label="android_filter" placeholder="Filter apps" data-l10n-placeholder="android_filter">
+      <ul class="android-apps" data-role="android-apps"></ul>
+    </div>
+
+    <div class="group">
+      <div class="group-head">
+        <h2 class="small" data-role="android-log-title" data-l10n="android_log">Device log</h2>
+        <button type="button" class="link" data-role="android-log-all" hidden data-l10n="android_log_all">Whole device</button>
+        <button type="button" class="button quiet small" data-role="android-log-show" data-l10n="android_log_show">Show latest</button>
+        <button type="button" class="button quiet small" data-role="android-log-copy" hidden data-l10n="android_log_copy">Copy</button>
+      </div>
+      <pre class="android-log" data-role="android-log" hidden tabindex="0"></pre>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="button quiet" data-go="headset" data-l10n="back">Back</button>
     </div>
   </section>
 </template>

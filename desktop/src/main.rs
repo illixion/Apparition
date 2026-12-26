@@ -12,6 +12,7 @@
 // The app has no stdout or stderr (see applog.rs): a line printed there is lost. `cargo clippy` refuses it.
 #![cfg_attr(not(test), deny(clippy::print_stderr, clippy::print_stdout))]
 
+mod android;
 mod applog;
 mod companion;
 mod developer;
@@ -81,6 +82,18 @@ fn main() {
             service::service_disconnect,
             service::service_request,
             service::service_download,
+            android::android_devices,
+            android::android_connect,
+            android::android_forget,
+            android::android_info,
+            android::android_apps,
+            android::android_install,
+            android::android_launch,
+            android::android_stop,
+            android::android_logs,
+            android::android_screenshot,
+            android::android_enable_wifi,
+            android::android_reboot,
             flow::app_info,
             updater::check_update,
             updater::update_status,
