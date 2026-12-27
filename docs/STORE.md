@@ -701,7 +701,7 @@ the companion's channel ([REMOTE_DEVELOPER.md](REMOTE_DEVELOPER.md)), or with a 
 | `build` | build a project; `device` installs it, `run` launches it with its debug server, `jit`, `inject`, `debug` |
 | `job` | a job's state, result or errors; `cancel` stops it, `log` adds the last lines |
 | `builds` · `install` | kept builds; install one, as it was signed |
-| `update` | build and install what is behind; `check` only says what that is |
+| `update` | build and install what is behind, for a named `app` or `all`; otherwise only says what that is |
 | `reports` | crash reports and traces, and the files in one |
 | `remove` | uninstall an app, or wipe its data (`what: "data"`), after the user's yes |
 | `apps` · `help` · `call` · `trace` · `panel` · `inject` | [debugging](#live-debugging) running apps |

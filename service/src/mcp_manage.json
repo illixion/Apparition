@@ -173,13 +173,17 @@
   },
   {
    "name": "update",
-   "description": "Bring installed apps that are behind their sources up to date: one build per app, installed on every device that is behind. With `check`, only says what is behind and why.",
+   "description": "Bring installed apps that are behind their sources up to date: one build per app, installed on every device that is behind. Name an `app`, or pass `all` only when the person asked for every app; with neither, or with `check`, it only says what is behind and why.",
    "inputSchema": {
     "type": "object",
     "properties": {
      "app": {
       "type": "string",
-      "description": "only this app: a project's name or bundle id; default: all"
+      "description": "only this app: a project's name or bundle id"
+     },
+     "all": {
+      "type": "boolean",
+      "description": "every app that is behind, on every device it is on"
      },
      "device": {
       "type": "string",

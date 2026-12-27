@@ -769,7 +769,10 @@ impl App {
     #[allow(clippy::type_complexity)]
     fn start_update(self: &Arc<Self>, args: &Args, caller: &Caller) -> Result<Result<(Vec<queue::Job>, Value), Value>, ToolError> {
         let ctx = self.queue_context();
-        let check = flag_arg(args, "check")?;
+        // One word must not rebuild and reinstall everything on every device: without a named app
+        // or `all`, this only looks.
+        let named = text_arg(args, "app")?.is_some() || flag_arg(args, "all")?;
+        let check = flag_arg(args, "check")? || !named;
         let only_repo = match text_arg(args, "app")? {
             Some(wanted) => match find_project(&ctx.config, Some(wanted), caller)? {
                 Found::Place(p) => Some(p.name),
@@ -794,9 +797,10 @@ impl App {
         let describe: Vec<Value> = groups.iter().map(|g| json!({ "app": g.repo, "platform": g.platform, "branch": g.branch, "devices": g.devices, "why": g.why })).collect();
         if check {
             let mut again = json!({});
-            if let Some(a) = &only_repo { again["app"] = json!(a); }
+            match &only_repo { Some(a) => again["app"] = json!(a), None => again["all"] = json!(true) }
             if let Some(d) = &only_device { again["device"] = json!(d); }
-            return Ok(Err(json!({ "behind": describe, "cannotTell": unknown, "next": [call("update", again)] })));
+            let note = if named { "checked only, nothing was built" } else { "nothing was built: name an `app`, or pass `all` to update every app listed" };
+            return Ok(Err(json!({ "note": note, "behind": describe, "cannotTell": unknown, "next": [call("update", again)] })));
         }
         let mut jobs = self.queue.enqueue(&ctx, groups.clone(), false);
         for job in &mut jobs {

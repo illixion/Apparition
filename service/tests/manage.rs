@@ -236,6 +236,13 @@ async fn status_builds_install_and_update_agree() {
     let before = calls(&r).len();
     let (_, check) = tool(&r, "update", json!({ "app": "App", "device": "ixPhone", "dryRun": true })).await;
     assert_eq!((check["behind"].as_array().unwrap().len(), calls(&r).len()), (1, before), "{check:#}");
+    // Without an app or `all` it only looks, whatever else is said.
+    for args in [json!({}), json!({ "device": "ixPhone" })] {
+        let (failed, looked) = tool(&r, "update", args).await;
+        assert!(!failed && looked["note"].as_str().unwrap().contains("nothing was built") && looked["jobs"].is_null(), "{looked:#}");
+        assert_eq!(calls(&r).len(), before);
+        assert!(next(&looked).contains("\"all\":true"), "{looked:#}");
+    }
     let (failed, updated) = tool(&r, "update", json!({ "app": "App", "device": "ixPhone" })).await;
     assert!(!failed && updated["status"] == "success" && updated["askedBy"] == "test-agent", "{updated:#}");
     assert!(r.fake.installs.lock().unwrap().len() > 1);
