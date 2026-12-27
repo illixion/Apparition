@@ -311,8 +311,14 @@ fn toolchain(environment: &[(String, String)]) -> Result<Value, String> {
     Ok(json!({ "xcode": run("xcodebuild", &["-version"])?, "swift": run("xcrun", &["swiftc", "--version"])? }))
 }
 
-/// `snapshot(project, { argumentsFile })`: the sources `project` builds from, now.
-pub fn snapshot(project: &Path, arguments: Option<&[u8]>, environment: Option<&[(String, String)]>) -> Result<Value, String> {
+/// `snapshot(project, { argumentsFile })`: the sources `project` builds from, now. With
+/// `content` (the build's arguments with nothing in them that depends on where the checkout is) and
+/// the toolchain, it also gets a `content` identity: the same for the same code, committed or not,
+/// in any checkout (`apparition_service::content`).
+pub fn snapshot(project: &Path, arguments: Option<&[u8]>, environment: Option<&[(String, String)]>, content: Option<&[String]>) -> Result<Value, String> {
+    let project_root = fs::canonicalize(project).map_err(|e| e.to_string())?;
+    // Repositories holding a referenced package somewhere below their root.
+    let mut nested = BTreeSet::new();
     let mut seen = BTreeSet::new();
     let mut roots: BTreeMap<String, Value> = BTreeMap::new();
     let mut missing = Vec::new();
@@ -327,6 +333,9 @@ pub fn snapshot(project: &Path, arguments: Option<&[u8]>, environment: Option<&[
         }
         let mut source = source_state(&canonical)?;
         let path = source["path"].as_str().unwrap_or_default().to_string();
+        if canonical != Path::new(&path) {
+            nested.insert(path.clone());
+        }
         if !roots.contains_key(&path) {
             source["resolvedPackages"] = Value::Array(resolved_packages(Path::new(&path)));
             for submodule in source["submodules"].as_array().cloned().unwrap_or_default() {
@@ -339,6 +348,20 @@ pub fn snapshot(project: &Path, arguments: Option<&[u8]>, environment: Option<&[
         queue.extend(local_package_refs(&canonical));
     }
     missing.sort();
+    let mut named = Vec::new();
+    for (path, source) in roots.iter_mut() {
+        let is_project = project_root.starts_with(path);
+        // Everything in it counts, not just the folders of a package at its root.
+        let whole = is_project || nested.contains(path);
+        let digest = if source["kind"] == "git" { apparition_service::content::of_checkout(Path::new(path), whole) }
+            else { source["workingTreeSha256"].as_str().map(String::from) };
+        source["contentSha256"] = json!(digest);
+        source["contentWhole"] = json!(whole);
+        let name = if is_project { ".".into() } else { Path::new(path).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default() };
+        named.push((name, digest));
+    }
+    // A package that isn't there (one behind a trait nothing enables) is part of what was built too.
+    named.extend(missing.iter().map(|m| (Path::new(m).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(), Some("missing".to_string()))));
     let sources: Vec<Value> = roots.into_values().collect();
     let any_dirty = sources.iter().any(|s| s["dirty"].as_bool() == Some(true));
     let builder = std::env::current_exe().ok().and_then(|exe| {
@@ -353,8 +376,18 @@ pub fn snapshot(project: &Path, arguments: Option<&[u8]>, environment: Option<&[
     if let Some(environment) = environment {
         result["toolchain"] = toolchain(environment)?;
     }
+    result["content"] = match content {
+        Some(arguments) => json!(apparition_service::content::identity(&named, arguments, &result["toolchain"])),
+        None => Value::Null,
+    };
     result["fingerprint"] = Value::String(hex_sha256(serde_json::to_string(&result).map_err(|e| e.to_string())?.as_bytes()));
     Ok(result)
+}
+
+/// Whether two snapshots around a build are of the same sources: identical, or with the same content
+/// (a test edited, or the code committed, while it compiled).
+pub fn unchanged(before: &Value, after: &Value) -> bool {
+    before["fingerprint"] == after["fingerprint"] || before["content"].is_string() && before["content"] == after["content"]
 }
 
 /// `stamp`, the build number: `<short commit>[-<packages>][-dirty]`, or empty for a project
@@ -436,7 +469,7 @@ mod tests {
         run(&app, &["add", "."]);
         run(&app, &["commit", "-q", "-m", "one"]);
 
-        let clean = snapshot(&app, Some(b"args"), None).unwrap();
+        let clean = snapshot(&app, Some(b"args"), None, None).unwrap();
         // Kit is a plain directory, which always counts as changed.
         assert_eq!(clean["anyDirty"], serde_json::json!(true));
         let sources = clean["sources"].as_array().unwrap();
@@ -450,22 +483,22 @@ mod tests {
         // A package that is no commit makes the build dirty, whatever the app's state.
         let stamped = stamp(&clean, &app).unwrap();
         assert!(stamped.starts_with(&format!("{short}-")) && stamped.ends_with("-dirty") && stamped.len() == short.len() + 13, "{stamped}");
-        assert_eq!(snapshot(&app, Some(b"args"), None).unwrap()["fingerprint"], clean["fingerprint"], "the same sources give the same fingerprint");
+        assert_eq!(snapshot(&app, Some(b"args"), None, None).unwrap()["fingerprint"], clean["fingerprint"], "the same sources give the same fingerprint");
 
         // Committed, the package is named by its commit: the stamp is clean and changes with it.
         run(&package, &["init", "-q", "-b", "main"]);
         run(&package, &["add", "."]);
         run(&package, &["commit", "-q", "-m", "kit"]);
-        let committed = stamp(&snapshot(&app, Some(b"args"), None).unwrap(), &app).unwrap();
+        let committed = stamp(&snapshot(&app, Some(b"args"), None, None).unwrap(), &app).unwrap();
         let tag = committed.strip_prefix(&format!("{short}-")).unwrap();
         assert!(tag.len() == 6 && tag.bytes().all(|b| b.is_ascii_hexdigit()), "{committed}");
         fs::write(package.join("Package.resolved"), "{\"v\":2}").unwrap();
         run(&package, &["commit", "-q", "-am", "kit 2"]);
-        let moved = stamp(&snapshot(&app, Some(b"args"), None).unwrap(), &app).unwrap();
+        let moved = stamp(&snapshot(&app, Some(b"args"), None, None).unwrap(), &app).unwrap();
         assert!(moved.starts_with(&format!("{short}-")) && moved != committed && !moved.ends_with("-dirty"), "{moved}");
 
         fs::write(app.join("Sources/main.swift"), "print(2)").unwrap();
-        let edited = snapshot(&app, Some(b"args"), None).unwrap();
+        let edited = snapshot(&app, Some(b"args"), None, None).unwrap();
         assert_ne!(edited["fingerprint"], clean["fingerprint"]);
         assert_eq!(stamp(&edited, &app).unwrap(), format!("{moved}-dirty"));
         assert_eq!(dirty_sources(&edited), [("App".to_string(), "modified Sources/main.swift".to_string())]);
@@ -477,15 +510,56 @@ mod tests {
         for n in 0 .. 30 {
             fs::write(package.join(format!("build/out/{n}.o")), "x").unwrap();
         }
-        let left = snapshot(&app, Some(b"args"), None).unwrap();
+        let left = snapshot(&app, Some(b"args"), None, None).unwrap();
         assert!(stamp(&left, &app).unwrap().ends_with("-dirty"));
         assert_eq!(dirty_sources(&left), [("Kit".to_string(), "untracked build/".to_string())]);
         fs::write(package.join("Package.resolved"), "{\"v\":3}").unwrap();
         for n in 0 .. 4 {
             fs::write(package.join(format!("new{n}.swift")), "x").unwrap();
         }
-        let many = snapshot(&app, Some(b"args"), None).unwrap();
+        let many = snapshot(&app, Some(b"args"), None, None).unwrap();
         assert_eq!(dirty_sources(&many)[0].1, "modified Package.resolved, untracked build/, untracked new0.swift, and 3 more");
+    }
+
+    #[test]
+    fn the_content_identity_survives_a_commit_and_another_checkout() {
+        let dir = tempfile::tempdir().unwrap();
+        let make = |parent: &str| {
+            let (app, kit) = (dir.path().join(parent).join("App"), dir.path().join(parent).join("Kit"));
+            fs::create_dir_all(app.join("Sources")).unwrap();
+            fs::create_dir_all(kit.join("Sources")).unwrap();
+            fs::write(app.join("Package.swift"), "let p = Package(dependencies: [.package(path: \"../Kit\")])").unwrap();
+            fs::write(app.join("Sources/main.swift"), "print(1)").unwrap();
+            fs::write(kit.join("Package.swift"), "let p = Package()").unwrap();
+            for repo in [&app, &kit] {
+                run(repo, &["init", "-q", "-b", "main"]);
+                run(repo, &["add", "."]);
+                run(repo, &["commit", "-q", "-m", parent]);
+            }
+            (app, kit)
+        };
+        let args = ["-scheme".to_string(), "App".to_string()];
+        let of = |app: &Path| snapshot(app, Some(b"args"), None, Some(&args)).unwrap();
+        let (app, kit) = make("one");
+        let (other, _) = make("two");
+        assert!(of(&app)["content"].is_string());
+        assert_eq!(of(&app)["content"], of(&other)["content"], "another checkout, with other commits");
+        assert_ne!(of(&app)["fingerprint"], of(&other)["fingerprint"]);
+
+        fs::write(app.join("Sources/main.swift"), "print(2)").unwrap();
+        let dirty = of(&app);
+        assert_ne!(dirty["content"], of(&other)["content"]);
+        run(&app, &["commit", "-q", "-am", "two"]);
+        let committed = of(&app);
+        assert_eq!(dirty["content"], committed["content"], "the build of the uncommitted code is the build of the commit");
+        assert!(unchanged(&dirty, &committed));
+
+        fs::create_dir_all(kit.join("Tests/KitTests")).unwrap();
+        fs::write(kit.join("Tests/KitTests/t.swift"), "t").unwrap();
+        assert_eq!(of(&app)["content"], committed["content"], "a package's tests aren't in the app");
+        fs::write(kit.join("Sources/k.swift"), "k").unwrap();
+        assert_ne!(of(&app)["content"], committed["content"]);
+        assert_eq!(snapshot(&app, Some(b"args"), None, None).unwrap()["content"], Value::Null);
     }
 
     #[test]
@@ -528,7 +602,7 @@ mod tests {
     fn a_project_outside_git_has_no_stamp() {
         let dir = tempfile::tempdir().unwrap();
         fs::write(dir.path().join("a.txt"), "a").unwrap();
-        let snap = snapshot(dir.path(), None, None).unwrap();
+        let snap = snapshot(dir.path(), None, None, None).unwrap();
         assert_eq!(snap["sources"][0]["kind"], "directory");
         assert_eq!(snap["sources"][0]["files"], serde_json::json!(1));
         assert_eq!(stamp(&snap, dir.path()).unwrap(), "");

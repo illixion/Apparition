@@ -1,9 +1,12 @@
 //! Reusing a kept build: a signed IPA the build store already holds for the same sources, arguments,
 //! toolchain and device is installed again instead of rebuilt.
 //!
-//! The match is the provenance fingerprint (`provenance::snapshot`): the git state of the app and of
-//! every local package it builds against (so a RAVESDK that moved is a different build), the
-//! `xcodebuild` arguments, the toolchain and the builder. On top of that a kept IPA must be intact
+//! The match is by content (`provenance::snapshot`'s `content`): the code of the app and of every
+//! local package it builds against, the `xcodebuild` arguments and the toolchain. It doesn't matter
+//! whether that code was committed when it was built, or in which checkout, so the build an agent tried
+//! before committing is the one an update installs. A live-patching build is tied to its checkout's
+//! `build/` folder, and a download must carry its exact commit, so those match on the full fingerprint
+//! (git state, paths and builder too). On top of that a kept IPA must be intact
 //! (its SHA-256 and size match its manifest), signed with the provisioning profile the conf names now,
 //! unexpired, and carry the device being installed to. Anything else builds as before.
 
@@ -58,6 +61,8 @@ pub fn profile_fits(embedded: &Profile, current_uuid: Option<&str>, udid: Option
 
 pub struct Query<'a> {
     pub fingerprint: &'a str,
+    /// The content identity, when the same code from elsewhere will do.
+    pub content: Option<&'a str>,
     pub platform: &'a str,
     pub configuration: &'a str,
     pub bundle_id: Option<&'a str>,
@@ -89,7 +94,8 @@ pub fn find(store: &Path, query: &Query) -> Option<Hit> {
             && manifest["platform"] == query.platform
             && manifest["configuration"] == query.configuration
             && source["stable"] == true
-            && source["before"]["fingerprint"].as_str() == Some(query.fingerprint)
+            && (source["before"]["fingerprint"].as_str() == Some(query.fingerprint)
+                || query.content.is_some_and(|c| !query.inject && source["before"]["content"].as_str() == Some(c)))
             && deploy["inject"].as_bool() == Some(query.inject)
             && deploy["backend"].as_str() == Some(query.backend)
             && query.bundle_id.is_none_or(|b| manifest["app"]["bundleId"].as_str() == Some(b));
@@ -137,7 +143,7 @@ mod tests {
     }
 
     fn query<'a>(fingerprint: &'a str) -> Query<'a> {
-        Query { fingerprint, platform: "visionOS", configuration: "Release", bundle_id: Some("com.x"), inject: false, backend: "default" }
+        Query { fingerprint, content: None, platform: "visionOS", configuration: "Release", bundle_id: Some("com.x"), inject: false, backend: "default" }
     }
 
     #[test]
@@ -150,6 +156,18 @@ mod tests {
         assert!(find(store.path(), &Query { configuration: "Debug", ..query("F1") }).is_none());
         assert!(find(store.path(), &Query { inject: true, ..query("F1") }).is_none());
         assert!(find(store.path(), &Query { bundle_id: Some("com.other"), ..query("F1") }).is_none());
+    }
+
+    #[test]
+    fn the_same_code_matches_whatever_its_commit_except_for_live_patching() {
+        let store = tempfile::tempdir().unwrap();
+        keep(store.path(), "agent", "F1", |m| m["source"]["before"]["content"] = json!("C1"));
+        let by_content = |inject| Query { content: Some("C1"), inject, ..query("F2") };
+        assert_eq!(find(store.path(), &by_content(false)).unwrap().build_id, "agent");
+        assert!(find(store.path(), &query("F2")).is_none(), "an exact build is asked for");
+        assert!(find(store.path(), &Query { content: Some("C2"), ..query("F2") }).is_none());
+        keep(store.path(), "agent", "F1", |m| { m["source"]["before"]["content"] = json!("C1"); m["deploy"]["inject"] = json!(true); });
+        assert!(find(store.path(), &by_content(true)).is_none());
     }
 
     #[test]

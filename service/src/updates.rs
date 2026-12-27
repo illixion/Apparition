@@ -8,11 +8,13 @@
 //! A source that moved counts only when the commits change what the build compiles: for a
 //! package, its manifest and its targets' folders (`Sources/` and any `path:`), less tests and
 //! docs; for the app, anything but tests and docs. So a test-only commit to vergence leaves Hypnos
-//! up to date, and a commit to its interpolator doesn't.
+//! up to date, and a commit to its interpolator doesn't. A source whose new commit holds the very code
+//! that was built (an agent built it, then committed it) hasn't moved (`content`).
 //!
 //! Builds made in a build clone record the clone's paths; `real_path` maps them back to the
 //! checkouts beside the app's, where the clone mirrors them.
 
+use crate::content;
 use serde::Serialize;
 use serde_json::Value;
 use std::{
@@ -117,6 +119,7 @@ impl Manifests {
 #[derive(Default)]
 pub struct Git {
     answers: Mutex<HashMap<(PathBuf, Vec<String>), Option<String>>>,
+    contents: Mutex<HashMap<(PathBuf, String, bool), Option<String>>>,
 }
 
 impl Git {
@@ -133,6 +136,17 @@ impl Git {
 
     fn commit_of(&self, dir: &Path, rev: &str) -> Option<String> {
         self.run(dir, &["rev-parse", "--verify", "--quiet", &format!("{rev}^{{commit}}")]).filter(|s| !s.is_empty())
+    }
+
+    /// What `commit` is made of (`content`), read once per commit.
+    fn content(&self, dir: &Path, commit: &str, whole: bool) -> Option<String> {
+        let key = (dir.to_path_buf(), commit.to_string(), whole);
+        if let Some(hit) = self.contents.lock().unwrap().get(&key) {
+            return hit.clone();
+        }
+        let answer = content::of_commit(dir, commit, whole);
+        self.contents.lock().unwrap().insert(key, answer.clone());
+        answer
     }
 
     fn short(&self, dir: &Path, commit: &str) -> String {
@@ -154,53 +168,11 @@ pub fn real_path(recorded: &Path, clone_roots: &[PathBuf], repo_parent: &Path) -
     recorded.to_path_buf()
 }
 
-/// Whether a changed file can change the app, by its path in its repo. `package`: the folders a
-/// package's targets live in (from its Package.swift); None for the app's own repo, where only
-/// tests and docs are ruled out.
-pub fn affects_build(file: &str, package: Option<&[String]>) -> bool {
-    let parts: Vec<&str> = file.split('/').collect();
-    let name = parts.last().copied().unwrap_or("");
-    let lower = name.to_ascii_lowercase();
-    let doc = lower.ends_with(".md") || lower.ends_with(".markdown") || lower.starts_with("license") || lower == ".gitignore";
-    let dirs = &parts[..parts.len().saturating_sub(1)];
-    let test_or_doc_dir = dirs.iter().any(|d| {
-        matches!(*d, "Tests" | "tests" | "Docs" | "docs" | "Documentation" | ".github" | "Examples" | "Benchmarks") || d.ends_with("Tests")
-    });
-    if doc || test_or_doc_dir {
-        return false;
-    }
-    match package {
-        None => true,
-        Some(folders) => {
-            parts.len() == 1 && (name.starts_with("Package") && (name.ends_with(".swift") || name == "Package.resolved"))
-                || folders.iter().any(|f| file.starts_with(&format!("{}/", f.trim_end_matches('/'))))
-        }
-    }
-}
-
-/// The folders a package's targets build from: `Sources` and every `path:` in Package.swift.
-pub fn package_folders(manifest: &str) -> Vec<String> {
-    let mut out = vec!["Sources".to_string()];
-    let mut rest = manifest;
-    while let Some(at) = rest.find("path:") {
-        rest = &rest[at + 5..];
-        let trimmed = rest.trim_start();
-        if let Some(body) = trimmed.strip_prefix('"') {
-            if let Some(end) = body.find('"') {
-                let folder = body[..end].trim_start_matches("./").trim_end_matches('/').to_string();
-                // `.package(path: "../X")` names another package, not a folder of this one.
-                if !folder.is_empty() && !folder.starts_with("..") && !folder.starts_with('/') && !out.contains(&folder) {
-                    out.push(folder);
-                }
-            }
-        }
-    }
-    out
-}
-
 /// What changed in `dir` between `from` and `to` that changes the build, or None when nothing did.
 /// `ignored` counts the commits that changed nothing the build compiles.
-fn changes(git: &Git, dir: &Path, from: &str, to: &str, package: bool, ignored: &mut usize) -> Option<Reason> {
+/// `whole`: everything in the repository counts, not just the folders of a package at its root.
+#[allow(clippy::too_many_arguments)]
+fn changes(git: &Git, dir: &Path, from: &str, to: &str, package: bool, whole: bool, ignored: &mut usize) -> Option<Reason> {
     let source = dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     if from == to {
         return None;
@@ -213,7 +185,7 @@ fn changes(git: &Git, dir: &Path, from: &str, to: &str, package: bool, ignored: 
         let (at, subject) = latest.split_once('\t').unwrap_or(("0", ""));
         return Some(reason(0, subject.to_string(), at.parse::<u64>().unwrap_or(0) * 1000, true));
     }
-    let folders = package.then(|| package_folders(&git.run(dir, &["show", &format!("{to}:Package.swift")]).unwrap_or_default()));
+    let folders = if whole { None } else { git.run(dir, &["show", &format!("{to}:Package.swift")]).map(|m| content::package_folders(&m)) };
     let log = git.run(dir, &["log", "--format=%x00%h%x09%ct%x09%s", "--name-only", &format!("{from}..{to}")]).unwrap_or_default();
     let (mut count, mut newest): (usize, Option<(u64, String)>) = (0, None);
     for entry in log.split('\0').filter(|e| !e.trim().is_empty()) {
@@ -223,7 +195,7 @@ fn changes(git: &Git, dir: &Path, from: &str, to: &str, package: bool, ignored: 
         let (_, at, subject) = (fields.next(), fields.next().unwrap_or("0"), fields.next().unwrap_or(""));
         let files: Vec<&str> = lines.map(str::trim).filter(|l| !l.is_empty()).collect();
         // A merge lists no files: count it when its parents' changes did.
-        if files.iter().any(|f| affects_build(f, folders.as_deref())) {
+        if files.iter().any(|f| content::counts(f, folders.as_deref())) {
             count += 1;
             if newest.is_none() {
                 newest = Some((at.parse::<u64>().unwrap_or(0) * 1000, subject.to_string()));
@@ -300,14 +272,19 @@ pub fn plan(target: &Target, installed: Option<&Installed>, manifests: &[Arc<Val
                 row.note = Some(format!("{name} is no longer at {}.", real.display()));
                 continue;
             };
-            if let Some(reason) = changes(git, &real, from, &to, !is_app, &mut ignored) {
+            // The same code under another commit: built before it was committed, or rebased.
+            let whole = source["contentWhole"].as_bool().unwrap_or(is_app);
+            if from != to && source["contentSha256"].is_string() && git.content(&real, &to, whole).as_deref() == source["contentSha256"].as_str() {
+                continue;
+            }
+            if let Some(reason) = changes(git, &real, from, &to, !is_app, whole, &mut ignored) {
                 row.reasons.push(reason);
             }
         }
     } else if let Some(sha) = build_commit(&installed.build_no) {
         // A build this Store doesn't keep (Xcode, or kept builds pruned): only the app can be followed.
         match git.commit_of(&repo_dir, sha) {
-            Some(from) => if let Some(reason) = changes(git, &repo_dir, &from, &head, false, &mut ignored) { row.reasons.push(reason) },
+            Some(from) => if let Some(reason) = changes(git, &repo_dir, &from, &head, false, true, &mut ignored) { row.reasons.push(reason) },
             None => row.reasons.push(Reason {
                 source: repo_dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(), package: false, commits: 0,
                 from: sha.to_string(), to: git.short(&repo_dir, &head), latest: String::new(), latest_at: 0, rewritten: true,
@@ -370,21 +347,46 @@ mod tests {
 
     #[test]
     fn test_and_doc_changes_never_count() {
-        assert!(!affects_build("README.md", None));
-        assert!(!affects_build("Tests/VergenceTests/X.swift", None));
-        assert!(!affects_build("App/AppTests/X.swift", None));
-        assert!(!affects_build("docs/plan.txt", None));
-        assert!(affects_build("App/View.swift", None));
-        assert!(affects_build("scripts/build-signing.conf", None), "an app's scripts can be its build");
+        use content::{counts, package_folders};
+        assert!(!counts("README.md", None));
+        assert!(!counts("LICENSE", None));
+        assert!(!counts("Tests/VergenceTests/X.swift", None));
+        assert!(!counts("App/AppTests/X.swift", None));
+        assert!(!counts("docs/plan.txt", None));
+        assert!(counts("App/View.swift", None));
+        assert!(counts("scripts/build-signing.conf", None), "an app's scripts can be its build");
         let folders = package_folders(r#"let p = Package(targets: [.target(name: "A"), .target(name: "B", path: "Lib/B"), .testTarget(name: "T", path: "Tests/T")], dependencies: [.package(path: "../X")])"#);
-        assert_eq!(folders, ["Sources", "Lib/B", "Tests/T"]);
-        assert!(affects_build("Sources/A/a.swift", Some(&folders)));
-        assert!(affects_build("Lib/B/b.swift", Some(&folders)));
-        assert!(affects_build("Package.swift", Some(&folders)));
-        assert!(affects_build("Package.resolved", Some(&folders)));
-        assert!(!affects_build("Tests/T/t.swift", Some(&folders)), "a test target's own path is still tests");
-        assert!(!affects_build("scripts/build-android.sh", Some(&folders)), "a package's scripts aren't its targets");
-        assert!(!affects_build("Tools/inject/main.swift", Some(&folders)));
+        assert_eq!(folders, ["Sources", "Plugins", "Macros", "Lib/B", "Tests/T"]);
+        assert!(counts("Sources/A/a.swift", Some(&folders)));
+        assert!(counts("Lib/B/b.swift", Some(&folders)));
+        assert!(counts("Package.swift", Some(&folders)));
+        assert!(counts("Package.resolved", Some(&folders)));
+        assert!(!counts("Tests/T/t.swift", Some(&folders)), "a test target's own path is still tests");
+        assert!(!counts("scripts/build-android.sh", Some(&folders)), "a package's scripts aren't its targets");
+        assert!(!counts("Tools/inject/main.swift", Some(&folders)));
+    }
+
+    /// An agent builds uncommitted code, installs it, then commits it: nothing is behind.
+    #[test]
+    fn code_committed_after_it_was_built_is_current() {
+        let root = tempfile::tempdir().unwrap();
+        let app = fs::canonicalize(root.path()).unwrap().join("App");
+        repo(&app);
+        let old = commit(&app, "App/main.swift", "1", "one");
+        fs::write(app.join("App/main.swift"), "2").unwrap();
+        let source = |content: Option<String>| Arc::new(json!({
+            "buildId": "b1", "createdAt": "2026-12-04T00:00:00Z", "project": app, "app": { "bundleId": "com.example.app", "build": "abc1234-dirty" },
+            "source": { "before": { "sources": [{ "path": app, "commit": old, "branch": "main", "dirty": true, "contentSha256": content, "contentWhole": true }] } },
+        }));
+        let built = source(content::of_checkout(&app, true));
+        commit(&app, "App/main.swift", "2", "two");
+        let target = Target { repo: "App".into(), repo_path: app.clone(), platform: "iOS".into(), device: "Phone".into(), bundle_id: "com.example.app".into(), default_branch: "main".into() };
+        let installed = Installed { build_no: "abc1234-dirty".into(), build_id: Some("b1".into()), branch: None, at: 1, from: "ledger" };
+        let status = |m: &Arc<Value>| plan(&target, Some(&installed), &[m.clone()], &[], &Git::default()).status;
+        assert_eq!(status(&built), "current");
+        assert_eq!(status(&source(None)), "behind", "an older manifest falls back to the commits");
+        commit(&app, "App/main.swift", "3", "three");
+        assert_eq!(status(&built), "behind");
     }
 
     #[test]

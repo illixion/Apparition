@@ -821,6 +821,9 @@ impl Queue {
         if !job.no_deploy && job.kind == "deploy" && !job.device.is_empty() { args.extend(["--device".into(), job.device.clone()]); }
         if job.jit { args.push("--jit".into()); }
         if job.build_debug { args.push("--debug".into()); }
+        // A download names its commit in the build number, so a build of the same code from before it
+        // was committed won't do.
+        if job.alt_source.is_some() || job.mac_app.is_some() { args.push("--exact".into()); }
         if job.inject { args.extend(["--inject-backend".into(), job.inject_backend.clone().unwrap_or_else(|| "dynamic".into())]); }
         for s in &settings { args.extend(["--set".into(), s.clone()]); }
         if self.cancelled(id) {

@@ -17,6 +17,7 @@ pub mod altsource;
 pub mod auth;
 pub mod clones;
 pub mod config;
+pub mod content;
 pub mod crashlogs;
 pub mod debug;
 pub mod deploy;

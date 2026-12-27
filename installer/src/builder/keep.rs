@@ -219,7 +219,7 @@ pub fn publish(p: Publish) -> Result<PathBuf, String> {
             symbols = json!({ "path": path, "uuids": record["uuids"] });
         }
         let source = match (&p.before, &p.after) {
-            (Some(before), Some(after)) => json!({ "before": before, "after": after, "stable": before["fingerprint"] == after["fingerprint"] }),
+            (Some(before), Some(after)) => json!({ "before": before, "after": after, "stable": super::provenance::unchanged(before, after) }),
             _ => Value::Null,
         };
         let bundle_id = bundle::string(&info, "CFBundleIdentifier");

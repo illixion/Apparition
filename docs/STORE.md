@@ -323,8 +323,9 @@ Store's installs always have a dirty source somewhere (a package, a submodule po
 `GET /api/state` adds `drift` to each install ledger entry that has a `buildId`
 (`service/src/drift.rs`): the kept manifest's `source.before.sources` (the app, every local package
 such as RAVESDK and RAVEEngine, submodules) against those checkouts now, by commit and by the
-manifest's `workingTreeSha256`. `same` shows as up to date even for a dirty tree (it is the tree that
-was built); `changed` shows as out of date and names each checkout and why; `unknown` (no snapshot,
+manifest's `workingTreeSha256`. A source also counts as the same when its content is
+(`contentSha256`), as when the code was committed after it was built. `same` shows as up to date even for a
+dirty tree (it is the tree that was built); `changed` shows as out of date and names each checkout and why; `unknown` (no snapshot,
 a build-clone path, sources moved while building) falls back to the SHA rule above. It is used only
 while the device still reports the ledger's build number. Cost: a clean checkout is one `rev-parse`
 and one `git status`; a dirty one is digested from its changed and untracked files only, memoized on
@@ -372,7 +373,8 @@ with it) lists the apps on your devices that are behind, and why: the app's own 
 package it builds against.
 
 - The kept build installed on a device records every source it was built from, each with its
-  commit. A source that moved counts only when its commits change what the build compiles: for a
+  commit. A source whose new commit holds the very code that was built hasn't moved. Otherwise a source
+  counts only when its commits change what the build compiles: for a
   package, its manifest and its targets' folders (less tests and docs); for the app, anything but
   tests and docs. So a commit to vergence that only touches tests leaves an app up to date.
 - **Update all** (`apparition updates --run [--only <device or bundle id>]`) builds each app once
@@ -442,6 +444,15 @@ separately from the Git SHA in the build number.
   `--no-deploy` and macOS builds. UUIDs from the app and its embedded binaries select the exact DWARF
   files, each with a SHA-256 and size. Updating an app doesn't rotate its older symbols away.
   `--sign-only` builds are excluded.
+- **A kept build is used again for the same code.** `apparition build` (and so an update, a deploy or
+  a build from a terminal) looks for a kept build with the same *content* before it compiles: the
+  files that can change the app, the build arguments and the toolchain, whatever the commit and
+  whichever checkout. So code built and tried before it was committed isn't built again afterwards,
+  and the build made in a worktree serves the main checkout. Tests, docs, agent notes and a package's
+  other folders don't count (`service/src/content.rs`). The reused build keeps the build number it was
+  made with, so it can end in `-dirty`. `--rebuild` always builds. Live-patching builds, and
+  downloads that must carry an exact commit (`--exact`: AltStore, Mac apps), match on the full Git
+  state instead. Mac apps and unsigned builds are always built.
 - Nothing is pruned automatically. Archives hold signed apps and credentials and are private to
   your user.
 - `GET /api/artifacts`, `/api/artifacts/<buildId>/manifest` and `/download` (also under

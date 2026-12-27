@@ -41,7 +41,7 @@ apparition build: build, sign, keep and install the app of the repo you're in (b
 
   apparition build [--debug] [--no-deploy] [--unsigned] [--sign-only] [--ipa FILE] [--profile FILE]
                    [--platform P | --platforms A,B,...] [--device NAME] [--via auto|apparition|devicectl] [--set KEY=VALUE]...
-                   [--omit-watch] [--strip-extensions] [--run] [--rebuild] [--log] [--log-all]
+                   [--omit-watch] [--strip-extensions] [--run] [--rebuild] [--exact] [--log] [--log-all]
                    [--mcp | --no-mcp] [--jit] [--inject] [--inject-backend dynamic|apparition]
   apparition build --sign-dylib FILE...     sign Mach-O files with the conf's certificate (a live patch)
   apparition build --plan [--platform P]    print what the conf resolves to, as JSON (for a Store)
@@ -301,6 +301,8 @@ struct Options {
     run: bool,
     /// `--rebuild`: build, sign and install even when the build kept for this checkout is already on the device.
     rebuild: bool,
+    /// `--exact`: only a kept build of these very commits will do, not one of the same code.
+    exact: bool,
     log: bool,
     log_all: bool,
     jit: bool,
@@ -337,6 +339,7 @@ fn parse(args: &[String]) -> Result<Option<Options>, String> {
             "--strip-extensions" => o.strip_extensions = true,
             "--run" => o.run = true,
             "--rebuild" => o.rebuild = true,
+            "--exact" => o.exact = true,
             "--log" => { o.run = true; o.log = true; }
             "--log-all" => { o.run = true; o.log = true; o.log_all = true; }
             "--jit" => { o.run = true; o.jit = true; }
@@ -777,6 +780,20 @@ fn fingerprint_arguments(conf: &Conf, arguments: &[String]) -> Vec<u8> {
     arguments.iter().map(String::as_str).chain(approvals).flat_map(|a| a.bytes().chain([0])).collect()
 }
 
+/// The same for the content identity: nothing that depends on where the checkout is, and the conf's
+/// values and flags that change the app after it is compiled.
+fn content_arguments(conf: &Conf, o: &Options, root: &Path, arguments: &[String]) -> Vec<String> {
+    let real = fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf()).display().to_string();
+    let root = root.display().to_string();
+    let mut out: Vec<String> = arguments.iter().map(|a| a.replace(&real, "$ROOT").replace(&root, "$ROOT")).collect();
+    for key in ["BUILD_BUNDLE_ID", "APPEX_BUNDLE_ID", "TARGET_NAME", "DEV_APPEX_PROFILE_PATH", "DEV_WATCH_PROFILE_PATH", "DEBUGTRACE_UPLOAD_URL", "DEBUGTRACE_SERVER", "PRE_BUILD_HOOK"] {
+        out.push(format!("{key}={}", conf.get(key).unwrap_or_default().replace(&real, "$ROOT").replace(&root, "$ROOT")));
+    }
+    out.push(format!("strip-extensions={} omit-watch={}", o.strip_extensions, o.omit_watch));
+    out.extend(conf.trusted_macros.iter().flatten().map(|m| format!("macro {m}")));
+    out
+}
+
 /// What launching an installed app needs, from a build just made or from the one kept for the checkout.
 struct Launch<'a> {
     o: &'a Options,
@@ -1069,7 +1086,7 @@ async fn reuse_kept(r: &Reuse<'_>, hit: &reuse::Hit, state: &Path) -> Result<Opt
         .and_then(|v| v["commandToken"].as_str().map(String::from));
     if r.mcp_session && has_server && command_token.is_none() { return Ok(None) }
 
-    println!("==> Reusing kept build {} ({git_stamp}): the sources, arguments and toolchain are unchanged (--rebuild to force)", &hit.build_id[..hit.build_id.len().min(8)]);
+    println!("==> Reusing kept build {} ({git_stamp}): it was made from the same code, arguments and toolchain (--rebuild to force)", &hit.build_id[..hit.build_id.len().min(8)]);
     let _ = std::io::stdout().flush();
     fs::copy(&hit.ipa, &r.signed_ipa).map_err(|e| format!("couldn't copy the kept build: {e}"))?;
     let mut launch_via = r.via;
@@ -1131,7 +1148,8 @@ async fn reuse_deploy(r: &Reuse<'_>) -> Result<Option<Launched>, String> {
     if conf.get("BUILD_BUNDLE_ID").is_some_and(|wanted| wanted != bundle_id) { return Ok(None) }
     if file_digest(&r.signed_ipa).ok().map(|d| d.0).as_deref() != kept["signedIpaSha256"].as_str() { return Ok(None) }
     let arguments = fingerprint_arguments(conf, &xcodebuild_args(conf, o, platform, r.derived_data, r.backend)?);
-    let now = provenance::snapshot(root, Some(&arguments), Some(&conf.environment))?;
+    let content = content_arguments(conf, o, root, &xcodebuild_args(conf, o, platform, r.derived_data, r.backend)?);
+    let now = provenance::snapshot(root, Some(&arguments), Some(&conf.environment), Some(&content))?;
     if now["fingerprint"].as_str() != Some(fingerprint) { return Ok(None) }
 
     // The device must still hold that build: another install over it (Xcode, another checkout) means build.
@@ -1460,7 +1478,8 @@ impl Build {
                 self.show_log = false;
             }
             let arguments = fingerprint_arguments(&conf, &xcb);
-            before = Some(provenance::snapshot(&root, Some(&arguments), Some(&env))?);
+            let content = content_arguments(&conf, &o, &root, &xcb);
+            before = Some(provenance::snapshot(&root, Some(&arguments), Some(&env), Some(&content))?);
             drop(hook_lock);
             // The same sources, packages and arguments as a build already kept for this platform: install that
             // one instead of compiling again. A package that moved (RAVESDK's HEAD) is a different fingerprint.
@@ -1469,7 +1488,7 @@ impl Build {
                     .unwrap_or_else(|| conf.get("XDG_STATE_HOME").map(PathBuf::from).unwrap_or_else(|| home().join(".local/state")).join("apparition/builds"));
                 if let Some(fingerprint) = before.as_ref().and_then(|b| b["fingerprint"].as_str()) {
                     let hit = reuse::find(&kept_store, &reuse::Query {
-                        fingerprint, platform: &platform, configuration: o.config, bundle_id: conf.get("BUILD_BUNDLE_ID"), inject: o.inject, backend: &backend,
+                        fingerprint, content: before.as_ref().and_then(|b| b["content"].as_str()).filter(|_| !o.exact), platform: &platform, configuration: o.config, bundle_id: conf.get("BUILD_BUNDLE_ID"), inject: o.inject, backend: &backend,
                     });
                     let current = profile_path.as_ref().and_then(|p| fs::read(p).ok()).and_then(|b| reuse::profile_info(&b)).map(|p| p.uuid);
                     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|t| t.as_secs() as i64).unwrap_or(0);
@@ -1568,7 +1587,7 @@ impl Build {
                     .arg("--optimization-records").arg(derived_data.join("Build/Intermediates.noindex")), &log, "recording the build for live patching")?;
                 inject_dir = Some(dir);
             }
-            after = Some(provenance::snapshot(&root, Some(&arguments), Some(&env))?);
+            after = Some(provenance::snapshot(&root, Some(&arguments), Some(&env), Some(&content))?);
             // An earlier build-and-sign embedded the patch runtime in DerivedData's product itself.
             let _ = fs::remove_file(product.join("Frameworks/DebugTraceInject.dylib"));
             let _ = fs::remove_file(product.join("Contents/Frameworks/DebugTraceInject.dylib"));

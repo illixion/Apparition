@@ -153,6 +153,11 @@ impl DriftCache {
             let path = source["path"].as_str().unwrap_or_default();
             let Some((commit, dirty, digest)) = self.current(path) else { return unknown("a source checkout is gone") };
             let built_commit = source["commit"].as_str().unwrap_or_default();
+            let whole = source["contentWhole"].as_bool().unwrap_or(true);
+            if (commit != built_commit || digest != source["workingTreeSha256"].as_str().unwrap_or_default())
+                && source["contentSha256"].is_string() && crate::content::of_checkout(Path::new(path), whole).as_deref() == source["contentSha256"].as_str() {
+                continue; // The same code: committed since it was built, or only tests and docs moved.
+            }
             let short = |c: &str| c.chars().take(7).collect::<String>();
             if commit != built_commit {
                 changed.push(json!({ "path": path, "why": format!("commit {} → {}", short(built_commit), short(&commit)) }));
