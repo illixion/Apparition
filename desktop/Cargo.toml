@@ -39,6 +39,9 @@ apparition-service = { path = "../service", features = ["hosted"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 libc = "0.2"
+# The main thread watchdog (watchdog.rs).
+block2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "block2", "NSDate", "NSObjCRuntime", "NSRunLoop", "NSTimer"] }
 [target.'cfg(windows)'.dependencies]
 base64 = "0.22"
 dunce = "1"

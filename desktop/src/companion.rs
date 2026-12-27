@@ -540,6 +540,12 @@ pub fn hide_window(app: &AppHandle) {
     let _ = app.set_activation_policy(tauri::ActivationPolicy::Accessory);
 }
 
+/// Whether the window is closed to the tray.
+#[cfg(target_os = "macos")]
+pub fn in_tray() -> bool {
+    IN_TRAY.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 // MARK: Commands
 
 /// The verbose record of sign-ins, for the Companion tab: whether it is on, where it is and how big.

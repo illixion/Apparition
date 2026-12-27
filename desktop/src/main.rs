@@ -22,6 +22,8 @@ mod report;
 mod service;
 mod updater;
 mod vm;
+#[cfg(target_os = "macos")]
+mod watchdog;
 #[cfg(windows)]
 mod webview2;
 
@@ -193,6 +195,17 @@ fn main() {
                     }
                 });
             }
+            #[cfg(target_os = "macos")]
+            {
+                let handle = app.handle().clone();
+                let state = app.state::<Arc<flow::State>>().inner().clone();
+                let cleanup = move || {
+                    vm::shutdown();
+                    state.clean_up();
+                    host::shutdown(&handle.state::<host::ServiceHost>());
+                };
+                watchdog::start(cleanup, companion::in_tray);
+            }
             companion::setup(app.handle(), companion_state)?;
             updater::setup(app.handle());
             developer::setup(app.handle());
@@ -219,6 +232,8 @@ fn main() {
         .expect("couldn't start Apparition")
         .run(move |app, event| match event {
             tauri::RunEvent::Exit => {
+                #[cfg(target_os = "macos")]
+                watchdog::quitting();
                 // The anisette VM is saved, so the next start resumes it rather than booting it.
                 vm::shutdown();
                 cleanup.clean_up();
