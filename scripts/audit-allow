@@ -14,3 +14,4 @@ RUSTSEC-2026-0429 zip             As above: ZipArchive::extract, not called.
 RUSTSEC-2026-0548 zip             As above: zip 2.4 comes only through apple-codesign, which only writes zips (ZipWriter); ZipStreamReader is never called.
 RUSTSEC-2026-0545 zip             As above: AES entries are read only by the reader API, which apple-codesign doesn't use.
 RUSTSEC-2026-0620 curve25519-dalek   AVX-512-only arithmetic bug. Apparition builds on stable Rust with no unstable AVX-512 backend or target-cpu=native; x25519 operations are unaffected, and Ed25519 operations are also outside the affected runtime backend here.
+RUSTSEC-2026-0724 zbus            Only the Linux desktop app builds zbus (Tauri's opener and single-instance plugins, which require 5.x; the fix is in 6.9). A program on the session bus could cut the app off from D-Bus, and such a program can already do far worse.
