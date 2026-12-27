@@ -4,8 +4,6 @@ set -u
 STATE=/Library/Application\ Support/ApparitionBootstrap
 REPORT="$STATE/report-$$.json"
 while :; do
-  PROVISIONED=false
-  [ -e "$STATE/provisioning-v5-finished" ] && PROVISIONED=true
   TOKEN=false OWNER=false SIP=false AMFI=false SSH=false RELAY=false ANISETTE=false SETUP=false
   sysadminctl -secureTokenStatus apparition 2>&1 | grep -q 'ENABLED' && TOKEN=true
   GUID=$(dscl . -read /Users/apparition GeneratedUID 2>/dev/null | awk '{print $2}')
@@ -19,6 +17,10 @@ while :; do
   lsof -nP -iTCP:6970 -sTCP:LISTEN >/dev/null 2>&1 && ANISETTE=true
   pgrep -x 'Setup Assistant' >/dev/null 2>&1 && SETUP=true
   CONSOLE=$(stat -f%u /dev/console)
+  # Read last: the checks above take seconds, and first-boot.sh may finish and send its own report meanwhile, which
+  # an older "false" arriving after it would undo.
+  PROVISIONED=false
+  [ -e "$STATE/provisioning-v5-finished" ] && PROVISIONED=true
   printf '{"provisioned":%s,"token":%s,"owner":%s,"sipDisabled":%s,"amfiActive":%s,"ssh":%s,"relay":%s,"anisette":%s,"setupAssistant":%s,"consoleUID":%s}\n' \
     "$PROVISIONED" "$TOKEN" "$OWNER" "$SIP" "$AMFI" "$SSH" "$RELAY" "$ANISETTE" "$SETUP" "$CONSOLE" > "$REPORT"
   ACTION=$("$STATE/guest-status" < "$REPORT")

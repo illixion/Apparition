@@ -849,14 +849,8 @@ pub async fn setup(options: &SetupOptions, say: Say<'_>) -> Result<String, Repor
         recover(bundle, &tools, &PROVISION, &password, options, say).await?;
         std::fs::write(bundle.join("prepared"), "recovery\n")?;
     }
-    if report(bundle).is_none() && live(bundle).await.is_none() {
-        start(bundle, &tools.runner, Mode::Run { network: false }).await?;
-    }
     tell(say, "first-boot", "First boot: making the VM's account", None);
-    let owner = wait_for(Duration::from_secs(300), "the VM's account", || async move {
-        Ok(report(bundle).filter(|r| r.token && r.owner && r.provisioned))
-    })
-    .await?;
+    let owner = first_boot(bundle, &tools.runner).await?;
     if !owner.sip_disabled {
         tell(say, "recovery", "Turning SIP off and installing Apparition in the VM, from its recoveryOS", None);
         recover(bundle, &tools, &SETUP, &password, options, say).await?;
@@ -905,6 +899,49 @@ pub async fn setup(options: &SetupOptions, say: Say<'_>) -> Result<String, Repor
     }
     tell(say, "ready", "The anisette VM is set up", Some(1.0));
     Ok(url)
+}
+
+/// How long one boot of the new system gets to make its account. A few minutes, more on an 8 GB Mac.
+const FIRST_BOOT_TIMEOUT: Duration = Duration::from_secs(15 * 60);
+const FIRST_BOOTS: usize = 3;
+
+/// The new system's first boot, until it reports the account made (first-boot.sh makes it, then powers off). A boot
+/// that ended without saying so is booted again, and the new one finds the work done or does it again. An interrupted
+/// boot, or a last report that got lost, leaves a report saying "not done" that no later run may sit waiting on.
+async fn first_boot(bundle: &Path, runner: &Path) -> Result<GuestReport, Report> {
+    let done = || report(bundle).filter(|r| r.token && r.owner && r.provisioned);
+    let state = || match report(bundle) {
+        None => "the VM never reported".to_string(),
+        Some(r) => {
+            let yes = |on: bool| if on { "yes" } else { "no" };
+            format!("account owner: {}, secure token: {}, first boot finished: {}", yes(r.owner), yes(r.token), yes(r.provisioned))
+        }
+    };
+    for _ in 0..FIRST_BOOTS {
+        if let Some(report) = done() {
+            return Ok(report);
+        }
+        if live(bundle).await.is_none() {
+            start(bundle, runner, Mode::Run { network: false }).await?;
+        }
+        let deadline = Instant::now() + FIRST_BOOT_TIMEOUT;
+        while live(bundle).await.is_some() {
+            if let Some(report) = done() {
+                return Ok(report);
+            }
+            if Instant::now() > deadline {
+                let state = state();
+                // Its last screen for whoever looks into it, then off, so that the next run boots it afresh.
+                let _ = control(bundle, "capture", &[], Duration::from_secs(30)).await;
+                if shutdown(bundle).await.is_err() {
+                    let _ = force_stop(bundle).await;
+                }
+                bail!("The VM's first boot didn't finish in 15 minutes ({state}). Run setup again to retry; {} has its last screen.", bundle.join("screen.png").display());
+            }
+            tokio::time::sleep(Duration::from_secs(1)).await;
+        }
+    }
+    done().ok_or_else(|| report!("The VM stopped {FIRST_BOOTS} times without finishing its first boot ({}); its log: {}", state(), bundle.join("logs/boot.log").display()))
 }
 
 /// Puts this app's programs into a VM that is set up. One that can take them while it runs gets this version's
@@ -1165,6 +1202,7 @@ async fn drive_recovery(
 ) -> Result<(), Report> {
     let (stage, step) = (visit.stage, visit.step);
     let (mut sent, mut consented, mut password_sent, mut terminal_attempts) = (false, false, false, 0);
+    let mut keyboard_checked = false;
     let deadline = Instant::now() + Duration::from_secs(15 * 60);
     while Instant::now() < deadline {
         if progress.borrow().done {
@@ -1174,14 +1212,12 @@ async fn drive_recovery(
         if live(bundle).await.is_none() {
             bail!("recoveryOS stopped before it finished; its log: {}", bundle.join("logs/recovery.log").display());
         }
-        let screen = match control(bundle, "screen", &[], Duration::from_secs(60)).await {
-            Ok(reply) => reply["text"].as_str().unwrap_or_default().to_lowercase(),
-            Err(error) => bail!("Couldn't read the VM's window ({}). If macOS asked to allow screen recording for Apparition, allow it and run setup again.", error.format_current_context()),
-        };
+        let screen = read_screen(bundle).await?;
         let has = |words: &[&str]| words.iter().all(|word| screen.contains(word));
-        if has(&["language", "english"]) && !sent {
+        let early = if sent { None } else { early_screen(&screen) };
+        if early == Some(EarlyScreen::Languages) {
             control(bundle, "key", &[("key", "return")], Duration::from_secs(5)).await?;
-        } else if has(&["options", "restart", "shut down"]) && !sent {
+        } else if early == Some(EarlyScreen::StartupPicker) {
             // The startup picker: Options is the last icon, so Right twice always lands on it.
             for _ in 0..2 {
                 control(bundle, "key", &[("key", "right")], Duration::from_secs(5)).await?;
@@ -1190,7 +1226,7 @@ async fn drive_recovery(
             control(bundle, "key", &[("key", "return")], Duration::from_secs(5)).await?;
             tell(say, step, "Starting recoveryOS", None);
             tokio::time::sleep(Duration::from_secs(10)).await;
-        } else if has(&["restore from time machine", "disk utility"]) && !sent {
+        } else if early == Some(EarlyScreen::Utilities) {
             // Utilities > Terminal: the shortcut first, then the menu by its text if the shortcut didn't take.
             if terminal_attempts < 3 {
                 control(bundle, "key", &[("key", "cmd+shift+t")], Duration::from_secs(5)).await?;
@@ -1214,6 +1250,10 @@ async fn drive_recovery(
                 tokio::time::sleep(Duration::from_secs(2)).await;
                 continue;
             };
+            if !keyboard_checked {
+                us_keyboard(bundle, step, say).await?;
+                keyboard_checked = true;
+            }
             let line = format!("curl -fsS {host}:{port}/{token}/{stage}.sh -o /tmp/s.sh && bash /tmp/s.sh\n");
             type_slowly(bundle, &line).await?;
             sent = true;
@@ -1226,6 +1266,85 @@ async fn drive_recovery(
         tokio::time::sleep(Duration::from_secs(1)).await;
     }
     bail!("recoveryOS didn't finish in 15 minutes; {} has its last screen. Run setup again to retry.", bundle.join("screen.png").display())
+}
+
+/// The text on the VM's window, lowercased.
+async fn read_screen(bundle: &Path) -> Result<String, Report> {
+    match control(bundle, "screen", &[], Duration::from_secs(60)).await {
+        Ok(reply) => Ok(reply["text"].as_str().unwrap_or_default().to_lowercase()),
+        Err(error) => bail!("Couldn't read the VM's window ({}). If macOS asked to allow screen recording for Apparition, allow it and run setup again.", error.format_current_context()),
+    }
+}
+
+/// recoveryOS's screens before its Terminal. Their language is the one in the VM's NVRAM (the installing Mac's), so
+/// they're told apart by what every language writes the same.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum EarlyScreen {
+    Languages,
+    /// Macintosh HD and Options, before recoveryOS itself.
+    StartupPicker,
+    /// recoveryOS's own window: Time Machine, reinstall, Safari, Disk Utility.
+    Utilities,
+}
+
+fn early_screen(screen: &str) -> Option<EarlyScreen> {
+    let has = |words: &str| screen.contains(words);
+    if has("bash") {
+        None
+    } else if has("english") && (has("language") || has("deutsch")) {
+        Some(EarlyScreen::Languages)
+    } else if has("time machine") {
+        Some(EarlyScreen::Utilities)
+    } else if has("macintosh hd") && !has("disk utility") {
+        Some(EarlyScreen::StartupPicker)
+    } else {
+        None
+    }
+}
+
+/// Typed into the Terminal to see which keys recoveryOS takes: these are where a US keyboard has them, and the layouts
+/// that differ in what setup types move at least one.
+const KEYBOARD_PROBE: &str = "aqzwy/:-.47";
+
+fn typed_as_sent(screen: &str) -> bool {
+    screen.replace(' ', "").contains(KEYBOARD_PROBE)
+}
+
+async fn types_us(bundle: &Path) -> Result<bool, Report> {
+    // Clears the Terminal. The first key after a change of layout can get lost, and this one can be.
+    control(bundle, "key", &[("key", "ctrl+l")], Duration::from_secs(5)).await?;
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    type_slowly(bundle, &format!("echo {KEYBOARD_PROBE}\n")).await?;
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    Ok(typed_as_sent(&read_screen(bundle).await?))
+}
+
+/// Setup sends a US keyboard's keys, and recoveryOS reads them with the layout in the VM's NVRAM. On another one,
+/// switch to ABC using keys alone, which don't depend on where anything is drawn: Control-F8 goes to the keyboard menu,
+/// the third Down is "Other input sources", and its submenu starts with ABC in every language written in Latin letters.
+/// setup.sh then writes English and ABC to NVRAM for the visits after this one.
+async fn us_keyboard(bundle: &Path, step: &'static str, say: Say<'_>) -> Result<(), Report> {
+    // Twice before touching anything: one misread screen must not move a US keyboard to another layout.
+    if types_us(bundle).await? || types_us(bundle).await? {
+        return Ok(());
+    }
+    tell(say, step, "Switching recoveryOS to the ABC keyboard", None);
+    for key in ["ctrl+f8", "down", "down", "down", "right"] {
+        control(bundle, "key", &[("key", key)], Duration::from_secs(5)).await?;
+        tokio::time::sleep(Duration::from_secs(1)).await;
+    }
+    // The submenu lists every layout there is and takes a moment to draw; a Space pressed before it's there is lost.
+    let deadline = Instant::now() + Duration::from_secs(20);
+    while !read_screen(bundle).await?.contains("abc") && Instant::now() < deadline {
+        tokio::time::sleep(Duration::from_secs(1)).await;
+    }
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    control(bundle, "key", &[("key", "space")], Duration::from_secs(5)).await?;
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    if types_us(bundle).await? || types_us(bundle).await? {
+        return Ok(());
+    }
+    bail!("recoveryOS has a keyboard layout setup can't type with, and it couldn't be switched to ABC; {} has its screen. Removing the VM and setting it up again while this Mac uses the ABC keyboard may help.", bundle.join("screen.png").display())
 }
 
 /// Types `text` into the VM in short pieces: the guest takes key events more slowly than the runner can send them,
@@ -1397,6 +1516,28 @@ mod tests {
         assert_eq!(lease(leases, "a2:0b:0c:0d:0e:00"), None);
         assert!(same_network("192.168.64.1".parse().unwrap(), "255.255.255.0".parse().unwrap(), "192.168.64.7".parse().unwrap()));
         assert!(!same_network("10.0.0.1".parse().unwrap(), "255.0.0.0".parse().unwrap(), "192.168.64.7".parse().unwrap()));
+    }
+
+    #[test]
+    fn recoverys_first_screens_are_known_in_any_language() {
+        let screen = |text: &str| early_screen(&text.to_lowercase());
+        assert_eq!(screen("Language\nEnglish\nFrançais\nDeutsch"), Some(EarlyScreen::Languages));
+        assert_eq!(screen("Macintosh HD\nOptions\nShut Down\nRestart"), Some(EarlyScreen::StartupPicker));
+        assert_eq!(screen("Macintosh HD\nOptions\nÉteindre\nRedémarrer"), Some(EarlyScreen::StartupPicker));
+        assert_eq!(screen("Restore from Time Machine\nReinstall macOS\nDisk Utility"), Some(EarlyScreen::Utilities));
+        assert_eq!(screen("Restaurer avec Time Machine\nUtilitaire de disque"), Some(EarlyScreen::Utilities));
+        assert_eq!(screen("Terminal\n-bash-3.2#"), None);
+        assert_eq!(screen("Macintosh HD\n-bash-3.2#"), None);
+    }
+
+    #[test]
+    fn a_keyboard_that_moves_keys_fails_the_probe() {
+        assert!(typed_as_sent("-bash-3.2# echo aqzwy/:-.47\naqzwy/:-.47"));
+        assert!(typed_as_sent("aqzwy/: -.47"), "OCR may split it");
+        // French AZERTY, German QWERTZ, Russian.
+        for wrong in ["qawzy", "echo aqywz-öß.47", "усрщ фйяцн"] {
+            assert!(!typed_as_sent(wrong), "{wrong}");
+        }
     }
 
     #[test]

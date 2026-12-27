@@ -772,8 +772,11 @@ final class ControlServer {
             default: throw InputError.invalid
             }
         }
+        // F2, F5, F7 and F8 with Control move keyboard focus (menu bar, toolbar, all controls, status menus), in any
+        // language and layout.
         let named: [String: UInt16] = ["return":36, "tab":48, "space":49, "delete":51, "escape":53,
-                                      "left":123, "right":124, "down":125, "up":126]
+                                      "left":123, "right":124, "down":125, "up":126,
+                                      "f2":120, "f5":96, "f7":98, "f8":100]
         if let code = named[key] { try send(code: code, flags: flags) }
         else if key.count == 1 {
             let stroke = try stroke(Character(key))
