@@ -74,7 +74,8 @@ async fn rig(services: bool) -> Rig {
         std::fs::create_dir_all(&sessions).unwrap();
         std::fs::write(sessions.join("a.json"), json!({ "bundleId": "com.x.app", "device": "Vision Pro", "keyId": "build1", "url": format!("http://127.0.0.1:{port}"), "pid": 999_999, "projectRoot": project, "startedAt": "t0" }).to_string()).unwrap();
     }
-    std::fs::write(dir.path().join("config.json"), "{}").unwrap();
+    // No command line there: what is handed to one (`inject`) must not reach the installed one.
+    std::fs::write(dir.path().join("config.json"), json!({ "apparitionCli": dir.path().join("no-apparition") }).to_string()).unwrap();
     let app = router(Settings {
         host_token: Some(HOST.into()), key_dir: keys, debug_state_dir: state, browser: Arc::new(Fixed(list)), client_name: "Test".into(),
         ..Settings::new(dir.path().join("config.json"), dir.path().join("data"), dir.path().join("p"))
