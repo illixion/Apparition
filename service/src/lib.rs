@@ -21,6 +21,7 @@ pub mod config;
 pub mod content;
 pub mod crashlogs;
 pub mod debug;
+pub mod debug_pairs;
 pub mod deploy;
 pub mod devices;
 pub mod drift;

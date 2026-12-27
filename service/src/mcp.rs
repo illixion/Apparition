@@ -9,7 +9,7 @@
 //! `inject` runs the external `debugtrace-inject` tool (a Swift binary) on the Mac, from the app's
 //! project root, so the sources it patches must be on this Mac.
 
-use crate::debug::{CALL_TIMEOUT, Debug, Session};
+use crate::debug::{Debug, Session};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_json::{Map, Value, json};
 use std::{
@@ -21,6 +21,9 @@ use std::{
 const TOOLS_JSON: &str = include_str!("mcp_tools.json");
 /// The Store's own tools (`server/manage.rs`) and the instructions for all of them.
 const MANAGE_JSON: &str = include_str!("mcp_manage.json");
+/// One request to an app. Longer than the page's: the person at the device may be asked first, and a
+/// profile or a trace then takes its time.
+const CALL_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(200);
 const PROTOCOL_VERSIONS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 /// Past this a reply is more than an agent's tool result holds, so it goes to a file and the
 /// reply says where, what it held, and the newest lines.
@@ -304,7 +307,10 @@ impl Mcp {
                 i["backend"] = json!(backend);
             }
             i
-        } else if s(session, "source") == Some("bonjour") {
+        } else if s(session, "source") == Some("paired") {
+            out.insert("note".into(), json!("paired with this Mac on the device: reached over an encrypted channel while the app is open with debugging from a computer allowed"));
+            json!({ "ready": false, "note": "a paired copy can't be live-patched: that needs a build from apparition build --inject" })
+        } else if matches!(s(session, "source"), Some("bonjour" | "local")) {
             json!({ "ready": "unknown", "note": "attached without a launch record; `inject` finds out when called, and rebuilds and relaunches it with --inject if it has to" })
         } else {
             json!({ "ready": false, "note": "not launched with --inject; `inject` rebuilds it with --inject and relaunches it first (its state starts over)" })
@@ -314,9 +320,9 @@ impl Mcp {
     }
 
     async fn tool_apps(&self) -> Value {
-        let sessions = self.debug.all_sessions().await;
+        let sessions = self.debug.agent_sessions().await;
         if sessions.is_empty() {
-            return text_result(json!({ "apps": [], "hint": "open a dev build signed by apparition build on a device on this network, or launch one with `apparition build --run --mcp`" }), false);
+            return text_result(json!({ "apps": [], "hint": "open a dev build signed by apparition build on a device on this network, or launch one with `build` and `run`: true" }), false);
         }
         text_result(json!({ "apps": sessions.iter().map(|s| self.describe(s)).collect::<Vec<_>>() }), false)
     }
@@ -326,17 +332,29 @@ impl Mcp {
     async fn resolve(&self, app: Option<&str>) -> Result<Session, ToolError> {
         let mut sessions = self.debug.live_sessions().await;
         let name_of = |x: &Session| s(x, "appName").or(s(x, "bundleId")).unwrap_or("").to_string();
+        let paired = |x: &Session| s(x, "source") == Some("paired");
         let Some(app) = app.map(str::trim).filter(|a| !a.is_empty()) else {
+            // A pairing is listed whether or not its app is open, so an unnamed call means one launched here.
+            if sessions.iter().any(|x| !paired(x)) {
+                sessions.retain(|x| !paired(x));
+            }
             return match sessions.len() {
-                0 => Err(err_hint("no app is running with its debug server", "open a dev build signed by apparition build on a device on this network, or launch one with `apparition build --run --mcp` (from the app's repo), then call `apps`").because("not-running")),
+                0 => Err(err_hint("no app is running with its debug server", "open a dev build signed by apparition build on a device on this network, or launch one with `build` and `run`: true (from the app's repo), then call `apps`").because("not-running")),
                 1 => Ok(sessions.remove(0)),
                 n => Err(err_hint(format!("{n} apps are running ({})", sessions.iter().map(name_of).collect::<Vec<_>>().join(", ")), "pass `app` with one of those names")),
             };
         };
         let mut wanted = app.to_lowercase();
+        // Its bundle id and that one's last part, the name on the home screen, and the project's name
+        // and folder: an app is listed by one or the other, depending on how it was found.
         let keys = |x: &Session| -> Vec<String> {
-            let bundle = s(x, "bundleId").unwrap_or("").to_lowercase();
-            vec![bundle.clone(), s(x, "appName").unwrap_or("").to_lowercase(), bundle.rsplit('.').next().unwrap_or("").to_string()]
+            let text = |key| s(x, key).unwrap_or("").to_lowercase();
+            let bundle = text("bundleId");
+            let root = Some(text("projectRoot")).filter(|r| !r.is_empty()).unwrap_or_else(|| text("project"));
+            let folder = root.trim_end_matches('/').rsplit('/').next().unwrap_or("").to_string();
+            let mut keys = vec![bundle.rsplit('.').next().unwrap_or("").to_string(), bundle, text("appName"), text("projectName"), folder];
+            keys.retain(|k| !k.is_empty());
+            keys
         };
         if let Some((w, device)) = wanted.clone().rsplit_once('@') {
             let (w, device) = (w.trim().to_string(), device.trim().to_string());
@@ -352,15 +370,17 @@ impl Mcp {
                 sessions = self.debug.live_sessions().await;
                 found = on_device(&sessions);
             }
-            if found.is_empty() {
-                // Bonjour can omit a live service; an explicitly named target falls back to its
-                // private launch record, and `verified` authenticates before any endpoint runs.
-                let recorded: Vec<Session> = self.debug.recorded_sessions().await.into_iter().filter(|x| {
+            if !found.iter().any(|x| keys(x).contains(&wanted)) {
+                // Bonjour can omit a live service, alone or beside others on the device; an explicitly
+                // named target falls back to its private launch record, and `verified` authenticates
+                // before any endpoint runs.
+                let recorded = self.debug.recorded_sessions().await.into_iter().rfind(|x| {
                     s(x, "device").unwrap_or("").to_lowercase() == device && keys(x).contains(&wanted)
                         && s(x, "token").is_some_and(|t| !t.is_empty()) && s(x, "url").is_some_and(|u| !u.is_empty())
-                }).collect();
-                match recorded.last() {
-                    Some(r) => sessions = vec![r.clone()],
+                });
+                match recorded {
+                    Some(r) => { found.push(r); sessions = found; }
+                    None if !found.is_empty() => sessions = found,
                     None => {
                         let mut devices: Vec<String> = sessions.iter().filter_map(|x| s(x, "device").filter(|d| !d.is_empty()).map(String::from)).collect();
                         devices.sort();
@@ -372,10 +392,13 @@ impl Mcp {
                 sessions = found;
             }
         } else if sessions.is_empty() {
-            return Err(err_hint("no app is running with its debug server", "open a dev build signed by apparition build on a device on this network, or launch one with `apparition build --run --mcp` (from the app's repo), then call `apps`").because("not-running"));
+            return Err(err_hint("no app is running with its debug server", "open a dev build signed by apparition build on a device on this network, or launch one with `build` and `run`: true (from the app's repo), then call `apps`").because("not-running"));
         }
         let exact: Vec<&Session> = sessions.iter().filter(|x| keys(x).contains(&wanted)).collect();
-        let matches: Vec<&Session> = if exact.is_empty() { sessions.iter().filter(|x| keys(x).iter().any(|k| !k.is_empty() && k.contains(&wanted))).collect() } else { exact };
+        let matches: Vec<&Session> = if exact.is_empty() { sessions.iter().filter(|x| keys(x).iter().any(|k| k.contains(&wanted))).collect() } else { exact };
+        // A dev build and a pairing with the same app: the dev build has the log and live patching.
+        let launched: Vec<&Session> = matches.iter().copied().filter(|x| !paired(x)).collect();
+        let matches = if launched.len() == 1 { launched } else { matches };
         if matches.len() == 1 {
             return Ok(matches[0].clone());
         }
@@ -394,7 +417,13 @@ impl Mcp {
     }
 
     async fn request(&self, session: &Session, post: Option<Value>, path: &str) -> Result<(u16, String, Vec<u8>), ToolError> {
+        let reached;
+        let session = if s(session, "source") == Some("paired") {
+            reached = self.debug.pairs.endpoint(session).await.map_err(|(e, hint)| err_hint(e, hint))?;
+            &reached
+        } else { session };
         match self.debug.app_request(session, post, path, CALL_TIMEOUT).await {
+            Err(e) if s(session, "source") == Some("paired") => Err(err_hint(e, "open the app on its device with debugging from a computer allowed, then call again").because("not-running")),
             Ok(r) => Ok((r.status, r.content_type, r.raw)),
             Err(e) => Err(err_hint(e, "the app may be suspended or the device asleep; bring it to the foreground, or relaunch with `apparition build --run --mcp`").because("not-running")),
         }
@@ -403,6 +432,10 @@ impl Mcp {
     /// The session file says which app is on this port; make sure it still is.
     async fn verified(&self, app: Option<&str>) -> Result<Session, ToolError> {
         let session = self.resolve(app).await?;
+        if s(&session, "source") == Some("paired") {
+            // The pairing's key proves which app answers on every connection.
+            return Ok(session);
+        }
         let key = (s(&session, "url").unwrap_or("").to_string(), session.get("startedAt").map(Value::to_string).unwrap_or_default());
         if self.verified.lock().unwrap().contains(&key) {
             return Ok(session);
@@ -510,6 +543,10 @@ impl Mcp {
         }
         let session = self.verified(args.get("app").and_then(Value::as_str)).await?;
         let name = s(&session, "appName").unwrap_or("The app").to_string();
+        if s(&session, "source") == Some("paired") {
+            // Not handed on: a rebuild by this name could be another app's.
+            return Err(err_hint(format!("{name} was paired, not built here, so it can't be live-patched"), "launch your own build of it with `build` and `inject`: true, then call `inject` on that"));
+        }
         let Some(directory) = s(&session, "injectDir").filter(|d| !d.is_empty()).map(PathBuf::from) else {
             return Err(err_hint(format!("{name} was not launched for live patching"), "rebuild and relaunch it with `apparition build --run --mcp --inject` from the app's repo").because("not-patchable"));
         };
@@ -603,7 +640,7 @@ impl Mcp {
             if !warnings.is_empty() { out["warnings"] = json!(warnings); }
             return Ok(text_result(out, false));
         }
-        let (mut loaded, mut output) = (Vec::<Value>::new(), None);
+        let (loading, mut loaded, mut output) = (std::time::Instant::now(), Vec::<Value>::new(), None);
         for dylib in &dylibs {
             let label = dylib["label"].as_str().unwrap_or("").to_string();
             let raw = tokio::fs::read(dylib["path"].as_str().unwrap_or("")).await.map_err(|e| err(format!("could not read the patch for {label}: {e}")))?;
@@ -656,11 +693,14 @@ impl Mcp {
         }
         if !warnings.is_empty() {
             summary["warnings"] = json!(warnings);
-            summary["warningsNote"] = json!("the patch applied, but not everything you edited did what the source says; read each warning and, if it matters, rebuild");
+            summary["warningsNote"] = json!("the patch applied, but not everything you edited did what the source says; read these before concluding the change is live");
         }
         if let Some(o) = output {
             summary["output"] = o;
         }
+        let mut timings = plan["timings"].as_object().cloned().unwrap_or_default();
+        timings.insert("loadMs".into(), json!(loading.elapsed().as_millis() as u64));
+        summary["timings"] = json!(timings);
         Ok(text_result(summary, false))
     }
 
