@@ -910,12 +910,13 @@ final class ControlServer {
         if show {
             if hiddenPolicy == nil { hiddenPolicy = NSApp.activationPolicy() }
             NSApp.setActivationPolicy(.regular)
-            if !window.isVisible { window.center() }
+            if let window = window as? VMWindow, window.tucked { window.bringOut() }
+            else if !window.isVisible { window.center() }
             window.makeKeyAndOrderFront(nil)
             window.makeFirstResponder(view)
             NSApp.activate(ignoringOtherApps: true)
         } else {
-            window.orderOut(nil)
+            if let window = window as? VMWindow, window.automated { window.tuckAway() } else { window.orderOut(nil) }
             if let policy = hiddenPolicy { NSApp.setActivationPolicy(policy); hiddenPolicy = nil }
             frontDoor?.touch()
         }
@@ -1075,8 +1076,6 @@ final class ControlServer {
     }
 }
 
-/// `background`: an automated run. It is an accessory app (no Dock icon, never active) whose window stays behind
-/// the others, so a setup that takes minutes does not steal the keyboard from whoever is at the Mac.
 /// `serve`: the appliance. Network on, the anisette front door on host loopback, suspended when idle and resumed by the
 /// next request. A VM that is woken again soon after it was suspended would have been better left running, so each such
 /// wake doubles the idle period (up to an hour), and a sleep of more than an hour puts it back.
@@ -1127,8 +1126,35 @@ final class ControlServer {
     return keep
 }
 
-/// `background`: an automated run. It is an accessory app (no Dock icon, never active) whose window stays behind
-/// the others, so a setup that takes minutes does not steal the keyboard from whoever is at the Mac.
+/// The runner's window.
+final class VMWindow: NSWindow {
+    /// An automated run's, which waits tucked away whenever nobody has asked to see it.
+    private(set) var automated = false
+    private(set) var tucked = false
+    /// VZVirtualMachineView passes typing on only from a key window. A tucked one says it is, without being one: a
+    /// real key window would be sent whatever the person at the Mac types.
+    override var isKeyWindow: Bool { tucked || super.isKeyWindow }
+
+    /// Below the desktop, under the wallpaper. It has to stay on screen, since recoveryOS is read by capturing it, and
+    /// `orderBack` alone doesn't keep it back: the first window an app that isn't active yet orders in lands in front
+    /// of everyone's, and takes the focus along.
+    func tuckAway() {
+        (automated, tucked) = (true, true)
+        level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow)) - 1)
+        collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+        orderBack(nil)
+    }
+
+    func bringOut() {
+        tucked = false
+        level = .normal
+        collectionBehavior = []
+        center()
+    }
+}
+
+/// `background`: an automated run. It is an accessory app (no Dock icon, never active) whose window nobody sees, so a
+/// setup that takes minutes does not cover or steal the keyboard from whoever is at the Mac.
 ///
 /// `shares` (ci profile only) mounts a job's two directories. `ephemeral` marks a job's throwaway clone: it always cold boots,
 /// never saves its state when stopped (SIGTERM just ends it) and is deleted by whoever cloned it.
@@ -1171,7 +1197,7 @@ final class ControlServer {
     view.capturesSystemKeys = true
     // A fixed display (APPARITION_VM_DISPLAY) keeps its size; otherwise the guest display follows the window.
     view.automaticallyReconfiguresDisplay = ProcessInfo.processInfo.environment["APPARITION_VM_DISPLAY"] == nil
-    let win = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 800),
+    let win = VMWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 800),
                        styleMask: [.titled, .closable, .resizable, .miniaturizable],
                        backing: .buffered, defer: false)
     win.title = recovery ? "Apparition — Recovery" : "Apparition macOS 26"
@@ -1185,7 +1211,7 @@ final class ControlServer {
         // The appliance and a CI job have nothing to show: the window stays off screen, with no Dock icon. `vm control
         // BUNDLE show` brings it up to troubleshoot a run, and closing it hides it again.
     } else if background {
-        win.orderBack(nil)
+        win.tuckAway()
     } else {
         win.makeKeyAndOrderFront(nil)
         app.activate(ignoringOtherApps: true)

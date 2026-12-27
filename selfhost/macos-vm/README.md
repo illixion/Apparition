@@ -11,7 +11,8 @@ earlier, Intel included, is the better companion when you have one.
 What is here:
 
 - `main.swift`, the runner (`apparition-vm` in Apparition.app): create, install, run, recoveryOS, the anisette front door,
-  suspend and resume, and input to its own window for recoveryOS. `build.sh` builds it and the two guest programs into
+  suspend and resume, and input to its own window for recoveryOS (a window that waits under the
+  wallpaper, so a setup never covers the screen). `build.sh` builds it and the two guest programs into
   `build/macos-vm`; `scripts/install-desktop.sh` and `package-release.sh` put them in the app.
 - `guest-status.c` and `guest-bridge.c`, root daemons in the guest: setup state to the host over vsock, and the guest half
   of the anisette front door (vsock to the guest's loopback, and the clock).

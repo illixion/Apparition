@@ -341,7 +341,7 @@ async fn start(bundle: &Path, runner: &Path, mode: Mode) -> Result<Live, Report>
     if let Mode::Run { network } = mode {
         command.arg(if network { "--network=on" } else { "--network=off" });
     }
-    // An accessory app whose window stays behind the others: it never takes the keyboard from whoever is at the Mac.
+    // An accessory app whose window nobody sees: it never takes the keyboard from whoever is at the Mac.
     command.arg("--background");
     command.stdin(std::process::Stdio::null()).stdout(log.try_clone()?).stderr(log);
     unsafe {
