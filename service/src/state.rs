@@ -87,7 +87,8 @@ impl State {
             })
         }).collect();
         let builds: Vec<Value> = self.field("builds").as_array().map(|b| b.iter().rev().take(40).cloned().collect()).unwrap_or_default();
-        json!({
+        let aside: Vec<&Value> = config.raw.get("untracked").and_then(Value::as_array).into_iter().flatten().map(|r| &r["name"]).collect();
+        let mut out = json!({
             "now": now, "host": host, "repos": repos,
             "devices": self.field("devices"), "deviceApps": self.field("deviceApps"),
             "ledgerOnly": config.skipped_devices(),
@@ -97,7 +98,9 @@ impl State {
             "debugApps": { "apps": [], "error": null },
             "authRequired": config.password_hash.is_some(),
             "builds": builds, "running": [], "queued": [],
-        })
+        });
+        if !aside.is_empty() { out["untracked"] = json!(aside); }
+        out
     }
 }
 

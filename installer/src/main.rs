@@ -227,7 +227,7 @@ Apparition: puts Apparition (or any IPA) on your devices, and is their companion
       (vergence, RAVESDK...), and why: from the Mac's Store. --check asks the devices first; --run
       builds each once in a clean clone and installs it on every device that runs it; --auto on
       lets the Store do that by itself once sources have been still for a few minutes.
-  apparition store serve | status | web-ui | open | projects | add | devices | build | builds | log
+  apparition store serve | status | web-ui | open | projects | add | untrack | track | settings | set | devices | build | builds | log
           | cancel | kept | resign | ota | altsource | mac | traces
       Everything the Apparition Store does, from here: run it without the app (serve), add
       projects, queue builds and follow their logs, re-sign, and the OTA, AltStore and Mac download

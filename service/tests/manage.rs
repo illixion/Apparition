@@ -408,3 +408,42 @@ async fn wiping_data_is_asked_for_by_name_and_puts_the_same_build_back() {
     assert_eq!(r.fake.removed.lock().unwrap().len(), 1);
     assert_eq!(r.fake.installs.lock().unwrap().len(), 1);
 }
+
+#[tokio::test]
+async fn settings_and_tracking_work_without_editing_the_file() {
+    let r = rig();
+    let auth = bearer(HOST);
+    let host = [("authorization", auth.as_str())];
+    let paired = [("authorization", auth.as_str()), ("x-apparition-computer", "laptop")];
+    let api = |path: &str| format!("/api/service/v1/{path}");
+    let (status, seen) = http(&r.app, "GET", &api("settings"), &host, Value::Null).await;
+    assert_eq!(status, 200, "{seen}");
+    assert!(seen["store"].get("passwordHash").is_none());
+    let name = seen["projects"][0]["name"].as_str().unwrap().to_string();
+
+    // The Store's own settings are this computer's; a project's belong to whoever builds it.
+    let cap = json!({ "changes": { "maxConcurrentBuilds": 3 } });
+    assert_eq!(http(&r.app, "POST", &api("settings"), &paired, cap.clone()).await.0, 403);
+    let (status, reply) = http(&r.app, "POST", &api("settings"), &host, cap).await;
+    assert_eq!((status, &reply["store"]["maxConcurrentBuilds"]), (200, &json!(3)), "{reply}");
+    let (status, reply) = http(&r.app, "POST", &api("settings"), &host, json!({ "changes": { "passwordHash": "x" } })).await;
+    assert_eq!(status, 400, "{reply}");
+    let (status, reply) = http(&r.app, "POST", &api("projects/settings"), &paired, json!({ "name": name, "changes": { "cloneExclude": ["target"] } })).await;
+    assert_eq!((status, &reply["project"]["settings"]["cloneExclude"]), (200, &json!(["target"])), "{reply}");
+
+    let state = || async { http(&r.app, "GET", "/api/service/v1/state", &host, Value::Null).await.1 };
+    assert!(state().await.get("untracked").is_none());
+    let named = json!({ "name": name });
+    assert_eq!(http(&r.app, "POST", &api("projects/untrack"), &host, json!({ "name": "Nobody" })).await.0, 404);
+    let (status, reply) = http(&r.app, "POST", &api("projects/untrack"), &host, named.clone()).await;
+    assert_eq!(status, 200, "{reply}");
+    let aside = state().await;
+    assert_eq!(aside["untracked"], json!([name]));
+    assert!(aside["repos"].as_array().unwrap().iter().all(|p| p["name"] != name.as_str()));
+    let (_, status_reply) = tool(&r, "status", json!({})).await;
+    assert!(!status_reply["projects"].to_string().contains(&name), "{status_reply}");
+
+    let (status, reply) = http(&r.app, "POST", &api("projects/track"), &host, named).await;
+    assert_eq!((status, &reply["project"]["settings"]["cloneExclude"]), (200, &json!(["target"])), "{reply}");
+    assert!(state().await["repos"].as_array().unwrap().iter().any(|p| p["name"] == name.as_str()));
+}

@@ -84,6 +84,8 @@ this computer's, and `--json` prints the Store's answer as it is. `store status`
 | `store login <address> [--password-stdin]` · `store logout` | sign in to another computer's Store with its password, and out again |
 | `store status` · `store web-ui on\|off [--password]` · `store open [debug [<app>]]` | the Store itself, its web pages and password, its page or Debug console in the browser here |
 | `store projects` · `store add <folder> [--app S] [--device D]` | the projects; add an Xcode project (as the Developer tab's Add project) |
+| `store untrack <project>` · `store track <project>` | stop following a project, or take it back with its settings |
+| `store settings [project]` · `store set [--project P] key=value...` | show and change the Store's settings or a project's |
 | `store devices [--refresh [--force]]` | paired devices and what they have installed |
 | `store build <project> [--device D]... [--install M] [--run] [--jit] ...` | queue a deploy and follow its log (exit 1 if it fails) |
 | `store builds` · `store log <id> [--follow]` · `store cancel <id>` | the queue |
@@ -209,8 +211,17 @@ the build again until you approve the new revision.
 - Build-tool plugins have the same Xcode check and no key yet.
 
 A project is added from the Developer tab (**Add a project**, or **Advanced: register a project by
-hand**) or by editing `config.json`. Adding one validates the checkout, writes `config.json`
-atomically and keeps every other key.
+hand**) or with `apparition store add <folder>`. Adding one validates the checkout, writes
+`config.json` atomically and keeps every other key.
+
+**Settings…** on a project's card, and **Store settings** in the Developer tab, change every key below
+that is meant to be changed; `apparition store settings` and `apparition store set` do the same from
+a terminal. Nothing needs `config.json` edited by hand.
+
+**Stop tracking** (in a project's settings, or `apparition store untrack <project>`) is for a project
+that has moved elsewhere, such as TestFlight: it is no longer built, updated or offered. Its folder,
+its kept builds and the apps on your devices stay, and **Track again** (`apparition store track`) brings
+it back with the settings it had.
 
 ## `config.json`
 
@@ -222,6 +233,7 @@ are kept untouched, never rejected. A fresh Store starts with
 |---|---|
 | `port` | The loopback port (default 8484). Needs the Store restarted (Stop, then Start in the Developer tab). |
 | `repos` | The projects, below. |
+| `untracked` | Projects set aside with **Stop tracking**, as they were in `repos`. |
 | `bundlePrefix` | A string or a list. Only apps whose bundle ID starts with one of these are tracked from a device's app inventory. Empty tracks all of them. |
 | `deployDefaults` | Which deploy-menu checkboxes start ticked: `launch`, `mcp` (default on), `jit`, `buildDebug`, `inject`. Per repo too: a repo's keys win. Non-boolean values are ignored. |
 | `ledgerOnlyDevices` | Device names the Store doesn't ask for their app list on its own (startup, the periodic look, a plain refresh). The row is judged from the install ledger. The refresh button with Alt held, or `POST /api/refresh-devices {"force": true}`, reads them anyway, and an install there refreshes them since the device is awake then. |
@@ -933,11 +945,17 @@ remote hosts and don't follow redirects. Only the service address is remembered 
   encrypted channel with a pairing of their own, see
   [REMOTE_DEVELOPER.md](REMOTE_DEVELOPER.md).
 - **Project registration**: `POST /api/service/v1/projects` (`name`, Mac `path`, optional `branches`,
-  and `platforms: [{platform, device, bundleId}]`) adds a checkout that already has a
+  `platforms: [{platform, device, bundleId}]` and `macApps: [{name, bundleId}]`, at least one of the
+  two) adds a checkout that already has a
   `build-signing.conf` (registration never executes it) to `config.json` atomically, preserving
   other settings, and makes it available at once. `projects/discover` reads a checkout's schemes
   and platforms without building or sourcing anything. Duplicate names, duplicate paths and invalid
   targets or branches are refused.
+- **Settings**: `GET /api/service/v1/settings` lists what can be changed (never the password).
+  `POST projects/settings {name, changes}` changes a project's keys and `POST settings {changes}` the
+  Store's; null takes a key out. The Store's need the app's token, because they name programs it runs.
+  `POST projects/untrack` and `projects/track {name}` set a project aside and bring it back; untracking
+  is refused (409) while it has a build in progress.
 
 ## What isn't in 1.0
 

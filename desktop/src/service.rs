@@ -379,6 +379,11 @@ fn operation(name: &str, args: &Value) -> Result<(Method, String, Option<Value>)
         }
         "discoverProject" => Ok((Method::POST, "projects/discover".into(), Some(args.clone()))),
         "registerProject" => Ok((Method::POST, "projects".into(), Some(args.clone()))),
+        "settings" => get("settings".into()),
+        "changeSettings" => Ok((Method::POST, "settings".into(), Some(args.clone()))),
+        "changeProject" => Ok((Method::POST, "projects/settings".into(), Some(args.clone()))),
+        "untrackProject" => Ok((Method::POST, "projects/untrack".into(), Some(args.clone()))),
+        "trackProject" => Ok((Method::POST, "projects/track".into(), Some(args.clone()))),
         "inject" => Ok((Method::POST, "inject".into(), Some(args.clone()))),
         "build" => {
             if !args["repo"].is_string() || !args["device"].is_string() {

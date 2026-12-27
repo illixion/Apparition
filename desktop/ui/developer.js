@@ -10,6 +10,8 @@
 // Rendering rule: the view polls, so a section repaints only when what it shows has changed, and
 // what the person has opened (a report group, a kept-builds list, a log) is remembered across
 // repaints. A log, report or build manifest opens inline, directly under the row that asked.
+import { openSettings, PROJECT_FIELDS, STORE_FIELDS } from './settings-form.js';
+
 const element = (tag, className = '', text = '') => {
   const node = document.createElement(tag);
   node.className = className;
@@ -173,6 +175,7 @@ export class DeveloperView {
     this.buildViewer();
     this.content.append(...SECTIONS.map(([key]) => this.panes[key]));
     this.webUi = this.webUiSection();
+    this.storeCard = this.storeSettingsSection();
     root.append(this.hostCard, this.intro, form, this.note, this.content, this.signing);
     this.select('projects');
     invoke('service_settings').then(settings => { if (settings.url) this.address.value = settings.url; }).catch(() => {});
@@ -308,6 +311,7 @@ export class DeveloperView {
     const last = this.last;
     if (!last) return;
     this.renderProjects(last.repos);
+    this.renderUntracked(this.projectState?.untracked || []);
     this.renderDevices(this.deviceList || []);
     this.renderJobs(this.jobsList);
     this.renderReports(last.traces, last.crashes);
@@ -529,7 +533,57 @@ export class DeveloperView {
     const lookButton = button('Look', () => this.look(), 'button primary');
     row.append(path, this.pickFolder, lookButton);
     this.addResult = element('div', 'dev-add-result');
-    card.append(row, this.addResult);
+    this.untracked = element('div', 'dev-untracked'); this.untracked.hidden = true;
+    card.append(row, this.addResult, this.untracked);
+    return card;
+  }
+  // Projects set aside, each with the way back.
+  renderUntracked(names) {
+    this.paint('untracked', JSON.stringify(names), () => {
+      this.untracked.hidden = !names.length;
+      this.untracked.replaceChildren(element('p', 'hint', 'Not tracked. Their settings are kept.'), ...names.map(name => {
+        const row = element('div', 'service-row');
+        row.append(element('span', '', name), button('Track again', async () => {
+          if (await this.action('trackProject', { name })) this.status(`${name} is tracked again.`);
+        }, 'button quiet small'));
+        return row;
+      }));
+    });
+  }
+  async projectSettings(name) {
+    let settings;
+    try { settings = await this.request('settings'); } catch (error) { return this.status(String(error?.message || error), true); }
+    const project = (settings.projects || []).find(p => p.name === name);
+    if (!project) return this.status(`${name} is no longer a project here.`, true);
+    const dialog = openSettings({
+      title: `${name} settings`, fields: PROJECT_FIELDS, values: project.settings,
+      save: async changes => { await this.request('changeProject', { name, changes }); this.status(`Saved the settings of ${name}.`); await this.refresh(); },
+      extra: [button('Stop tracking', async () => {
+        dialog.close();
+        if (await this.action('untrackProject', { name })) this.status(`${name} is no longer tracked: no builds or updates. The project, its kept builds and the installed app stay. Undo it under Add a project.`);
+      })],
+    });
+  }
+  async storeSettings() {
+    try {
+      const settings = await this.request('settings');
+      openSettings({
+        title: 'Store settings', note: 'Empty a field to go back to its default.', fields: STORE_FIELDS, values: settings.store,
+        save: async changes => {
+          await this.request('changeSettings', { changes });
+          const later = Object.keys(changes).some(key => (settings.restartNeeded || []).includes(key));
+          this.status(later ? 'Saved. Some of it is used from the next start of the Store: stop it and start it again.' : 'Saved.');
+          await this.refresh();
+        },
+      });
+    } catch (error) { this.status(String(error?.message || error), true); }
+  }
+  storeSettingsSection() {
+    const card = element('section', 'dev-card dev-signing'); card.hidden = true;
+    card.append(element('h2', 'small', 'Store settings'));
+    card.append(element('p', '', 'Automatic updates, install defaults, which devices and apps to follow, the AltStore source, ports and folders. A project has settings of its own on its card under Apps.'));
+    const row = element('div', 'service-row'); row.append(button('Change…', () => this.storeSettings(), 'button primary'));
+    card.append(row);
     return card;
   }
   async look() {
@@ -548,10 +602,17 @@ export class DeveloperView {
     out.push(element('p', '', `${found.container}: ${found.apps.map(app => app.scheme).join(', ')}`));
     const known = new Set((this.deviceList || []).map(device => device.name || device).filter(Boolean));
     const devices = [...known];
-    // One row per app and platform; the device is the one this Mac can install to.
+    // One row per app and platform; the device is the one this Mac can install to. A Mac app has none.
     const picks = [];
     for (const app of found.apps) {
-      const platforms = app.platforms.length ? app.platforms : ['iOS'];
+      const platforms = app.platforms.length ? app.platforms : app.mac ? [] : ['iOS'];
+      if (app.mac) {
+        const line = element('label', 'check');
+        const box = element('input'); box.type = 'checkbox'; box.checked = picks.length === 0;
+        line.append(box, element('span', '', `${app.scheme} as a Mac app (${app.bundleId})`));
+        picks.push({ app, mac: true, box });
+        out.push(line);
+      }
       for (const platform of platforms) {
         const line = element('label', 'check');
         const box = element('input'); box.type = 'checkbox'; box.checked = picks.length === 0;
@@ -566,12 +627,13 @@ export class DeveloperView {
       const chosen = picks.filter(pick => pick.box.checked);
       const first = chosen[0];
       if (!first) return this.addResult.append(element('p', 'status error', 'Choose at least one app to add.'));
-      if (chosen.some(pick => !pick.device.value)) return this.addResult.append(element('p', 'status error', 'Pair the device with Apparition on this Mac first, then look again.'));
+      if (chosen.some(pick => !pick.mac && !pick.device.value)) return this.addResult.append(element('p', 'status error', 'Pair the device with Apparition on this Mac first, then look again.'));
       go.disabled = true;
       try {
         const reply = await this.request('registerProject', {
           name: found.name, path: found.path, ...(found.currentBranch ? { branches: [found.currentBranch] } : {}),
-          platforms: chosen.map(pick => ({ platform: pick.platform, device: pick.device.value, bundleId: pick.app.bundleId })),
+          platforms: chosen.filter(pick => !pick.mac).map(pick => ({ platform: pick.platform, device: pick.device.value, bundleId: pick.app.bundleId })),
+          ...(chosen.some(pick => pick.mac) ? { macApps: chosen.filter(pick => pick.mac).map(pick => ({ name: pick.app.scheme, bundleId: pick.app.bundleId })) } : {}),
           ...(found.hasConf ? {} : { generate: { container: found.container, scheme: first.app.scheme } }),
         });
         this.status(`Added ${reply.project.name}.`);
@@ -681,11 +743,12 @@ export class DeveloperView {
       this.remoteForm.hidden = false;
       this.fields.hidden = this.hint.hidden = true;
       this.webUi.hidden = !this.local;
+      this.storeCard.hidden = !this.local || !this.capabilities.has('settings');
       if (this.local) this.loadWebUi();
       this.content.hidden = false;
       if (this.root.dataset) this.root.dataset.connected = '1';
       // Signing hand-off moves into its section once there is one to put it in.
-      this.panes.setup.append(this.webUi, this.signing, this.about);
+      this.panes.setup.append(this.webUi, this.storeCard, this.signing, this.about);
       this.placeSetup(this.setupWanted);
       this.signatures = {};
       this.status('');
@@ -706,7 +769,7 @@ export class DeveloperView {
     this.viewing = null; this.selectedLog = null; this.last = null; this.signatures = {}; this.hosts.clear();
     this.viewer.remove?.(); this.viewer.hidden = true;
     this.resign.hidden = true; this.resignTarget = null;
-    this.webUi.hidden = true; this.remoteForm.hidden = true; this.hostCard.hidden = false;
+    this.webUi.hidden = this.storeCard.hidden = true; this.remoteForm.hidden = true; this.hostCard.hidden = false;
     if (this.local) {
       this.local = false;
       await this.invoke('host_stop').catch(() => {});
@@ -867,6 +930,7 @@ export class DeveloperView {
       for (const build of kept.slice(0, 12)) list.append(this.artifactRow(build, repo.name));
       footer.append(list);
     }
+    if (this.capabilities.has('settings')) footer.append(button('Settings…', () => this.projectSettings(repo.name), 'button quiet small'));
     if (footer.children.length) card.append(footer);
     this.host(rowId, card);
 

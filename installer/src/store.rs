@@ -50,6 +50,16 @@ Store's answer as it is.
       Add an Xcode project: reads its schemes and apps, and adds a target per app and platform,
       on the paired device of that platform (--device picks one), writing a build-signing.conf if
       it has none. --app keeps only the apps named.
+  apparition store untrack <project> | track <project>
+      Stop building and updating a project (its folder, kept builds and installed apps stay), or
+      take it back with the settings it had.
+  apparition store settings [<project>]
+      What can be changed, as JSON: the Store's settings and every project's, or one project's.
+  apparition store set [--project <project>] <key>=<value>...
+      Change the Store's settings (only on its own computer) or a project's. A value is JSON or
+      plain text; an empty one goes back to the default:
+        set maxConcurrentBuilds=3
+        set --project MyApp test='npm test' 'branches=[\"main\",\"dev\"]'
   apparition store devices [--refresh [--force]]
       The paired devices and what each has installed of the projects' apps. --refresh asks them
       again (--force asks the ones config.json's ledgerOnlyDevices leaves alone too).
@@ -116,6 +126,10 @@ pub async fn run(args: &[String]) -> Result<(), Error> {
         "open" => open(&store, &opts).await,
         "projects" => projects(&store, &opts).await,
         "add" => add(&store, &opts).await,
+        "track" => track(&store, &opts, true).await,
+        "untrack" => track(&store, &opts, false).await,
+        "settings" => settings(&store, &opts).await,
+        "set" => set(&store, &opts).await,
         "devices" => devices(&store, &opts).await,
         "build" => build(&store, &opts).await,
         "builds" => builds(&store, &opts).await,
@@ -141,7 +155,7 @@ struct Opts {
 }
 
 /// Options that take a value.
-const VALUED: &[&str] = &["--port", "--app", "--device", "--platform", "--branch", "--install", "--profile", "--build", "--output", "-o"];
+const VALUED: &[&str] = &["--port", "--app", "--device", "--platform", "--branch", "--install", "--profile", "--build", "--output", "-o", "--project"];
 
 impl Opts {
     fn parse(args: &[String]) -> Result<Opts, Error> {
@@ -408,6 +422,63 @@ async fn projects(store: &Store, opts: &Opts) -> Result<(), Error> {
             println!("    Mac app    {} (`apparition store mac {}`)", text(app, "name"), text(app, "slug"));
         }
     }
+    let aside: Vec<&str> = state["untracked"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+    if !aside.is_empty() {
+        println!("Not tracked: {} (`apparition store track <project>`)", aside.join(", "));
+    }
+    Ok(())
+}
+
+async fn track(store: &Store, opts: &Opts, track: bool) -> Result<(), Error> {
+    opts.only(&[])?;
+    let verb = if track { "track" } else { "untrack" };
+    let name = opts.word(0).ok_or_else(|| fail(format!("usage: apparition store {verb} <project>")))?;
+    let reply = store.post(&format!("/projects/{verb}"), json!({ "name": name })).await?;
+    if opts.has("--json") {
+        print_json(&reply);
+    } else {
+        println!("{} is {}.", text(&reply["project"], "name"), if track { "tracked again" } else { "no longer tracked" });
+    }
+    Ok(())
+}
+
+async fn settings(store: &Store, opts: &Opts) -> Result<(), Error> {
+    opts.only(&[])?;
+    let all = store.get("/settings").await?;
+    let Some(name) = opts.word(0) else { print_json(&all); return Ok(()) };
+    let project = ["projects", "untracked"].iter().flat_map(|k| all[*k].as_array().into_iter().flatten())
+        .find(|p| text(p, "name").eq_ignore_ascii_case(name)).ok_or_else(|| fail(format!("No project {name}. `apparition store projects` lists them.")))?;
+    print_json(&project["settings"]);
+    Ok(())
+}
+
+/// `key=value` pairs as changes: JSON when it reads as JSON, text otherwise, null when empty.
+fn changes(words: &[String]) -> Result<Value, Error> {
+    let mut out = serde_json::Map::new();
+    for word in words {
+        let (key, value) = word.split_once('=').ok_or_else(|| fail(format!("{word}: write key=value")))?;
+        out.insert(key.into(), if value.is_empty() { Value::Null } else { serde_json::from_str(value).unwrap_or_else(|_| json!(value)) });
+    }
+    if out.is_empty() { Err(fail("usage: apparition store set [--project <project>] <key>=<value>...")) } else { Ok(Value::Object(out)) }
+}
+
+async fn set(store: &Store, opts: &Opts) -> Result<(), Error> {
+    opts.only(&[])?;
+    let changes = changes(&opts.words)?;
+    let reply = match opts.value("--project") {
+        Some(name) => store.post("/projects/settings", json!({ "name": name, "changes": changes })).await?["project"]["settings"].clone(),
+        None => store.post("/settings", json!({ "changes": changes })).await?["store"].clone(),
+    };
+    if opts.has("--json") {
+        print_json(&reply);
+        return Ok(());
+    }
+    for key in changes.as_object().into_iter().flatten().map(|(k, _)| k) {
+        println!("{key}: {}", if reply[key].is_null() { "default".into() } else { reply[key].to_string() });
+    }
+    if opts.value("--project").is_none() && ["port", "maxConcurrentBuilds"].iter().any(|k| changes.get(*k).is_some()) {
+        println!("Used from the next start of the Store.");
+    }
     Ok(())
 }
 
@@ -444,9 +515,10 @@ async fn add(store: &Store, opts: &Opts) -> Result<(), Error> {
         .map(|d| (text(d, "name").to_string(), text(d, "platform").to_string())).collect();
     let chosen = opts.value("--device");
     let mut platforms = Vec::new();
+    let macs: Vec<Value> = apps.iter().filter(|a| a["mac"] == true).map(|a| json!({ "name": a["scheme"], "bundleId": a["bundleId"] })).collect();
     for app in &apps {
         let list: Vec<String> = app["platforms"].as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect();
-        for platform in if list.is_empty() { vec!["iOS".to_string()] } else { list } {
+        for platform in if list.is_empty() && app["mac"] != true { vec!["iOS".to_string()] } else { list } {
             let device = match chosen {
                 Some(name) => name.to_string(),
                 None => {
@@ -461,10 +533,13 @@ async fn add(store: &Store, opts: &Opts) -> Result<(), Error> {
             platforms.push(json!({ "platform": platform, "device": device, "bundleId": text(app, "bundleId") }));
         }
     }
-    if platforms.is_empty() {
+    if platforms.is_empty() && macs.is_empty() {
         return Err(fail("No target to add: pair the device with Apparition on that computer first (`apparition pair`), or name it with --device."));
     }
     let mut body = json!({ "name": found["name"], "path": found["path"], "platforms": platforms });
+    if !macs.is_empty() {
+        body["macApps"] = json!(macs);
+    }
     if let Some(branch) = found["currentBranch"].as_str() {
         body["branches"] = json!([branch]);
     }
@@ -480,6 +555,9 @@ async fn add(store: &Store, opts: &Opts) -> Result<(), Error> {
     println!("Added {}:", text(project, "name"));
     for row in project["platforms"].as_array().into_iter().flatten() {
         println!("    {:<10} {:<24} {}", text(row, "platform"), text(row, "device"), text(row, "bundleId"));
+    }
+    for app in project["macApps"].as_array().into_iter().flatten() {
+        println!("    {:<10} {:<24} {}", "Mac app", text(app, "name"), text(app, "bundleId"));
     }
     if found["hasConf"] != true {
         println!("A build-signing.conf was written in the project; check its signing settings before the first build.");

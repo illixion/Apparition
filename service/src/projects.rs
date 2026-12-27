@@ -60,7 +60,7 @@ macro_rules! error_type {
         }
         impl std::error::Error for $name {}
         impl $name {
-            fn new(status: u16, message: impl Into<String>) -> Self { Self { status, message: message.into() } }
+            pub(crate) fn new(status: u16, message: impl Into<String>) -> Self { Self { status, message: message.into() } }
         }
     )*};
 }
@@ -87,18 +87,18 @@ fn valid_text(s: &str, max: usize) -> bool {
     !s.is_empty() && s.encode_utf16().count() <= max && !s.chars().any(is_control)
 }
 
-fn text(value: Option<&Value>, max: usize) -> Option<&str> {
+pub(crate) fn text(value: Option<&Value>, max: usize) -> Option<&str> {
     value.and_then(Value::as_str).filter(|s| valid_text(s, max))
 }
 
 /// `^[A-Za-z0-9][A-Za-z0-9._-]*$`
-fn is_identifier(s: &str) -> bool {
+pub(crate) fn is_identifier(s: &str) -> bool {
     let mut chars = s.chars();
     chars.next().is_some_and(|c| c.is_ascii_alphanumeric()) && chars.all(|c| c.is_ascii_alphanumeric() || "._-".contains(c))
 }
 
 /// `^[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*$`
-fn is_bundle_id(s: &str) -> bool {
+pub(crate) fn is_bundle_id(s: &str) -> bool {
     !s.is_empty() && s.split(['.', '-']).all(|part| !part.is_empty() && part.chars().all(|c| c.is_ascii_alphanumeric()))
 }
 
@@ -205,7 +205,7 @@ fn project_name(directory: &Path) -> String {
 /// whether it has a conf or is already in `repos`, and each scheme that builds an app.
 ///
 /// Reply: `{name, path, branches, currentBranch, hasConf, registered, container, containers,
-/// apps: [{scheme, product, bundleId, platforms}], note}`.
+/// apps: [{scheme, product, bundleId, platforms, mac}], note}`; `mac` says it also builds for the Mac.
 pub fn discover(input: &Value, repos: &Value) -> Result<Value, DiscoveryError> {
     let directory = resolve_checkout(Some(input))?;
     require_git_root(&directory)?;
@@ -254,8 +254,9 @@ pub fn discover(input: &Value, repos: &Value) -> Result<Value, DiscoveryError> {
                 }
             }
         }
+        let mac = app.get("SUPPORTED_PLATFORMS").and_then(Value::as_str).unwrap_or("").split_whitespace().any(|p| p == "macosx");
         let product = app.get("FULL_PRODUCT_NAME").and_then(Value::as_str).filter(|s| !s.is_empty()).map(String::from).unwrap_or_else(|| format!("{scheme}.app"));
-        apps.push(json!({ "scheme": scheme, "product": product, "bundleId": app["PRODUCT_BUNDLE_IDENTIFIER"], "platforms": platforms }));
+        apps.push(json!({ "scheme": scheme, "product": product, "bundleId": app["PRODUCT_BUNDLE_IDENTIFIER"], "platforms": platforms, "mac": mac }));
     }
     if apps.is_empty() {
         reply["note"] = format!("No scheme in {first} builds an app.").into();
@@ -359,7 +360,7 @@ fn refused(message: &str) -> RegistrationError {
 /// generate when the checkout has no conf. Nothing is written.
 pub fn validate(input: &Value, existing: &[Value]) -> Result<(Value, Option<Generation>), RegistrationError> {
     let Some(request) = input.as_object() else { return Err(refused("Enter a project and at least one target.")) };
-    if request.keys().any(|k| !["name", "path", "branches", "platforms", "generate"].contains(&k.as_str())) {
+    if request.keys().any(|k| !["name", "path", "branches", "platforms", "macApps", "generate"].contains(&k.as_str())) {
         return Err(refused("Unknown project field."));
     }
     let name = text(request.get("name"), 80).filter(|n| is_identifier(n));
@@ -376,7 +377,38 @@ pub fn validate(input: &Value, existing: &[Value]) -> Result<(Value, Option<Gene
     if existing.iter().any(|repo| repo.get("name").and_then(Value::as_str) == Some(name) || same_checkout(repo)) {
         return Err(RegistrationError::new(409, "That project name or checkout is already registered."));
     }
-    let targets = request.get("platforms").and_then(Value::as_array).filter(|t| !t.is_empty() && t.len() <= 32);
+    let macs = request.get("macApps").map(mac_apps).transpose()?.unwrap_or_default();
+    let no_targets = request.get("platforms").is_none_or(|p| p.as_array().is_some_and(Vec::is_empty));
+    let platforms = if no_targets && !macs.is_empty() { Vec::new() } else { targets(request.get("platforms"))? };
+    let branches: Option<Vec<Value>> = match request.get("branches") {
+        None => Some(git(&directory, &["symbolic-ref", "--quiet", "--short", "HEAD"]).map(|b| vec![json!(b.trim())]).unwrap_or_default()),
+        Some(value) => value.as_array().cloned(),
+    };
+    let existing_branch = |b: &Value| b.as_str().is_some_and(|b| local_branch(&directory, b));
+    let branches = branches.filter(|b| b.len() <= 64 && b.iter().all(existing_branch));
+    let Some(branches) = branches else {
+        return Err(refused("Choose existing local branches; current checkout is always offered separately."));
+    };
+    let mut unique: Vec<Value> = Vec::new();
+    for b in branches {
+        if !unique.contains(&b) {
+            unique.push(b);
+        }
+    }
+    let mut project = json!({ "name": name, "path": directory.to_string_lossy(), "branches": unique, "platforms": platforms });
+    if !macs.is_empty() { project["macApps"] = Value::Array(macs); }
+    let mac_row = [json!({ "platform": "macOS" })];
+    // An existing conf is never replaced: the person's setup wins over a generated one.
+    let generation = match (conf, generate) {
+        (false, Some(generate)) => Some(validate_generation(&directory, generate, if platforms.is_empty() { &mac_row } else { &platforms })?),
+        _ => None,
+    };
+    Ok((project, generation))
+}
+
+/// The device rows of a request: one to 32, each platform and device pair once.
+pub(crate) fn targets(value: Option<&Value>) -> Result<Vec<Value>, RegistrationError> {
+    let targets = value.and_then(Value::as_array).filter(|t| !t.is_empty() && t.len() <= 32);
     let Some(targets) = targets else { return Err(refused("Add between one and 32 targets.")) };
     let mut pairs = HashSet::new();
     let mut platforms = Vec::new();
@@ -392,29 +424,48 @@ pub fn validate(input: &Value, existing: &[Value]) -> Result<(Value, Option<Gene
         }
         platforms.push(json!({ "platform": platform, "device": device, "bundleId": bundle_id }));
     }
-    let branches: Option<Vec<Value>> = match request.get("branches") {
-        None => Some(git(&directory, &["symbolic-ref", "--quiet", "--short", "HEAD"]).map(|b| vec![json!(b.trim())]).unwrap_or_default()),
-        Some(value) => value.as_array().cloned(),
-    };
-    let existing_branch = |b: &Value| text(Some(b), 255).is_some_and(|b| b != "current"
-        && git(&directory, &["show-ref", "--verify", "--quiet", &format!("refs/heads/{b}")]).is_some());
-    let branches = branches.filter(|b| b.len() <= 64 && b.iter().all(existing_branch));
-    let Some(branches) = branches else {
-        return Err(refused("Choose existing local branches; current checkout is always offered separately."));
-    };
-    let mut unique: Vec<Value> = Vec::new();
-    for b in branches {
-        if !unique.contains(&b) {
-            unique.push(b);
-        }
+    Ok(platforms)
+}
+
+/// The Mac apps of a request, `{name, bundleId, platform?, branch?}` each.
+pub(crate) fn mac_apps(value: &Value) -> Result<Vec<Value>, RegistrationError> {
+    let invalid = || refused("Each Mac app needs a name and a bundle identifier.");
+    let apps = value.as_array().filter(|a| a.len() <= 32).ok_or_else(invalid)?;
+    let mut seen = HashSet::new();
+    for app in apps {
+        let fine = app.as_object().is_some_and(|a| a.keys().all(|k| ["name", "bundleId", "platform", "branch"].contains(&k.as_str())))
+            && text(app.get("name"), 128).is_some() && text(app.get("bundleId"), 255).is_some_and(is_bundle_id)
+            && app.get("platform").is_none_or(|p| text(Some(p), 40).is_some_and(is_identifier)) && app.get("branch").is_none_or(|b| text(Some(b), 255).is_some());
+        if !fine { return Err(invalid()); }
+        if !seen.insert((app["name"].clone().to_string(), app["platform"].to_string())) { return Err(refused("Each Mac app needs a name of its own.")); }
     }
-    let project = json!({ "name": name, "path": directory.to_string_lossy(), "branches": unique, "platforms": platforms });
-    // An existing conf is never replaced: the person's setup wins over a generated one.
-    let generation = match (conf, generate) {
-        (false, Some(generate)) => Some(validate_generation(&directory, generate, &platforms)?),
-        _ => None,
-    };
-    Ok((project, generation))
+    Ok(apps.clone())
+}
+
+pub(crate) fn local_branch(directory: &Path, branch: &str) -> bool {
+    valid_text(branch, 255) && branch != "current" && git(directory, &["show-ref", "--verify", "--quiet", &format!("refs/heads/{branch}")]).is_some()
+}
+
+/// The canonical path of a checkout a project moves to: set up to build, and no other project's.
+pub(crate) fn move_checkout(path: &Value, others: &[Value]) -> Result<Value, RegistrationError> {
+    let directory = resolve_checkout(Some(path))?;
+    require_git_root(&directory)?;
+    if !has_conf(&directory) {
+        return Err(refused("There is no build-signing.conf in that checkout."));
+    }
+    if others.iter().any(|r| r["path"].as_str().is_some_and(|p| fs::canonicalize(p).is_ok_and(|p| p == directory))) {
+        return Err(RegistrationError::new(409, "Another project uses that checkout."));
+    }
+    Ok(json!(directory.to_string_lossy()))
+}
+
+/// Rewrites config.json with `change`, unless it is refused or the file changes meanwhile.
+pub(crate) fn change_config<T>(file: &Path, change: impl FnOnce(&mut Map<String, Value>) -> Result<T, RegistrationError>) -> Result<T, RegistrationError> {
+    let original = fs::read(file).map_err(|_| unavailable())?;
+    let Ok(Value::Object(mut config)) = serde_json::from_slice(&original) else { return Err(unavailable()) };
+    let made = change(&mut config)?;
+    replace_config(file, &original, config, &mut || Ok(()), &|| {})?;
+    Ok(made)
 }
 
 fn absolute(path: &Path) -> PathBuf {
@@ -447,32 +498,17 @@ fn register_with(file: &Path, input: &Value, before_rename: &dyn Fn()) -> Result
     let mut next_repos = repos;
     next_repos.push(project.clone());
     config.insert("repos".into(), Value::Array(next_repos));
-    let mut serialized = serde_json::to_string_pretty(&Value::Object(config)).map_err(|_| unavailable())?;
-    serialized.push('\n');
-
-    let mut name = file.as_os_str().to_owned();
-    name.push(format!(".incoming-{}-{}-{}", std::process::id(), SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_nanos()), TEMPORARY.fetch_add(1, Ordering::Relaxed)));
-    let temporary = PathBuf::from(name);
+    // Added anew instead of tracked again: the set-aside entry is no longer wanted.
+    let kept: Vec<Value> = untracked(&config).into_iter().filter(|r| r["name"] != project["name"] && r["path"] != project["path"]).collect();
+    set_untracked(&mut config, kept);
     let mut undo: Option<UndoConf> = None;
-    let result = (|| -> Result<(), RegistrationError> {
+    let result = replace_config(file, &original, config, &mut || {
         if let Some(generation) = &generation {
             let directory = Path::new(project["path"].as_str().unwrap_or_default());
             undo = Some(write_conf(directory, generation).map_err(|_| unavailable())?);
         }
-        let mut options = fs::OpenOptions::new();
-        options.write(true).create_new(true);
-        #[cfg(unix)]
-        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-        let mut handle = options.open(&temporary).map_err(|_| unavailable())?;
-        handle.write_all(serialized.as_bytes()).and_then(|_| handle.sync_all()).map_err(|_| unavailable())?;
-        drop(handle);
-        before_rename();
-        if fs::read(file).ok().as_deref() != Some(original.as_slice()) {
-            return Err(RegistrationError::new(409, "The Mac configuration changed; try registering again."));
-        }
-        fs::rename(&temporary, file).map_err(|_| unavailable())
-    })();
-    let _ = fs::remove_file(&temporary);
+        Ok(())
+    }, before_rename);
     match result {
         Ok(()) => Ok(project),
         Err(error) => {
@@ -482,6 +518,63 @@ fn register_with(file: &Path, input: &Value, before_rename: &dyn Fn()) -> Result
             Err(error)
         }
     }
+}
+
+/// Writes `config` over `file` in one step, unless `file` is no longer `original`. `prepare` runs first.
+fn replace_config(file: &Path, original: &[u8], config: Map<String, Value>, prepare: &mut dyn FnMut() -> Result<(), RegistrationError>, before_rename: &dyn Fn()) -> Result<(), RegistrationError> {
+    let mut serialized = serde_json::to_string_pretty(&Value::Object(config)).map_err(|_| unavailable())?;
+    serialized.push('\n');
+    let mut name = file.as_os_str().to_owned();
+    name.push(format!(".incoming-{}-{}-{}", std::process::id(), SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_nanos()), TEMPORARY.fetch_add(1, Ordering::Relaxed)));
+    let temporary = PathBuf::from(name);
+    let result = (|| -> Result<(), RegistrationError> {
+        prepare()?;
+        let mut options = fs::OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+        let mut handle = options.open(&temporary).map_err(|_| unavailable())?;
+        handle.write_all(serialized.as_bytes()).and_then(|_| handle.sync_all()).map_err(|_| unavailable())?;
+        drop(handle);
+        before_rename();
+        if fs::read(file).ok().as_deref() != Some(original) {
+            return Err(RegistrationError::new(409, "The Mac configuration changed meanwhile; try again."));
+        }
+        fs::rename(&temporary, file).map_err(|_| unavailable())
+    })();
+    let _ = fs::remove_file(&temporary);
+    result
+}
+
+// ---- projects set aside ----
+
+/// The projects set aside, as config.json's `untracked` keeps them: whole `repos` entries.
+pub fn untracked(config: &Map<String, Value>) -> Vec<Value> {
+    config.get("untracked").and_then(Value::as_array).cloned().unwrap_or_default()
+}
+
+fn set_untracked(config: &mut Map<String, Value>, list: Vec<Value>) {
+    if list.is_empty() { config.shift_remove("untracked"); } else { config.insert("untracked".into(), Value::Array(list)); }
+}
+
+/// Stops tracking the project called `name` (`track` false), or tracks it again with the settings
+/// it had. Only config.json changes: the checkout, kept builds and installed apps stay.
+pub fn set_tracked(file: &Path, name: &str, track: bool) -> Result<Value, RegistrationError> {
+    change_config(file, |config| {
+        let mut repos: Vec<Value> = config.get("repos").and_then(Value::as_array).cloned().unwrap_or_default();
+        let mut aside = untracked(config);
+        let (from, to) = if track { (&mut aside, &mut repos) } else { (&mut repos, &mut aside) };
+        let named = |list: &[Value]| list.iter().position(|r| r["name"].as_str().is_some_and(|n| n.eq_ignore_ascii_case(name)));
+        let Some(at) = named(from) else {
+            let (status, state) = if named(to).is_some() { (409, if track { "already tracked" } else { "already not tracked" }) } else { (404, "not a project of this Store") };
+            return Err(RegistrationError::new(status, format!("{name} is {state}.")));
+        };
+        let project = from.remove(at);
+        to.push(project.clone());
+        config.insert("repos".into(), Value::Array(repos));
+        set_untracked(config, aside);
+        Ok(project)
+    })
 }
 
 // ---- installs a device made itself ----
@@ -710,6 +803,27 @@ mod tests {
         assert_eq!(stored(&f), expected);
         let leftovers = fs::read_dir(&f.root).unwrap().flatten().filter(|e| e.file_name().to_string_lossy().contains(".incoming-")).count();
         assert_eq!(leftovers, 0);
+    }
+
+    #[test]
+    fn a_project_set_aside_comes_back_as_it_was() {
+        let f = fixture();
+        register_project(&f.file, &f.input).unwrap();
+        let mut config = stored(&f);
+        config["repos"][0]["buildSettings"] = json!(["A=1"]);
+        fs::write(&f.file, config.to_string()).unwrap();
+        assert_eq!(set_tracked(&f.file, "example", false).unwrap()["name"], "Example");
+        let aside = stored(&f);
+        assert_eq!((&aside["repos"], &aside["untracked"]), (&json!([]), &config["repos"]));
+        assert_eq!(aside["passwordHash"], "fixture-hash");
+        assert_eq!(set_tracked(&f.file, "Example", false).unwrap_err().status, 409);
+        assert_eq!(set_tracked(&f.file, "Nope", false).unwrap_err().status, 404);
+        set_tracked(&f.file, "Example", true).unwrap();
+        assert_eq!(stored(&f), config);
+        // Added from its folder instead: the old entry goes.
+        set_tracked(&f.file, "Example", false).unwrap();
+        register_project(&f.file, &f.input).unwrap();
+        assert!(stored(&f)["untracked"].is_null());
     }
 
     #[test]

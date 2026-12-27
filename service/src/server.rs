@@ -1013,7 +1013,7 @@ fn capabilities() -> Value {
     json!({ "protocol": "apparition-service", "version": 1, "hostPlatform": std::env::consts::OS,
         "capabilities": ["projects", "devices", "builds", "build-logs", "cancel-builds", "traces", "crash-logs", "debug-endpoints",
             "artifact-manifests", "artifact-downloads", "project-registration", "project-discovery", "resign", "resign-build", "entry-patching", "install-modes",
-            "report-install", "approvals"], "authentication": "password-session" })
+            "report-install", "approvals", "settings"], "authentication": "password-session" })
 }
 
 /// Whether the request carries the service API's bearer: Some(true) for the hosting app's own
@@ -1493,6 +1493,12 @@ fn service_api(app: &App, req: &Req) -> Option<Response> {
         ("POST", "/installs") => app.service_installs(req),
         ("POST", "/projects/discover") => app.service_discover(req),
         ("POST", "/projects") => app.service_register(req),
+        ("GET", "/settings") => app.service_settings(),
+        ("POST", "/settings") if !is_host => json_reply(403, json!({ "error": "Only the Apparition app on that computer can change the Store's settings." })),
+        ("POST", "/settings") => app.change_settings(req, false),
+        ("POST", "/projects/settings") => app.change_settings(req, true),
+        ("POST", "/projects/untrack") => app.service_track(req, false),
+        ("POST", "/projects/track") => app.service_track(req, true),
         // The rest of what the Store's page does (refreshing devices, OTA, AltStore and Mac
         // links, Mac download builds, debug panels and logs, trace downloads and deletion), as
         // the page asks for it.

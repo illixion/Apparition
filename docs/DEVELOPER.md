@@ -69,8 +69,8 @@ or code changes.
    the clone's local Git exclude. An existing conf is never replaced. For anything unusual,
    **Advanced: register a project by hand** takes the path, branches and one target per device (a
    platform alias such as `visionOS`, `iOS`, `iPad` or `tvOS`, the device's name as Apparition lists
-   it (`apparition devices`), and the bundle ID), or edit the Store's `config.json`
-   (`~/Library/Application Support/Apparition/Store/`, keys in [STORE.md](STORE.md)).
+   it (`apparition devices`), and the bundle ID). Afterwards, **Settings…** on the project's card changes
+   any of it, and **Stop tracking** there unlists a project you no longer install this way.
 
 ## The Develop screen
 

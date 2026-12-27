@@ -34,6 +34,7 @@ pub mod state;
 pub mod traces;
 pub mod updates;
 pub mod server;
+pub mod settings;
 #[cfg(feature = "hosted")]
 pub mod hosted;
 #[cfg(feature = "hosted")]

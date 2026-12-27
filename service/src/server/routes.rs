@@ -159,6 +159,46 @@ impl App {
         }
     }
 
+    /// `POST /api/service/v1/projects/{untrack,track} {name}`: set a project aside, or take it back.
+    pub(super) fn service_track(&self, req: &Req, track: bool) -> Response {
+        let body = req.json_body();
+        let Some(name) = body.get("name").and_then(Value::as_str) else { return json_reply(400, json!({ "error": "Name a project." })) };
+        if !track && self.queue.jobs().iter().any(|j| j.active() && j.repo.eq_ignore_ascii_case(name)) {
+            return json_reply(409, json!({ "error": format!("{name} has a build in progress. Wait for it or cancel it first.") }));
+        }
+        let result = projects::set_tracked(&self.settings.config_path, name, track);
+        self.config.lock().unwrap().0 = None;
+        match result {
+            Ok(project) => json_reply(200, json!({ "project": crate::settings::project(&project) })),
+            Err(e) => json_reply(e.status, json!({ "error": e.message })),
+        }
+    }
+
+    /// `GET /api/service/v1/settings`: what config.json holds that a person can change.
+    pub(super) fn service_settings(&self) -> Response {
+        let mut shown = crate::settings::read(&self.config().raw);
+        shown["port"] = json!(self.config().port);
+        json_reply(200, shown)
+    }
+
+    /// `POST /api/service/v1/settings {changes}` for the Store (this computer's app only), and
+    /// `POST /api/service/v1/projects/settings {name, changes}` for a project.
+    pub(super) fn change_settings(&self, req: &Req, project: bool) -> Response {
+        let body = req.json_body();
+        let changes = body.get("changes").unwrap_or(&Value::Null);
+        let result = projects::change_config(&self.settings.config_path, |config| match (project, body.get("name").and_then(Value::as_str)) {
+            (false, _) => crate::settings::change_store(config, changes).map(|_| Value::Null),
+            (true, Some(name)) => crate::settings::change_project(config, name, changes),
+            (true, None) => Err(projects::RegistrationError::new(400, "Name a project.")),
+        });
+        self.config.lock().unwrap().0 = None;
+        match result {
+            Ok(changed) if project => json_reply(200, json!({ "project": changed })),
+            Ok(_) => self.service_settings(),
+            Err(e) => json_reply(e.status, json!({ "error": e.message })),
+        }
+    }
+
     /// `GET /api/resign/options`: the profiles a re-sign can use.
     pub(super) fn resign_options(&self) -> Response {
         json_reply(200, json!({ "profiles": crate::resign::list_profiles().iter().map(crate::resign::public_profile).collect::<Vec<_>>() }))
