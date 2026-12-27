@@ -63,7 +63,20 @@ pub struct Settings {
     /// The loopback port to listen on (config.json's `port`, 8484 by default: what apps upload
     /// traces to and what `tailscale serve` points at). Another free port when it is taken.
     pub port: Option<u16>,
+    /// How this Store's process was started ("login", "child", "terminal"), and the version of
+    /// the program it runs in: `GET .../host/process`.
+    pub run: &'static str,
+    pub version: String,
+    /// The secret that proves a request comes from the desktop app's own window, for what only a
+    /// person may answer (`App::answers`). Handed over by `answers.rs` or down the child's
+    /// stdin, never written to disk. None: nothing can answer.
+    pub answer_token: Option<String>,
+    /// Told when `POST .../host/stop` asks this process to end. None: that route refuses.
+    pub stop: Option<Arc<tokio::sync::Notify>>,
 }
+
+/// The header that carries `Settings::answer_token`.
+pub const ANSWER_HEADER: &str = "x-apparition-answer";
 
 impl Settings {
     pub fn new(config_path: PathBuf, data_dir: PathBuf, public_dir: PathBuf) -> Settings {
@@ -78,6 +91,10 @@ impl Settings {
             client_name: format!("Apparition Store page on {}", host.split('.').next().unwrap_or("")),
             devices: None,
             port: None,
+            run: "terminal",
+            version: env!("CARGO_PKG_VERSION").into(),
+            answer_token: None,
+            stop: None,
         }
     }
 }
@@ -97,6 +114,25 @@ pub struct App {
     config: Mutex<(Option<SystemTime>, Arc<Config>)>,
     host_sessions: Mutex<HashSet<String>>,
     host_codes: Mutex<HashMap<String, u64>>,
+    /// Requests that change a device or bring a build in, under way now: a stop waits for them
+    /// as it does for builds.
+    working: std::sync::atomic::AtomicUsize,
+}
+
+/// Counted in `App::working` while it lives.
+struct Working(Arc<App>);
+
+impl Working {
+    fn new(app: &Arc<App>) -> Working {
+        app.working.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        Working(app.clone())
+    }
+}
+
+impl Drop for Working {
+    fn drop(&mut self) {
+        self.0.working.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+    }
 }
 
 /// A debug route needs the network, so the synchronous dispatch hands it to `handle`, which runs
@@ -169,6 +205,17 @@ impl Served {
     pub fn stop(&self) {
         self.app.queue.shutdown();
         self.task.abort();
+    }
+
+    /// `stop`, then waits (`limit` at most) for the builds it stopped to be gone.
+    pub async fn stop_and_wait(&self, limit: std::time::Duration) {
+        self.stop();
+        self.app.queue.stopped_builds_gone(limit).await;
+    }
+
+    /// Stops it only if nothing is building or installing; the error says how much is.
+    pub fn stop_if_idle(&self) -> Result<(), usize> {
+        self.app.stop_if_idle()
     }
 
     /// Runs until the server stops by itself (only on an error).
@@ -279,6 +326,7 @@ fn build(settings: Settings) -> std::io::Result<Arc<App>> {
             config: Mutex::new((None, Arc::new(Config::default()))),
             host_sessions: Mutex::default(),
             host_codes: Mutex::default(),
+            working: Default::default(),
         }
     });
     if let Some(error) = failed {
@@ -874,6 +922,45 @@ impl App {
         json_reply(200, self.state_bundle())
     }
 
+    /// Builds queued or running, and installs or uploads under way.
+    fn busy(&self) -> usize {
+        self.queue.active() + self.working.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    fn stop_if_idle(&self) -> Result<(), usize> {
+        match self.working.load(std::sync::atomic::Ordering::SeqCst) {
+            0 => self.queue.stop_if_idle(),
+            working => Err(working + self.queue.active()),
+        }
+    }
+
+    /// Whether `req` comes from the desktop app's own window: it carries the secret only that app
+    /// was given (`Settings::answer_token`). The host token alone, which any program of this user
+    /// can read in `developer.json`, is not enough. What it protects against: docs/STORE.md,
+    /// "Who may answer".
+    fn answers(&self, req: &Req) -> bool {
+        self.settings.answer_token.as_deref().is_some_and(|t| constant_eq(req.header(ANSWER_HEADER), t))
+    }
+
+    fn process_status(&self, req: &Req) -> Value {
+        json!({
+            "pid": std::process::id(), "run": self.settings.run, "version": self.settings.version,
+            "busy": self.busy(), "answers": self.answers(req),
+        })
+    }
+
+    /// `{idle}`: with `idle` true, only when nothing is building or installing (409 says how much is).
+    fn stop_process(&self, body: &Value) -> Response {
+        let Some(stop) = &self.settings.stop else {
+            return json_reply(501, json!({ "error": "This Store can't be stopped from outside." }));
+        };
+        if body["idle"] == Value::Bool(true) && let Err(busy) = self.stop_if_idle() {
+            return json_reply(409, json!({ "error": "The Store is building or installing.", "busy": busy }));
+        }
+        stop.notify_one();
+        json_reply(200, json!({ "stopping": true }))
+    }
+
     fn host_status(&self) -> Value {
         let config = self.config();
         json!({
@@ -1072,8 +1159,11 @@ async fn handle(State(app): State<Arc<App>>, request: Request) -> Response {
     }
     let (parts, body) = request.into_parts();
     if parts.method == Method::POST && parts.uri.path() == DEPLOY_PATH {
+        let _working = Working::new(&app);
         return deploy_route(&app, parts, body).await;
     }
+    let work = parts.method == Method::POST && ["/install", "/inject"].iter().any(|end| parts.uri.path().ends_with(end));
+    let _working = work.then(|| Working::new(&app));
     if let Some(res) = devices_route(&app, &parts).await {
         return res;
     }
@@ -1368,8 +1458,10 @@ fn service_api(app: &App, req: &Req) -> Option<Response> {
         ("GET", s) if s.starts_with("/builds/") && s.ends_with("/log") => app.api(req, &format!("/api{s}")).unwrap_or_else(unknown),
         ("POST", s) if s.starts_with("/builds/") && s.ends_with("/cancel") => app.api(req, &format!("/api{s}")).unwrap_or_else(unknown),
         ("GET", s) if s.starts_with("/traces/") && s.contains("/files/") => app.api(req, &format!("/api{s}")).unwrap_or_else(unknown),
-        (_, "/host" | "/host/web-ui" | "/host/web-link") if !is_host => unknown(),
+        (_, s) if (s == "/host" || s.starts_with("/host/")) && !is_host => unknown(),
         ("GET", "/host") => json_reply(200, app.host_status()),
+        ("GET", "/host/process") => json_reply(200, app.process_status(req)),
+        ("POST", "/host/stop") => app.stop_process(&req.json_body()),
         ("POST", "/host/web-link") => {
             let code = crate::auth::new_token();
             let now = system_ms();

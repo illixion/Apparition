@@ -35,6 +35,12 @@ pub mod server;
 #[cfg(feature = "hosted")]
 pub mod hosted;
 #[cfg(feature = "hosted")]
+pub mod answers;
+#[cfg(feature = "hosted")]
+pub mod process;
+#[cfg(feature = "hosted")]
+pub mod supervise;
+#[cfg(feature = "hosted")]
 pub mod paired_devices;
 
 /// What replies to other computers call the computer this Store runs on.

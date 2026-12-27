@@ -2124,10 +2124,11 @@ async fn relay(args: &[String]) -> Result<(), Error> {
     // with developer access: looked for again every few seconds, as it starts, stops and moves.
     let developer = companion.clone();
     tokio::spawn(async move {
-        let mut offered: Option<std::net::SocketAddr> = None;
+        // The token too: a Store that restarted has a new one, usually on the same port.
+        let mut offered: Option<(std::net::SocketAddr, String)> = None;
         loop {
             let route = apparition_service::hosted::running(&apparition_service::hosted::store_dir()).map(|(route, _)| route);
-            let address = route.as_ref().map(|r| r.address);
+            let address = route.as_ref().map(|r| (r.address, r.token.clone()));
             if address != offered {
                 match &route {
                     Some(r) => println!("Offering the Apparition Store at http://{} to computers paired for developer access.", r.address),

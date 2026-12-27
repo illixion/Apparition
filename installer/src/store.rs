@@ -299,29 +299,14 @@ async fn serve(args: &[String]) -> Result<(), Error> {
     let name = format!("Apparition Store on {}", apparition_core::relay::machine_name());
     let mut options = apparition_service::hosted::Options::new(name);
     options.port = port;
-    let mut hosted = apparition_service::hosted::start(options).await.map_err(fail)?;
-    if let Some(moved) = hosted.moved() {
-        eprintln!("warning: {moved}");
-    }
-    println!("Apparition Store at http://{} (MCP at /mcp), folder {}.", hosted.route.address, hosted.dir().display());
-    println!("`apparition store` and `apparition mcp` here use it; `apparition relay` lets paired computers reach it. Ctrl-C stops it.");
-    let stop = async {
-        #[cfg(unix)]
-        {
-            let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()).map_err(|e| fail(e.to_string()))?;
-            tokio::select! { _ = tokio::signal::ctrl_c() => {}, _ = term.recv() => {} }
+    options.version = env!("CARGO_PKG_VERSION").into();
+    apparition_service::process::serve(options, |hosted| {
+        if let Some(moved) = hosted.moved() {
+            eprintln!("warning: {moved}");
         }
-        #[cfg(not(unix))]
-        let _ = tokio::signal::ctrl_c().await;
-        Ok::<(), Error>(())
-    };
-    tokio::select! {
-        result = stop => result?,
-        () = hosted.wait() => return Err(fail("the Store stopped by itself")),
-    }
-    println!("Stopping: running builds are stopped and noted as failed.");
-    hosted.stop();
-    Ok(())
+        println!("MCP is at /mcp; the folder is {}.", hosted.dir().display());
+        println!("`apparition store` and `apparition mcp` here use it; `apparition relay` lets paired computers reach it. Ctrl-C stops it, and its running builds with it.");
+    }).await.map_err(fail)
 }
 
 // ---- the Store itself ----

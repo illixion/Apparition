@@ -201,6 +201,8 @@ pub struct Queue {
     /// Set by `shutdown`: nothing more starts, and queue.json is no longer written, so a Store
     /// started after this one over the same folder owns it alone.
     stopped: std::sync::atomic::AtomicBool,
+    /// The process groups `shutdown` asked to stop, for `stopped_builds_gone`.
+    stopping: Mutex<Vec<u32>>,
 }
 
 pub fn max_builds(config: &Config) -> usize {
@@ -315,7 +317,7 @@ impl Queue {
             saved: Mutex::new(saved), slots: Arc::new(tokio::sync::Semaphore::new(max)),
             locks: Mutex::default(), pids: Mutex::default(),
             manifests: updates::Manifests::default(), plans: Mutex::default(), failures: Mutex::default(), busy: Mutex::default(),
-            asking: Mutex::default(), stopped: Default::default(),
+            asking: Mutex::default(), stopped: Default::default(), stopping: Mutex::default(),
         }
     }
 
@@ -340,8 +342,44 @@ impl Queue {
             self.stopped.store(true, std::sync::atomic::Ordering::SeqCst);
             self.pids.lock().unwrap().values().copied().collect()
         };
-        for pid in pids {
-            stop(pid);
+        for pid in &pids {
+            stop(*pid);
+        }
+        *self.stopping.lock().unwrap() = pids;
+    }
+
+    /// Queued and running jobs.
+    pub fn active(&self) -> usize {
+        self.saved.lock().unwrap().jobs.iter().filter(|j| j.active()).count()
+    }
+
+    /// Stops for good if nothing is queued or running, in one step, so no build can slip in
+    /// between the look and the stop. The error is how many jobs are in the way.
+    pub fn stop_if_idle(&self) -> Result<(), usize> {
+        let saved = self.saved.lock().unwrap();
+        match saved.jobs.iter().filter(|j| j.active()).count() {
+            0 => {
+                self.stopped.store(true, std::sync::atomic::Ordering::SeqCst);
+                Ok(())
+            }
+            busy => Err(busy),
+        }
+    }
+
+    /// After `shutdown`: waits for the stopped builds' processes to end, and ends what is left
+    /// of them after `limit`, so a build never outlives the Store that ran it.
+    pub async fn stopped_builds_gone(&self, limit: Duration) {
+        let groups = std::mem::take(&mut *self.stopping.lock().unwrap());
+        let until = tokio::time::Instant::now() + limit;
+        while groups.iter().any(|g| group_lives(*g)) {
+            if tokio::time::Instant::now() >= until {
+                for group in groups.iter().filter(|g| group_lives(**g)) {
+                    eprintln!("a build (process group {group}) didn't stop when asked; ending it");
+                    kill_group(*group);
+                }
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
         }
     }
 
@@ -1141,6 +1179,25 @@ fn stop(pid: u32) {
 
 #[cfg(not(unix))]
 fn stop(_pid: u32) {}
+
+/// Whether anything in a build's process group still runs.
+#[cfg(unix)]
+fn group_lives(pid: u32) -> bool {
+    // SAFETY: signal 0 only asks.
+    unsafe { libc::killpg(pid as libc::pid_t, 0) == 0 }
+}
+
+#[cfg(not(unix))]
+fn group_lives(_pid: u32) -> bool { false }
+
+#[cfg(unix)]
+fn kill_group(pid: u32) {
+    // SAFETY: as in `stop`, only the group this queue made; `group_lives` just said it is there.
+    unsafe { libc::killpg(pid as libc::pid_t, libc::SIGKILL) };
+}
+
+#[cfg(not(unix))]
+fn kill_group(_pid: u32) {}
 
 /// PATH for what the Store runs: the Store's own, plus Homebrew's and the system's folders. An
 /// app opened from the Finder or at login has only launchd's PATH (`/usr/bin:/bin:...`), and
