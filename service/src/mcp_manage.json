@@ -1,0 +1,278 @@
+{
+ "instructions": "Builds, installs and debugs the user's apps on their own devices, through the Apparition Store.\nCall `status` first: it says what each device runs, what is behind and why, what expires, and what is building. Use these tools rather than xcodebuild, devicectl or build-and-sign for building, installing, launching and updating: they sign, reuse builds of the same code, and queue so agents don't collide.\n- Build your code: `build` with `project` set to your folder (a git worktree works, and builds that worktree). Add `device` to install, `run` to launch. Compiler errors come back in the reply.\n- Long work returns a job id; follow it with `job`. Every reply's `next` gives the calls that make sense now.\n- Building, installing, updating and launching need no permission. `remove` waits for the user's yes in the Apparition app. A no, or no answer, is final: don't look for another way.\nDebugging a running app: `apps` lists them, `help` describes one's endpoints, `call` runs one. A new build launched with `run` shows up there. The first request, and the first code change, each show a prompt on the device: if a reply says it waits for someone, ask the user to tap Allow and retry. Values logged as private show as <private>; leave them so. Before adding logging or rebuilding:\n- Slow: `_profile` (threads=all for a render loop). Memory: `_memory` before and after, compared.\n- Looks wrong: `_screenshot`, and `_screen` for its text and layout. They ask the person at the device, so don't poll.\n- Changing code: edit the Swift file and call `inject`, which patches the live app and relaunches it as a patchable build first if it has to. Just try it: a refused edit applies nothing and says what to do. Read `warnings`: an accepted edit can still change nothing. Patchable builds run Swift 25-35% slower, so time things on a normal one.\n- Tuning by feel: read the value through `DebugTunables`, and the user gets sliders in Apparition's debug panels (`panel` for a custom one); `_tunables` has what they settled on.\n- Crashed: `reports`.\nOn several devices, name an app bundleId@device (com.example.app@ixPhone).",
+ "tools": [
+  {
+   "name": "status",
+   "description": "The first call. What each device runs and whether it is current, behind (and why) or about to expire; builds running or lately failed; requests waiting for the user; the project your folder belongs to.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "app": {
+      "type": "string",
+      "description": "only this app: a project's name or a bundle id"
+     },
+     "device": {
+      "type": "string",
+      "description": "only this device"
+     },
+     "refresh": {
+      "type": "boolean",
+      "description": "ask the devices what they have installed first (slower; they must be awake)"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "build",
+   "description": "Build a project, and install and launch it when asked. `project` is a project's name or any folder in its checkout or in a git worktree of it: a worktree's own code is built, uncommitted changes included. Without `device`, `run`, `jit` or `inject` it only builds, signs and keeps. A kept build of the same code is reused, and the reply says so. Waits up to `wait` seconds, then returns the job. If it fails, the reply has the compiler errors.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "project": {
+      "type": "string",
+      "description": "a project's name, or a folder in it; default: your working directory"
+     },
+     "device": {
+      "type": "string",
+      "description": "install on this device (a name from `status`)"
+     },
+     "platform": {
+      "type": "string",
+      "description": "iOS, visionOS, tvOS, iPad: one of the project's targets; default: the device's, else its first"
+     },
+     "branch": {
+      "type": "string",
+      "description": "build this branch's last commit instead of the folder's code as it is"
+     },
+     "run": {
+      "type": "boolean",
+      "description": "launch it after installing, with its debug server and log ready for `apps` and `call`"
+     },
+     "jit": {
+      "type": "boolean",
+      "description": "launch it with JIT"
+     },
+     "inject": {
+      "type": "boolean",
+      "description": "make it patchable for `inject`, and launch it"
+     },
+     "debug": {
+      "type": "boolean",
+      "description": "the Debug configuration instead of Release"
+     },
+     "wait": {
+      "type": "integer",
+      "description": "seconds to wait for it before replying with the job's id; default 45, at most 110"
+     },
+     "register": {
+      "type": "boolean",
+      "description": "add an unregistered folder that has a build-signing.conf to the Store's projects first"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "job",
+   "description": "Follow a build, install or update by its id: its state, result or compiler errors. Waits up to `wait` seconds for it to end. Without `id`, lists the latest jobs.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "description": "the job's id"
+     },
+     "wait": {
+      "type": "integer",
+      "description": "seconds to wait for it to end; default 45, at most 110; 0 returns at once"
+     },
+     "log": {
+      "type": "integer",
+      "description": "also return this many of the log's last lines"
+     },
+     "cancel": {
+      "type": "boolean",
+      "description": "stop it"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "builds",
+   "description": "Kept builds, newest first: each one's id, app, platform, the branch and commit it was made from, whether that had uncommitted changes, its packages, when its signing expires and which devices run it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "project": {
+      "type": "string",
+      "description": "a project's name, bundle id or folder; default: all"
+     },
+     "platform": {
+      "type": "string",
+      "description": "only this platform"
+     },
+     "limit": {
+      "type": "integer",
+      "description": "how many; default 10, at most 50"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "install",
+   "description": "Install a kept build on a device, without building. Give a `build` id, or an `app` for its newest kept build that fits the device. An open app may finish updating only once it is closed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "build": {
+      "type": "string",
+      "description": "a kept build's id, from `builds` or `build`"
+     },
+     "app": {
+      "type": "string",
+      "description": "a project's name or bundle id, when no `build` is given"
+     },
+     "device": {
+      "type": "string",
+      "description": "a device's name, as `status` lists it"
+     },
+     "wait": {
+      "type": "integer",
+      "description": "seconds to wait for it before replying with the job's id; default 45, at most 110"
+     }
+    },
+    "required": [
+     "device"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "update",
+   "description": "Bring installed apps that are behind their sources up to date: one build per app, installed on every device that is behind. With `check`, only says what is behind and why.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "app": {
+      "type": "string",
+      "description": "only this app: a project's name or bundle id; default: all"
+     },
+     "device": {
+      "type": "string",
+      "description": "only on this device"
+     },
+     "check": {
+      "type": "boolean",
+      "description": "say what would be built, and build nothing"
+     },
+     "wait": {
+      "type": "integer",
+      "description": "seconds to wait for it before replying with the job's id; default 45, at most 110"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "reports",
+   "description": "Crash reports and traces the apps sent, newest first. With `id`, one report: its symbolicated text or its files; with `file` too, that file's text.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "app": {
+      "type": "string",
+      "description": "only this app: a project's name or bundle id"
+     },
+     "id": {
+      "type": "string",
+      "description": "one report's id"
+     },
+     "file": {
+      "type": "string",
+      "description": "a file of that report, as its listing names it"
+     },
+     "limit": {
+      "type": "integer",
+      "description": "how many; default 10, at most 50"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "remove",
+   "description": "Uninstall an app from a device, or wipe its data. Both destroy what the app stored there, so the user has to allow it in the Apparition app: this asks them, waits up to `wait` seconds, and returns an `approval` id to call again with if they haven't answered. No answer within 5 minutes is a no.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "app": {
+      "type": "string",
+      "description": "a project's name or bundle id"
+     },
+     "device": {
+      "type": "string",
+      "description": "a device's name, as `status` lists it"
+     },
+     "what": {
+      "type": "string",
+      "enum": [
+       "app",
+       "data"
+      ],
+      "description": "`app` (default) uninstalls it, its data included; `data` wipes its data and installs the same build again"
+     },
+     "approval": {
+      "type": "string",
+      "description": "the id an earlier `remove` returned, with the same app, device and what"
+     },
+     "wait": {
+      "type": "integer",
+      "description": "seconds to wait for it before replying with the job's id; default 45, at most 110"
+     }
+    },
+    "required": [
+     "app",
+     "device"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

@@ -105,7 +105,7 @@ async fn the_protocol_basics_and_the_bearer() {
     let (status, v) = rpc(&r.app, json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2025-03-26" } })).await;
     assert_eq!(status, 200);
     assert_eq!((v["result"]["protocolVersion"].as_str(), v["result"]["serverInfo"]["name"].as_str()), (Some("2025-03-26"), Some("debugtrace-apps")));
-    assert!(v["result"]["instructions"].as_str().unwrap().contains("Call `apps` to see what is running"));
+    assert!(v["result"]["instructions"].as_str().unwrap().contains("Call `status` first"));
     let (_, v) = rpc(&r.app, json!({ "jsonrpc": "2.0", "id": 2, "method": "initialize", "params": { "protocolVersion": "1999" } })).await;
     assert_eq!(v["result"]["protocolVersion"], "2025-06-18");
     assert_eq!(rpc(&r.app, json!({ "jsonrpc": "2.0", "id": 3, "method": "ping" })).await.1["result"], json!({}));
@@ -127,15 +127,17 @@ async fn the_protocol_basics_and_the_bearer() {
 }
 
 #[tokio::test]
-async fn tool_schemas_and_instructions_are_the_python_tools() {
+async fn the_debugging_tools_schemas_are_the_python_tools() {
     let r = rig(false).await;
     let (_, v) = rpc(&r.app, json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" })).await;
     let script = "import importlib.machinery as m, importlib.util as u, sys, json\nl=m.SourceFileLoader('d',sys.argv[1]);s=u.spec_from_loader('d',l);mod=u.module_from_spec(s);l.exec_module(mod)\nprint(json.dumps({'tools':mod.TOOLS,'instructions':mod.INSTRUCTIONS}))";
     let Some(out) = Command::new("python3").args(["-I", "-c", script, PYTHON_TOOL]).output().ok().filter(|o| o.status.success()) else { return };
     let python: Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(v["result"]["tools"], python["tools"], "the Rust tool list drifted from debugtrace-mcp: regenerate service/src/mcp_tools.json");
-    let (_, init) = rpc(&r.app, json!({ "jsonrpc": "2.0", "id": 2, "method": "initialize", "params": {} })).await;
-    assert_eq!(init["result"]["instructions"], python["instructions"]);
+    // The Store's own tools (tests/manage.rs) come first; the six debugging tools stay the Python tool's.
+    let tools = v["result"]["tools"].as_array().unwrap();
+    let debugging: Vec<&Value> = tools.iter().filter(|t| python["tools"].as_array().unwrap().iter().any(|p| p["name"] == t["name"])).collect();
+    assert_eq!(json!(debugging), python["tools"], "the Rust tool list drifted from debugtrace-mcp: regenerate service/src/mcp_tools.json");
+    assert_eq!(debugging.len(), 6);
 }
 
 #[tokio::test]

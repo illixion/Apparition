@@ -37,6 +37,21 @@ impl App {
         }
     }
 
+    /// `POST /api/service/v1/approvals/<id>` `{allow}`: the person's answer. It takes the app's
+    /// token and the answer token; a paired computer or a password session is refused whatever it sends.
+    pub(super) fn answer_approval(&self, req: &Req, id: &str, is_host: bool) -> Response {
+        if !is_host {
+            return json_reply(403, json!({ "error": "Only the Apparition app on this computer can answer." }));
+        }
+        let Some(allow) = req.json_body().get("allow").and_then(Value::as_bool) else {
+            return json_reply(400, json!({ "error": "Send allow, true or false." }));
+        };
+        match self.approvals.answer(id, allow, req.header(approvals::ANSWER_HEADER), system_ms()) {
+            Ok(approval) => json_reply(200, json!({ "ok": true, "approval": approval })),
+            Err((status, error)) => json_reply(status, json!({ "error": error })),
+        }
+    }
+
     /// `POST /api/service/v1/inject`, checked: the app's project root, bundle, device and sources.
     pub(super) fn service_inject(&self, req: &Req) -> Response {
         let body = req.json_body();

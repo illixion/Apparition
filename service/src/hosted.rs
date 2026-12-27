@@ -12,6 +12,8 @@ use std::path::{Path, PathBuf};
 use apparition_core::companion_channel::DeveloperRoute;
 use serde_json::{Value, json};
 
+pub use crate::approvals::AnswerToken;
+
 pub const DEFAULT_PORT: u16 = 8484;
 
 /// The Store's folder: `APPARITION_STORE_DIR` when set (a second Store, a test), else the app's.
@@ -116,18 +118,22 @@ pub struct Options {
     pub port: Option<u16>,
     /// How the Store introduces itself to the apps' debug servers.
     pub client_name: String,
+    /// Answers approvals (removing an app). The app that hosts or starts the Store makes it with
+    /// `AnswerToken::new` and keeps a copy; a Store in its own process reads it from the app's
+    /// pipe (`AnswerToken::read`). None: nothing can answer, and every request ends refused.
+    pub answer_token: Option<AnswerToken>,
 }
 
 impl Options {
     pub fn new(client_name: String) -> Options {
-        Options { dir: store_dir(), port: None, client_name }
+        Options { dir: store_dir(), port: None, client_name, answer_token: None }
     }
 }
 
 /// Starts the Store with this computer's pairings, and writes `developer.json` for the
 /// programs here (`apparition mcp`, `apparition store`).
 pub async fn start(options: Options) -> Result<Hosted, String> {
-    let Options { dir, port, client_name } = options;
+    let Options { dir, port, client_name, answer_token } = options;
     if let Some((route, pid)) = running(&dir) {
         let by = pid.map(|p| format!(" (process {p})")).unwrap_or_default();
         return Err(format!("A Store for {} already runs at http://{}{by}: the Apparition app's, or `apparition store serve` elsewhere.", dir.display(), route.address));
@@ -140,6 +146,7 @@ pub async fn start(options: Options) -> Result<Hosted, String> {
     settings.public_dir = None;
     settings.host_token = Some(token.clone());
     settings.client_name = client_name;
+    settings.answer_token = answer_token;
     settings.devices = Some(std::sync::Arc::new(crate::paired_devices::CoreDevices::new()));
     let (address, served) = crate::server::serve_loopback(settings).await.map_err(|e| e.to_string())?;
     let route = DeveloperRoute { address, token };
@@ -156,7 +163,7 @@ mod tests {
     #[tokio::test]
     async fn one_store_per_folder_and_its_handoff_goes_with_it() {
         let dir = tempfile::tempdir().unwrap();
-        let first = start(Options { dir: dir.path().into(), port: Some(0), client_name: "test".into() }).await.unwrap();
+        let first = start(Options { dir: dir.path().into(), port: Some(0), client_name: "test".into(), answer_token: None }).await.unwrap();
         let config: Value = serde_json::from_slice(&std::fs::read(dir.path().join("config.json")).unwrap()).unwrap();
         assert_eq!(config["port"], DEFAULT_PORT, "a new folder gets the usual port");
         let (route, pid) = running(dir.path()).expect("developer.json names the running Store");
@@ -167,7 +174,7 @@ mod tests {
             let mode = std::fs::metadata(dir.path().join("developer.json")).unwrap().permissions().mode();
             assert_eq!(mode & 0o077, 0, "the token is this user's alone");
         }
-        let second = start(Options { dir: dir.path().into(), port: Some(0), client_name: "test".into() }).await;
+        let second = start(Options { dir: dir.path().into(), port: Some(0), client_name: "test".into(), answer_token: None }).await;
         assert!(second.err().unwrap().contains("already runs"));
         first.stop();
         assert!(!dir.path().join("developer.json").exists());

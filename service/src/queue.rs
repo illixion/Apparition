@@ -61,7 +61,7 @@ pub struct Install {
 pub struct Job {
     pub id: u64,
     pub batch_id: Option<u64>,
-    /// "update", "deploy", "altsource", "mac" or "resign".
+    /// "update", "deploy", "altsource", "mac", "resign" or "install" (a kept build, `build_id`).
     pub kind: String,
     pub repo: String,
     /// The branch asked for; "current" is whatever the checkout has out.
@@ -110,6 +110,11 @@ pub struct Job {
     pub resign: Option<Value>,
     pub artifact: Option<Value>,
     pub source: Option<Value>,
+    /// The git worktree of the repo to build in, when it isn't the registered checkout.
+    pub checkout: Option<String>,
+    /// The agent that asked for it ("claude-code", "claude-code on PC"); None for a person or
+    /// the automatic mode.
+    pub asked_by: Option<String>,
 }
 
 impl Job {
@@ -278,7 +283,7 @@ pub fn auto_settings(config: &Config) -> (bool, u64) {
     (enabled, settle)
 }
 
-fn why(reason: &updates::Reason) -> String {
+pub fn why(reason: &updates::Reason) -> String {
     match (reason.rewritten, reason.commits) {
         (true, _) => format!("{}: history rewritten since {}", reason.source, reason.from),
         (false, 1) => format!("{}: {}", reason.source, reason.latest),
@@ -438,9 +443,14 @@ impl Queue {
             .collect()
     }
 
+    /// Every kept build's manifest, newest first.
+    pub fn kept(&self, store: &Path) -> Vec<Arc<Value>> {
+        self.manifests.all(store)
+    }
+
     /// What the conf resolves `platform` of `repo` to (`apparition build --plan`), kept ten
     /// minutes. None when it can't say: that row then builds on its own.
-    fn build_plan(&self, ctx: &Context, repo: &Path, platform: &str) -> Option<Value> {
+    pub fn build_plan(&self, ctx: &Context, repo: &Path, platform: &str) -> Option<Value> {
         let key = (repo.display().to_string(), platform.to_string());
         let now = system_ms();
         if let Some((at, plan)) = self.plans.lock().unwrap().get(&key) {
@@ -534,6 +544,12 @@ impl Queue {
     /// run, mcp, jit, buildDebug, inject, injectBackend, deploy, install}`. The error is what the
     /// route answers with.
     pub fn enqueue_deploy(self: &Arc<Self>, ctx: &Context, body: &Value) -> Result<Vec<Job>, String> {
+        self.enqueue_deploy_in(ctx, body, None, None)
+    }
+
+    /// `enqueue_deploy`, building in `checkout` (a worktree of the repo) for `asked_by`. Neither is
+    /// read from a request's body.
+    pub fn enqueue_deploy_in(self: &Arc<Self>, ctx: &Context, body: &Value, checkout: Option<&Path>, asked_by: Option<&str>) -> Result<Vec<Job>, String> {
         let flag = |k: &str| body.get(k).and_then(Value::as_bool).unwrap_or(false);
         let inject_backend = body.get("injectBackend").and_then(Value::as_str).unwrap_or("dynamic");
         if !["dynamic", "apparition"].contains(&inject_backend) {
@@ -572,6 +588,8 @@ impl Queue {
             job.build_debug = flag("buildDebug");
             job.inject = flag("inject");
             job.inject_backend = Some(inject_backend.into());
+            job.checkout = checkout.map(|c| c.display().to_string());
+            job.asked_by = asked_by.map(String::from);
             jobs.push(job);
         }
         Ok(self.push(ctx, jobs))
@@ -623,6 +641,13 @@ impl Queue {
     fn workdir(&self, ctx: &Context, job: &Job) -> Result<Workdir, String> {
         let repo = repo_of(&ctx.config, &job.repo).ok_or("the repo is no longer in config.json")?;
         let path = PathBuf::from(repo["path"].as_str().ok_or("the repo has no path")?);
+        // A worktree has its own `build/` folder, so its own lock.
+        if let Some(worktree) = job.checkout.as_ref().map(PathBuf::from) {
+            let out = git_out(&worktree, &["rev-parse", "--abbrev-ref", "HEAD"]).ok_or_else(|| format!("the worktree {} is gone", worktree.display()))?;
+            if job.branch == "current" || job.branch == out {
+                return Ok(Workdir { key: worktree.display().to_string(), dir: worktree, direct: true, branch: out });
+            }
+        }
         let out = git_out(&path, &["rev-parse", "--abbrev-ref", "HEAD"]).unwrap_or_default();
         // A re-sign runs `apparition build --ipa` in the checkout, so it shares the build's lock.
         let direct = job.kind == "resign" || job.kind == "deploy" && (job.branch == "current" || job.branch == out);
@@ -638,6 +663,9 @@ impl Queue {
 
     async fn run(self: Arc<Self>, ctx: Context, id: u64) {
         let Some(job) = self.job(id) else { return };
+        if job.kind == "install" {
+            return self.install_kept(&ctx, job).await;
+        }
         let work = match self.workdir(&ctx, &job) {
             Ok(w) => w,
             Err(error) => { self.update(id, |j| { j.status = "failed".into(); j.error = Some(error); j.finished_at = Some(system_ms()); }); return }
@@ -673,6 +701,57 @@ impl Queue {
                 for device in &done.devices {
                     self.refresh_device_apps(&ctx, device, true).await;
                 }
+            }
+        }
+    }
+
+    /// Installs a kept build as a job: exactly as signed when this Store built it, else signed for
+    /// the device when a certificate here covers it (`Devices::install`).
+    async fn install_kept(self: Arc<Self>, ctx: &Context, job: Job) {
+        let id = job.id;
+        self.update(id, |j| if j.status == "queued" { j.status = "running".into(); j.started_at = Some(system_ms()); });
+        let _ = std::fs::create_dir_all(&self.logs);
+        let mut log = std::fs::File::create(self.log_path(id)).ok();
+        let mut say = |text: String| if let Some(f) = log.as_mut() { let _ = writeln!(f, "{text}"); };
+        let outcome = async {
+            let backend = ctx.devices.clone().ok_or("this Store reaches no devices itself")?;
+            let build = job.build_id.as_deref().unwrap_or_default();
+            let kept = artifacts::read_build(build, &ctx.build_store)?;
+            say(format!("==> Installing kept build {build} of {} on {}", job.bundle_id, job.device));
+            if self.cancelled(id) { return Err("cancelled".to_string()) }
+            // An unsigned build, or one another computer sent, is signed here.
+            let as_signed = kept.manifest.pointer("/origin/kind").and_then(Value::as_str) == Some("build-and-sign") && kept.manifest["signing"].is_null();
+            let work = install_kept_on(backend, &kept, &job.device, as_signed);
+            let done = tokio::time::timeout(INSTALL_TIMEOUT, work).await
+                .unwrap_or_else(|_| Err(format!("{} didn't finish the install in {} minutes", job.device, INSTALL_TIMEOUT.as_secs() / 60)))?;
+            Ok((kept, done))
+        }.await;
+        let at = system_ms();
+        match outcome {
+            Ok((kept, done)) => {
+                say(format!("==> Installed on {}{}", job.device, if done.queued { " (it finishes when the app is closed there)" } else { "" }));
+                let app = &kept.manifest["app"];
+                let own = kept.manifest.pointer("/source/before/sources").and_then(Value::as_array).into_iter().flatten()
+                    .filter(|s| s["path"].as_str().is_some_and(|p| kept.manifest["project"].as_str().is_some_and(|root| Path::new(root).starts_with(p))))
+                    .max_by_key(|s| s["path"].as_str().map_or(0, str::len));
+                ctx.state.record_install(&job.device, &job.bundle_id, json!({
+                    "repo": job.repo, "branch": own.map(|s| s["branch"].clone()), "commit": own.and_then(|s| s["commit"].as_str()).map(|c| c.chars().take(7).collect::<String>()),
+                    "buildId": job.build_id, "platform": job.platform, "version": app["version"], "buildNo": app["build"], "at": at, "confirmed": true,
+                    "signedWith": done.signed_with,
+                }));
+                self.update(id, |j| {
+                    j.installs = vec![Install { device: job.device.clone(), ok: true, queued: done.queued, error: None, at }];
+                    if j.status == "running" { j.status = "success".into(); }
+                    j.finished_at = Some(at);
+                });
+                self.refresh_device_apps(ctx, &job.device, true).await;
+            }
+            Err(error) => {
+                say(format!("==> Not installed on {}: {error}", job.device));
+                self.update(id, |j| if j.active() {
+                    j.installs = vec![Install { device: job.device.clone(), ok: false, queued: false, error: Some(error.clone()), at }];
+                    j.status = "failed".into(); j.error = Some(error); j.finished_at = Some(at);
+                });
             }
         }
     }
@@ -781,7 +860,7 @@ impl Queue {
 
         // Where it builds: the checkout itself, or a clone at an exact commit.
         let app_dir = if work.direct {
-            say(format!("==> {what} of {} [{}] in the checkout", job.repo, work.branch));
+            say(format!("==> {what} of {} [{}] in the {}", job.repo, work.branch, job.checkout.as_ref().map(|c| format!("worktree {c}")).unwrap_or_else(|| "checkout".into())));
             work.dir.clone()
         } else {
             let rev = if job.rev.is_empty() {
@@ -1122,6 +1201,10 @@ pub fn build_id_in(output: &str) -> Option<String> {
 
 /// Installs a signed kept build as it is (it was signed for its devices at build time).
 async fn install_signed(backend: Arc<dyn Devices>, kept: &artifacts::Kept, device: &str) -> Result<devices::Installed, String> {
+    install_kept_on(backend, kept, device, true).await
+}
+
+async fn install_kept_on(backend: Arc<dyn Devices>, kept: &artifacts::Kept, device: &str, as_signed: bool) -> Result<devices::Installed, String> {
     let known = backend.list().await?;
     let target = devices::find(&known, device)?;
     let built = kept.manifest["platform"].as_str().unwrap_or("").to_lowercase();
@@ -1129,7 +1212,7 @@ async fn install_signed(backend: Arc<dyn Devices>, kept: &artifacts::Kept, devic
     if !fits {
         return Err(format!("the build is for {built}, and {} runs {}", target.name, target.platform));
     }
-    backend.install_signed(target.udid.clone(), kept.file.clone()).await
+    if as_signed { backend.install_signed(target.udid.clone(), kept.file.clone()).await } else { backend.install(target.udid.clone(), kept.file.clone()).await }
 }
 
 #[cfg(unix)]

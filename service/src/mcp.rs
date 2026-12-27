@@ -2,8 +2,10 @@
 //! process that holds the Mac's Local Network permission, so an agent anywhere that can reach the
 //! Store (a Windows machine with this Mac as its build and deploy server) gets the same tools.
 //!
-//! Tools: `apps`, `help`, `call`, `trace`, `panel`. Their schemas and the instructions are the
+//! Debugging tools: `apps`, `help`, `call`, `trace`, `panel`, `inject`. Their schemas are the
 //! Python tool's own, embedded from `mcp_tools.json` (a test compares them with the Python source).
+//! Managing tools (`status`, `build`, `install`, ...) are the Store's: `mcp_manage.json` has their
+//! schemas and the server's instructions, `server/manage.rs` what they do.
 //! `inject` runs the external `debugtrace-inject` tool (a Swift binary) on the Mac, from the app's
 //! project root, so the sources it patches must be on this Mac.
 
@@ -17,6 +19,8 @@ use std::{
 };
 
 const TOOLS_JSON: &str = include_str!("mcp_tools.json");
+/// The Store's own tools (`server/manage.rs`) and the instructions for all of them.
+const MANAGE_JSON: &str = include_str!("mcp_manage.json");
 const PROTOCOL_VERSIONS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 /// Past this a reply is more than an agent's tool result holds, so it goes to a file and the
 /// reply says where, what it held, and the newest lines.
@@ -27,13 +31,13 @@ const CONTROL_KINDS: [&str; 5] = ["slider", "toggle", "choice", "button", "reado
 /// A failure the model should see, with what to do about it, and for `inject` why: "not-running"
 /// and "not-patchable" are cured by a rebuild and relaunch, "needs-debugger" by Apparition
 /// attaching. `apparition inject` does both.
-struct ToolError(String, Option<String>, Option<&'static str>);
+pub(crate) struct ToolError(String, Option<String>, Option<&'static str>);
 
-fn err(message: impl Into<String>) -> ToolError {
+pub(crate) fn err(message: impl Into<String>) -> ToolError {
     ToolError(message.into(), None, None)
 }
 
-fn err_hint(message: impl Into<String>, hint: impl Into<String>) -> ToolError {
+pub(crate) fn err_hint(message: impl Into<String>, hint: impl Into<String>) -> ToolError {
     ToolError(message.into(), Some(hint.into()), None)
 }
 
@@ -54,7 +58,7 @@ impl ToolError {
     }
 }
 
-fn text_result(value: impl Into<TextOrJson>, is_error: bool) -> Value {
+pub(crate) fn text_result(value: impl Into<TextOrJson>, is_error: bool) -> Value {
     let text = match value.into() {
         TextOrJson::Text(t) => t,
         TextOrJson::Json(v) => serde_json::to_string_pretty(&v).unwrap_or_default(),
@@ -66,7 +70,7 @@ fn text_result(value: impl Into<TextOrJson>, is_error: bool) -> Value {
     result
 }
 
-enum TextOrJson {
+pub(crate) enum TextOrJson {
     Text(String),
     Json(Value),
 }
@@ -78,9 +82,50 @@ fn s<'a>(session: &'a Session, key: &str) -> Option<&'a str> {
     session.get(key).and_then(Value::as_str)
 }
 
+/// Who is calling: what `apparition mcp` says about the agent it serves, in the request's `_meta`
+/// (`CLIENT_META`, `FOLDER_META`), and the paired computer, which the companion channel names.
+#[derive(Clone, Debug, Default)]
+pub struct Caller {
+    /// The MCP client's name ("claude-code"). It names itself, so it is a label, not an identity.
+    pub client: Option<String>,
+    pub computer: Option<String>,
+    /// The agent's working directory, when it runs on this computer.
+    pub folder: Option<PathBuf>,
+}
+
+pub const CLIENT_META: &str = "apparition/client";
+pub const FOLDER_META: &str = "apparition/folder";
+
+impl Caller {
+    pub fn of(message: &Value, computer: Option<String>) -> Caller {
+        let meta = |key: &str| message.pointer("/params/_meta")?.get(key)?.as_str();
+        let client = meta(CLIENT_META).map(|c| c.chars().filter(|c| !c.is_control()).take(60).collect::<String>().trim().to_string()).filter(|c| !c.is_empty());
+        // Another computer's paths mean nothing here.
+        let folder = if computer.is_some() { None } else { meta(FOLDER_META).map(PathBuf::from).filter(|p| p.is_absolute() && p.is_dir()) };
+        Caller { client, computer, folder }
+    }
+
+    /// "claude-code", "claude-code on Gaming PC".
+    pub fn label(&self) -> String {
+        let client = self.client.as_deref().unwrap_or("an agent");
+        match &self.computer { Some(c) => format!("{client} on {c}"), None => client.to_string() }
+    }
+}
+
+pub(crate) type Answer<'a> = std::pin::Pin<Box<dyn std::future::Future<Output = Result<Value, ToolError>> + Send + 'a>>;
+
+/// The Store behind the tools that manage apps, builds and devices.
+pub(crate) trait Manage: Send + Sync {
+    /// None when it has no such tool.
+    fn tool<'a>(&'a self, name: &'a str, args: &'a Map<String, Value>, caller: &'a Caller) -> Option<Answer<'a>>;
+}
+
 pub struct Mcp {
     debug: Arc<Debug>,
-    spec: Value,
+    instructions: String,
+    tools: Value,
+    /// The tools of `MANAGE_JSON`.
+    managed: Vec<String>,
     /// Each tool's parameter names in the order its schema lists them (a `Value` sorts keys).
     params: std::collections::HashMap<String, Vec<String>>,
     verified: Mutex<HashSet<(String, String)>>,
@@ -93,19 +138,24 @@ pub struct Mcp {
 impl Mcp {
     pub fn new(debug: Arc<Debug>) -> Mcp {
         let home = crate::home();
-        Mcp { debug, spec: serde_json::from_str(TOOLS_JSON).expect("mcp_tools.json"), params: parameter_order(), verified: Mutex::default(), downloads: home.join("Downloads"), cli: Mutex::default() }
+        let (own, debugging): (Value, Value) = (serde_json::from_str(MANAGE_JSON).expect("mcp_manage.json"), serde_json::from_str(TOOLS_JSON).expect("mcp_tools.json"));
+        let list = |file: &Value| file["tools"].as_array().cloned().unwrap_or_default();
+        let managed = list(&own).iter().filter_map(|t| t["name"].as_str().map(String::from)).collect();
+        // The first ones first: an agent reads the list from the top.
+        let tools = Value::Array(list(&own).into_iter().chain(list(&debugging)).collect());
+        Mcp { debug, instructions: own["instructions"].as_str().unwrap_or("").into(), tools, managed, params: parameter_order(), verified: Mutex::default(), downloads: home.join("Downloads"), cli: Mutex::default() }
     }
 
     pub fn instructions(&self) -> &str {
-        self.spec["instructions"].as_str().unwrap_or("")
+        &self.instructions
     }
 
     pub fn tools(&self) -> &Value {
-        &self.spec["tools"]
+        &self.tools
     }
 
     /// One JSON-RPC message; None for a notification.
-    pub async fn handle(&self, message: &Value) -> Option<Value> {
+    pub(crate) async fn handle(&self, message: &Value, caller: &Caller, store: &dyn Manage) -> Option<Value> {
         let id = message.get("id").filter(|i| !i.is_null())?.clone();
         let method = message["method"].as_str().unwrap_or("");
         let reply = |result: Value| Some(json!({ "jsonrpc": "2.0", "id": id, "result": result }));
@@ -122,10 +172,11 @@ impl Mcp {
             "tools/call" => {
                 let params = message.get("params").cloned().unwrap_or(Value::Null);
                 let name = params["name"].as_str().unwrap_or("").to_string();
-                if !["panel", "apps", "help", "call", "inject", "trace"].contains(&name.as_str()) {
-                    return fail(-32602, format!("unknown tool {name:?}; tools: panel, apps, help, call, inject, trace"));
+                if !self.params.contains_key(&name) {
+                    let names: Vec<&str> = self.tools.as_array().into_iter().flatten().filter_map(|t| t["name"].as_str()).collect();
+                    return fail(-32602, format!("unknown tool {name:?}; tools: {}", names.join(", ")));
                 }
-                let result = match self.run_tool(&name, params.get("arguments")).await {
+                let result = match self.run_tool(&name, params.get("arguments"), caller, store).await {
                     Ok(r) => r,
                     Err(e) => text_result(e.text(), true),
                 };
@@ -135,7 +186,7 @@ impl Mcp {
         }
     }
 
-    async fn run_tool(&self, name: &str, raw: Option<&Value>) -> Result<Value, ToolError> {
+    async fn run_tool(&self, name: &str, raw: Option<&Value>, caller: &Caller, store: &dyn Manage) -> Result<Value, ToolError> {
         let raw = match raw {
             None | Some(Value::Null) => Map::new(),
             Some(Value::Object(m)) => m.clone(),
@@ -148,7 +199,8 @@ impl Mcp {
             "call" => self.tool_call(&args).await?,
             "trace" => self.tool_trace(&args).await?,
             "panel" => self.tool_panel(&args).await?,
-            _ => self.tool_inject(&args).await?,
+            "inject" => self.tool_inject(&args, caller).await?,
+            _ => store.tool(name, &args, caller).ok_or_else(|| err(format!("this Store has no `{name}`")))?.await?,
         };
         if !notes.is_empty() {
             result["content"].as_array_mut().unwrap().push(json!({ "type": "text", "text": format!("note: {}", notes.join("; ")) }));
@@ -161,7 +213,28 @@ impl Mcp {
     /// `endpoint`. Each tool accepts the common variants, says which it accepted, and rejects any
     /// other name with the valid ones listed.
     fn normalize(&self, tool: &str, raw: Map<String, Value>) -> Result<(Map<String, Value>, Vec<String>), ToolError> {
-        let aliases: &[(&str, &[&str])] = &[
+        let managing: &[(&str, &[&str])] = &[
+            ("project", &["repo", "path", "folder", "directory", "dir", "cwd", "name", "projectPath", "project_path", "app", "bundleId", "bundle_id", "worktree", "checkout"]),
+            ("app", &["bundleId", "bundle_id", "bundle", "appName", "app_name", "application", "name", "project", "repo"]),
+            ("device", &["deviceName", "device_name", "deviceId", "device_id", "udid", "target", "destination", "on"]),
+            ("platform", &["os", "targetPlatform", "target_platform"]),
+            ("branch", &["ref", "gitBranch"]),
+            ("run", &["launch", "start", "open"]),
+            ("inject", &["patchable", "livePatching", "hotReload"]),
+            ("debug", &["debugConfiguration", "buildDebug", "build_debug"]),
+            ("wait", &["waitSeconds", "wait_seconds", "timeout", "timeoutSeconds", "seconds"]),
+            ("id", &["job", "jobId", "job_id", "report", "reportId", "report_id"]),
+            ("cancel", &["stop", "abort"]),
+            ("log", &["logs", "lines", "tail", "logLines"]),
+            ("limit", &["count", "max", "n"]),
+            ("build", &["buildId", "build_id", "id"]),
+            ("what", &["action", "mode", "remove"]),
+            ("approval", &["approvalId", "approval_id", "id", "request"]),
+            ("refresh", &["force", "reload"]),
+            ("check", &["dryRun", "dry_run", "plan"]),
+            ("file", &["filename", "fileName"]),
+        ];
+        let debugging: &[(&str, &[&str])] = &[
             ("app", &["bundleId", "bundle_id", "bundle", "appName", "application"]),
             ("endpoint", &["name", "endpointName", "endpoint_name", "tool", "method"]),
             ("arguments", &["args", "params", "parameters", "input", "payload", "body"]),
@@ -169,6 +242,7 @@ impl Mcp {
             ("run", &["code", "snippet", "eval", "script", "swift", "expression"]),
             ("allowViewTypeChange", &["allow_view_type_change", "allowTypeChange", "allowViewTypeChanges"]),
         ];
+        let aliases = if self.managed.iter().any(|m| m == tool) { managing } else { debugging };
         let known: Vec<String> = self.params.get(tool).cloned().unwrap_or_default();
         let mut taken: Vec<(String, String)> = Vec::new(); // (canonical, given key)
         let (mut notes, mut extras) = (Vec::new(), Map::new());
@@ -380,14 +454,14 @@ impl Mcp {
     /// Patches directly when it can. When the app isn't running a patchable build, or its backend
     /// needs a debugger attached, hands the call to `apparition inject`, which relaunches or
     /// attaches and then patches (through DebugTrace's tool, told not to hand off again).
-    async fn tool_inject(&self, args: &Map<String, Value>) -> Result<Value, ToolError> {
+    async fn tool_inject(&self, args: &Map<String, Value>, caller: &Caller) -> Result<Value, ToolError> {
         match self.inject_direct(args).await {
-            Err(e) if e.2.is_some_and(|r| DELEGATED_REASONS.contains(&r)) && cfg!(target_os = "macos") => self.delegate_inject(args, e).await,
+            Err(e) if e.2.is_some_and(|r| DELEGATED_REASONS.contains(&r)) && cfg!(target_os = "macos") => self.delegate_inject(args, e, caller).await,
             other => other,
         }
     }
 
-    async fn delegate_inject(&self, args: &Map<String, Value>, cause: ToolError) -> Result<Value, ToolError> {
+    async fn delegate_inject(&self, args: &Map<String, Value>, cause: ToolError, caller: &Caller) -> Result<Value, ToolError> {
         let cli = self.cli.lock().unwrap().clone().unwrap_or_else(|| crate::queue::cli(&crate::config::Config::default()));
         let mut command = tokio::process::Command::new(&cli);
         command.arg("inject");
@@ -404,6 +478,10 @@ impl Mcp {
         }
         if args.get("allowViewTypeChange") == Some(&Value::Bool(true)) {
             command.arg("--allow-view-type-change");
+        }
+        // From the agent's own folder, where its relative paths and its checkout are.
+        if let Some(folder) = &caller.folder {
+            command.current_dir(folder);
         }
         command.stdin(std::process::Stdio::null()).kill_on_drop(true);
         let output = match tokio::time::timeout(DELEGATE_TIMEOUT, command.output()).await {
@@ -753,8 +831,7 @@ fn parameter_order() -> std::collections::HashMap<String, Vec<String>> {
     struct Tool { name: String, #[serde(rename = "inputSchema")] schema: Schema }
     #[derive(serde::Deserialize)]
     struct File { tools: Vec<Tool> }
-    let file: File = serde_json::from_str(TOOLS_JSON).expect("mcp_tools.json");
-    file.tools.into_iter().map(|t| (t.name, t.schema.properties.0)).collect()
+    [MANAGE_JSON, TOOLS_JSON].into_iter().flat_map(|text| serde_json::from_str::<File>(text).expect("the tools' schemas").tools).map(|t| (t.name, t.schema.properties.0)).collect()
 }
 
 fn valid_panel_name(n: &str) -> bool {
@@ -797,7 +874,7 @@ fn quote(s: &str) -> String {
     s.bytes().map(|b| if b.is_ascii_alphanumeric() || b"_.-~/".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect()
 }
 
-fn edit_distance(a: &str, b: &str) -> usize {
+pub(crate) fn edit_distance(a: &str, b: &str) -> usize {
     let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
     let mut prev: Vec<usize> = (0..=b.len()).collect();
     for (i, ca) in a.iter().enumerate() {
@@ -914,6 +991,10 @@ fn stamp() -> String {
 }
 
 fn iso_now() -> String {
-    let (y, mo, d, h, mi, s) = civil(crate::auth::system_ms());
+    iso(crate::auth::system_ms())
+}
+
+pub(crate) fn iso(ms: u64) -> String {
+    let (y, mo, d, h, mi, s) = civil(ms);
     format!("{y:04}-{mo:02}-{d:02}T{h:02}:{mi:02}:{s:02}+0000")
 }

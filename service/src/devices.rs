@@ -57,6 +57,11 @@ pub trait Devices: Send + Sync {
     fn install_signed(&self, device: String, ipa: PathBuf) -> Fut<'_, Installed> {
         self.install(device, ipa)
     }
+    /// Uninstalls `bundle_id` from `device`, and with it everything the app stored there. The
+    /// Store asks the person first (`approvals`); nothing else calls this.
+    fn uninstall(&self, _device: String, _bundle_id: String) -> Fut<'_, ()> {
+        Box::pin(async { Err("this Store can't uninstall apps".to_string()) })
+    }
 }
 
 /// The device a request names: by UDID, else by name ignoring case.
