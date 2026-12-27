@@ -24,7 +24,7 @@ Measured on the maintainer's Mac on 2026-12-27, over 30 days of kept builds:
   Agents also still start DebugTrace's Python copy of that server, not `apparition mcp`.
 - **The Store lives and dies with the window.** On 2026-12-26 a WebKit deadlock froze the app, and with it
   the Store, the companion relay and the Mac's shutdown.
-- **Three web engines.** WebKit, WebView2 and WebKitGTK each bring their own bugs. Longwave ships Electron.
+- **Three web engines.** WebKit, WebView2 and WebKitGTK each bring their own bugs.
 
 ## The pieces
 
@@ -119,42 +119,18 @@ WebKitGTK.
 
 ## Shared by our desktop apps
 
-A public MIT crate, working name `desktop-kit`, used by Apparition, Longwave and later Vergence. It isn't a
-RAVE package: RAVE is Swift, this is Rust, and it knows nothing about either app.
+A public MIT crate, working name `desktop-kit`, for Apparition and other desktop apps. It isn't a
+RAVE package: RAVE is Swift, this is Rust, and it knows nothing about the apps that use it.
 
 - **Shared:** window and sidebar, tray, page and row layouts, status lamps, buttons, forms, progress, logs,
   empty and error states, approval prompts, localisation, single instance, start at login, update banner
   (`signed-update`), logging, the hang watchdog, screenshots for tests.
 - **Per app:** a theme of colours, display typeface and corner radius. Apparition keeps its violet and mint
-  with Fraunces; Longwave keeps its graphite front panel with amber.
+  with Fraunces.
 - **Common language:** a lamp means live state and nothing else; one main action per page; every status has
   words beside its colour; every error says what to do; destructive actions name what is lost.
 - GPUI is new. Its version is pinned in this one crate, and apps use our components, so a breaking release is
   fixed once.
-
-## Longwave
-
-Assessed 2026-12-27 by reading the code; nothing was run.
-
-1. **Interface first,** against today's named pipe. About 4,600 lines of Electron's main process aren't
-   interface (PCVR supervisor, installer, game launcher, updater) and move to a Rust crate with their tests.
-   The supervisor is the riskiest part.
-2. **Then port part of the backend:** games, then devices and pairing, then the hotspot. This removes the
-   107 MB self-contained .NET runtime, but only once all three are done.
-3. **Never port C# screen streaming.** Its replacement is the Swift host shared with the Mac and headset,
-   which already serves PCVR and the v3 desktop. It first needs window streams, an encoder for non-NVIDIA
-   GPUs, and a place in the public installer.
-4. **Meanwhile:** .NET 8 is out of support, so move the backend to .NET 10.
-
-PCVR, decided 2026-12-27:
-
-- **The PCVR page joins the public app,** rebuilt natively. The closed-source HTML page goes.
-- **CloudXR streaming goes,** on the PC and in the headset. Longwave's own stream is the only PCVR engine, and its
-  foveation stays centred. It has to be in the public installer before CloudXR is removed from it.
-- **Eyes in VRChat come from the Persona camera,** read on the headset and sent as VRChat's eye tracking. They
-  move an avatar's eyes; they never steer foveation. Two headset checks come first: how close the pupils
-  read to a real gaze direction, and whether the Persona camera keeps working while the low-latency
-  Compositor Services space is open.
 
 ## Order
 
@@ -162,7 +138,6 @@ PCVR, decided 2026-12-27:
 2. MCP tools and approvals.
 3. The Store as a process of its own.
 4. `desktop-kit` and the new Apparition app, page by page.
-5. Longwave's interface.
 
 **Gate before 4 ships:** GPUI on Windows at 125% and 150% and across two monitors, Japanese input, a screen
 reader and the tray menu, tried by hand (`Lab/gpui-trial`). Building goes ahead; replacing the Tauri app
