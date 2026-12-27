@@ -91,6 +91,12 @@ fi
 major=${version%%.*}
 say "Setting up $([ "$RECOVERY" = 1 ] && echo "the macOS $version on $DATA" || echo "this Mac (macOS $version)")"
 
+# The app's VM has the installing Mac's language and keyboard in NVRAM, and the host types US keys into recoveryOS:
+# its later visits start in English with ABC.
+if [ "$RECOVERY" = 1 ] && [ "$APPLIANCE" = 1 ]; then
+  nvram prev-lang:kbd=en:252 || true
+fi
+
 # ------------------------------------------------------------------ the app's anisette VM: its own programs
 bootstrap="/Library/Application Support/ApparitionBootstrap"
 plist() { # path label keep-alive program [arguments...]: a root-owned launchd job

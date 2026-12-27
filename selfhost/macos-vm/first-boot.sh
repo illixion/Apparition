@@ -9,13 +9,14 @@ exec >> "$STATE/boot.log" 2>&1
 [ ! -e "$STATE/provisioning-v5-finished" ] || exit 0
 trap 'printf "failed\n" > "$STATE/result"' ERR
 if [ ! -e "$STATE/finished" ]; then
-    # Refuse to alter a guest already provisioned with a real account.
-    if dscl . -list /Users UniqueID | awk '$2 >= 501 && $2 < 1000 {found=1} END {exit !found}'; then
+    # Refuse to alter a guest already provisioned with a real account. The one made here doesn't count: an earlier boot
+    # may have stopped between making it and noting that.
+    if dscl . -list /Users UniqueID | awk '$1 != "apparition" && $2 >= 501 && $2 < 1000 {found=1} END {exit !found}'; then
         printf 'existing-account\n' > "$STATE/result"
         exit 1
     fi
     # Let running macOS assign the first user's initial password and token.
-    /usr/sbin/sysadminctl -addUser apparition -fullName 'Apparition Companion' \
+    id apparition > /dev/null 2>&1 || /usr/sbin/sysadminctl -addUser apparition -fullName 'Apparition Companion' \
         -password "$(cat "$STATE/password")" -admin > /dev/null 2>&1
     /usr/bin/touch "$STATE/finished"
 fi

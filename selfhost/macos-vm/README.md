@@ -11,7 +11,8 @@ earlier, Intel included, is the better companion when you have one.
 What is here:
 
 - `main.swift`, the runner (`apparition-vm` in Apparition.app): create, install, run, recoveryOS, the anisette front door,
-  suspend and resume, and input to its own window for recoveryOS. `build.sh` builds it and the two guest programs into
+  suspend and resume, and input to its own window for recoveryOS (a window that waits under the
+  wallpaper, so a setup never covers the screen). `build.sh` builds it and the two guest programs into
   `build/macos-vm`; `scripts/install-desktop.sh` and `package-release.sh` put them in the app.
 - `guest-status.c` and `guest-bridge.c`, root daemons in the guest: setup state to the host over vsock, and the guest half
   of the anisette front door (vsock to the guest's loopback, and the clock).
@@ -43,7 +44,11 @@ Setup runs these steps, each skipped when its result is already there:
 2. **recoveryOS, provision stage.** The host types one `curl` line into recoveryOS's Terminal, reading the window with Vision
    OCR, and the stage it fetches writes the first boot into the guest's Data volume. Root in recoveryOS is the only way to
    write the guest's disk without an administrator password on the host, and everything is served under a one-off token.
-3. **First boot**, network off: makes the first user, turns on automatic login and shuts down.
+   recoveryOS starts in the installing Mac's language and keyboard. If its Terminal doesn't type what a US keyboard would,
+   setup switches it to ABC from the keyboard menu, by keys alone, and this stage sets English and ABC in the VM's NVRAM
+   for the later visits. A language written in another script (Russian, say) can't be switched this way, and setup says so.
+3. **First boot**, network off: makes the first user, turns on automatic login and shuts down. A boot that ends without
+   reporting that is booted again (three times at most, 15 minutes each).
 4. **recoveryOS, setup stage:** turns SIP off, sets the AMFI boot argument and installs `apparition` with its entitled helper
    into `/usr/local/apparition`.
 5. **Boot**, then **save** the VM and ask Apple whether it accepts the anisette.

@@ -733,7 +733,12 @@ final class ControlServer {
         }
         listener.start(queue: .main)
     }
-    enum InputError: Error { case invalid }
+    enum InputError: LocalizedError {
+        case invalid, noKeyboard
+        var errorDescription: String? {
+            self == .noKeyboard ? "this macOS has no way to type into the VM from a background window" : nil
+        }
+    }
     /// A clean shutdown request: the guest-status daemon's next poll, or the power button for a profile without one.
     @MainActor func askForShutdown() {
         guestStatus?.requestShutdown()
@@ -772,38 +777,26 @@ final class ControlServer {
             default: throw InputError.invalid
             }
         }
+        // F2, F5, F7 and F8 with Control move keyboard focus (menu bar, toolbar, all controls, status menus), in any
+        // language and layout.
         let named: [String: UInt16] = ["return":36, "tab":48, "space":49, "delete":51, "escape":53,
-                                      "left":123, "right":124, "down":125, "up":126]
+                                      "left":123, "right":124, "down":125, "up":126,
+                                      "f2":120, "f5":96, "f7":98, "f8":100]
         if let code = named[key] { try send(code: code, flags: flags) }
         else if key.count == 1 {
             let stroke = try stroke(Character(key))
             try send(code: stroke.0, flags: flags.union(stroke.1))
         } else { throw InputError.invalid }
     }
+    /// Keys go to the VM's own keyboard, never through the view. The view only passes typing on from a key window, and
+    /// one that believes it is in a key window also taps the Mac's keyboard system-wide: everything the person at the
+    /// Mac types, in whatever app, would go into the VM.
     func send(code: UInt16, flags: NSEvent.ModifierFlags) throws {
-        guard let view, let window = view.window, vm?.state == .running else { throw InputError.invalid }
-        // Each modifier: its generic flag, its left-hand key code, and the device-dependent bit
-        // (NX_DEVICEL*KEYMASK). VZ decides whether a flagsChanged event is a press or a release by
-        // testing only the device bit, so without it every modifier press reaches the guest as a release.
-        let modifiers: [(NSEvent.ModifierFlags, UInt16, UInt)] = [(.control, 59, 0x1), (.option, 58, 0x20),
-                                                                  (.shift, 56, 0x2), (.command, 55, 0x8)]
-        var active: UInt = 0
-        func event(_ type: NSEvent.EventType, _ key: UInt16) -> NSEvent {
-            NSEvent.keyEvent(with: type, location: .zero, modifierFlags: NSEvent.ModifierFlags(rawValue: active),
-                             timestamp: ProcessInfo.processInfo.systemUptime,
-                             windowNumber: window.windowNumber, context: nil, characters: "",
-                             charactersIgnoringModifiers: "", isARepeat: false, keyCode: key)!
-        }
-        for (flag, key, device) in modifiers where flags.contains(flag) {
-            active |= flag.rawValue | device
-            view.flagsChanged(with: event(.flagsChanged, key))
-        }
-        view.keyDown(with: event(.keyDown, code))
-        view.keyUp(with: event(.keyUp, code))
-        for (flag, key, device) in modifiers.reversed() where flags.contains(flag) {
-            active &= ~(flag.rawValue | device)
-            view.flagsChanged(with: event(.flagsChanged, key))
-        }
+        guard let vm, vm.state == .running else { throw InputError.invalid }
+        let keyboard = try GuestKeyboard(vm)
+        let modifiers: [(NSEvent.ModifierFlags, UInt16)] = [(.control, 59), (.option, 58), (.shift, 56), (.command, 55)]
+        let held = modifiers.filter { flags.contains($0.0) }.map(\.1)
+        try keyboard.send(held.map { ($0, true) } + [(code, true), (code, false)] + held.reversed().map { ($0, false) })
     }
 
     /// Click at a fraction (x, y; origin top-left) of the whole VM window, as `screen` reports it.
@@ -907,15 +900,19 @@ final class ControlServer {
     @MainActor func setShown(_ show: Bool) {
         guard let window = view?.window else { return }
         machine.attended = show
+        view?.capturesSystemKeys = show
         if show {
             if hiddenPolicy == nil { hiddenPolicy = NSApp.activationPolicy() }
             NSApp.setActivationPolicy(.regular)
-            if !window.isVisible { window.center() }
+            if let window = window as? VMWindow, window.tucked { window.bringOut() }
+            else if !window.isVisible { window.center() }
             window.makeKeyAndOrderFront(nil)
             window.makeFirstResponder(view)
             NSApp.activate(ignoringOtherApps: true)
         } else {
+            // Ordered out first either way: that gives up key status, and with it the view's tap on the keyboard.
             window.orderOut(nil)
+            if let window = window as? VMWindow, window.automated { window.tuckAway() }
             if let policy = hiddenPolicy { NSApp.setActivationPolicy(policy); hiddenPolicy = nil }
             frontDoor?.touch()
         }
@@ -1075,8 +1072,6 @@ final class ControlServer {
     }
 }
 
-/// `background`: an automated run. It is an accessory app (no Dock icon, never active) whose window stays behind
-/// the others, so a setup that takes minutes does not steal the keyboard from whoever is at the Mac.
 /// `serve`: the appliance. Network on, the anisette front door on host loopback, suspended when idle and resumed by the
 /// next request. A VM that is woken again soon after it was suspended would have been better left running, so each such
 /// wake doubles the idle period (up to an hour), and a sleep of more than an hour puts it back.
@@ -1127,8 +1122,64 @@ final class ControlServer {
     return keep
 }
 
-/// `background`: an automated run. It is an accessory app (no Dock icon, never active) whose window stays behind
-/// the others, so a setup that takes minutes does not steal the keyboard from whoever is at the Mac.
+/// `_VZKeyboard` and `_VZKeyEvent`, Virtualization.framework's private way to press a VM's keys with no view and no
+/// window. There is no public one that leaves the Mac's keyboard alone.
+private struct GuestKeyboard {
+    private let keyboard: NSObject
+    private let eventClass: AnyClass
+    private static let initializer = NSSelectorFromString("initWithType:keyCode:")
+    private static let sender = NSSelectorFromString("sendKeyEvents:")
+
+    init(_ vm: VZVirtualMachine) throws {
+        let list = NSSelectorFromString("_keyboards")
+        guard vm.responds(to: list),
+              let keyboard = (vm.perform(list)?.takeUnretainedValue() as? [NSObject])?.first,
+              keyboard.responds(to: Self.sender),
+              let eventClass = NSClassFromString("_VZKeyEvent"),
+              class_respondsToSelector(eventClass, Self.initializer) else { throw ControlServer.InputError.noKeyboard }
+        (self.keyboard, self.eventClass) = (keyboard, eventClass)
+    }
+
+    func send(_ strokes: [(code: UInt16, down: Bool)]) throws {
+        typealias Init = @convention(c) (AnyObject, Selector, Int, UInt16) -> Unmanaged<AnyObject>?
+        let make = unsafeBitCast(class_getMethodImplementation(eventClass, Self.initializer)!, to: Init.self)
+        let events = try strokes.map { stroke -> AnyObject in
+            let blank = (eventClass as AnyObject).perform(NSSelectorFromString("alloc")).takeUnretainedValue()
+            guard let event = make(blank, Self.initializer, stroke.down ? 0 : 1, stroke.code) else { throw ControlServer.InputError.noKeyboard }
+            return event.takeRetainedValue()
+        }
+        keyboard.perform(Self.sender, with: events as NSArray)
+    }
+}
+
+/// The runner's window.
+final class VMWindow: NSWindow {
+    /// An automated run's, which waits tucked away whenever nobody has asked to see it.
+    private(set) var automated = false
+    private(set) var tucked = false
+    /// A tucked window must never be the key one: whoever is at the Mac would be typing into it.
+    override var canBecomeKey: Bool { !tucked && super.canBecomeKey }
+
+    /// Below the desktop, under the wallpaper. It has to stay on screen, since recoveryOS is read by capturing it, and
+    /// `orderBack` alone doesn't keep it back: the first window an app that isn't active yet orders in lands in front
+    /// of everyone's, and takes the focus along.
+    func tuckAway() {
+        (automated, tucked) = (true, true)
+        level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow)) - 1)
+        collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+        orderBack(nil)
+    }
+
+    func bringOut() {
+        tucked = false
+        level = .normal
+        collectionBehavior = []
+        center()
+    }
+}
+
+/// `background`: an automated run. It is an accessory app (no Dock icon, never active) whose window nobody sees, so a
+/// setup that takes minutes does not cover or steal the keyboard from whoever is at the Mac.
 ///
 /// `shares` (ci profile only) mounts a job's two directories. `ephemeral` marks a job's throwaway clone: it always cold boots,
 /// never saves its state when stopped (SIGTERM just ends it) and is deleted by whoever cloned it.
@@ -1168,10 +1219,11 @@ final class ControlServer {
     let view = VZVirtualMachineView()
     machine.view = view
     control.view = view
-    view.capturesSystemKeys = true
+    // Taps the Mac's keyboard for the VM (Cmd+Tab and the like), so only for a window someone is using.
+    view.capturesSystemKeys = !background
     // A fixed display (APPARITION_VM_DISPLAY) keeps its size; otherwise the guest display follows the window.
     view.automaticallyReconfiguresDisplay = ProcessInfo.processInfo.environment["APPARITION_VM_DISPLAY"] == nil
-    let win = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 800),
+    let win = VMWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 800),
                        styleMask: [.titled, .closable, .resizable, .miniaturizable],
                        backing: .buffered, defer: false)
     win.title = recovery ? "Apparition — Recovery" : "Apparition macOS 26"
@@ -1185,7 +1237,7 @@ final class ControlServer {
         // The appliance and a CI job have nothing to show: the window stays off screen, with no Dock icon. `vm control
         // BUNDLE show` brings it up to troubleshoot a run, and closing it hides it again.
     } else if background {
-        win.orderBack(nil)
+        win.tuckAway()
     } else {
         win.makeKeyAndOrderFront(nil)
         app.activate(ignoringOtherApps: true)
