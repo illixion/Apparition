@@ -175,14 +175,14 @@ async fn a_child_ends_with_the_app_and_is_started_again_when_killed() {
 
     // The answer token reached the app, and only it: not the file every program here can read.
     let answer = app.answer_token().await.unwrap();
-    assert!(!std::fs::read_to_string(dir.path().join("developer.json")).unwrap().contains(&answer));
+    assert!(!std::fs::read_to_string(dir.path().join("developer.json")).unwrap().contains(answer.expose()));
     let ask = |answer: String| {
         let url = format!("http://{}/api/service/v1/host/process", first.address);
         let _ = rustls::crypto::ring::default_provider().install_default();
-        let request = reqwest::Client::new().get(url).bearer_auth(&first.token).header(apparition_service::server::ANSWER_HEADER, answer);
+        let request = reqwest::Client::new().get(url).bearer_auth(&first.token).header(apparition_service::approvals::ANSWER_HEADER, answer);
         async move { request.send().await.unwrap().json::<Value>().await.unwrap()["answers"].clone() }
     };
-    assert_eq!(ask(answer).await, json!(true));
+    assert_eq!(ask(answer.expose().into()).await, json!(true));
     assert_eq!(ask(first.token.clone()).await, json!(false));
 
     signal(pid, libc::SIGKILL);

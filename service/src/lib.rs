@@ -8,6 +8,7 @@
 //! computers, traces and the apps' debug servers work everywhere, so a PC that builds with xtool
 //! has the Store without a Mac.
 
+pub mod approvals;
 pub mod artifacts;
 pub mod assets;
 pub mod resign;
@@ -20,6 +21,7 @@ pub mod config;
 pub mod content;
 pub mod crashlogs;
 pub mod debug;
+pub mod debug_pairs;
 pub mod deploy;
 pub mod devices;
 pub mod drift;

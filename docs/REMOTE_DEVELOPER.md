@@ -2,7 +2,7 @@
 
 A Mac running Apparition is a build and deploy server for other computers: a Windows or Linux
 PC, or another Mac, anywhere the companion reaches (the LAN at home, the tailnet away). An agent
-on that computer gets the Mac's MCP server for the apps' debug servers, and builds made there
+on that computer gets the Mac's MCP server, which builds, installs, updates and debugs the apps, and builds made there
 (xtool, Xcode, anything that makes an `.ipa`) go to the Mac and on to a device, where Apparition
 installs them.
 
@@ -65,8 +65,15 @@ Add the MCP server to an agent as a command:
 claude mcp add apps -- apparition mcp
 ```
 
-It offers the Mac's tools (`apps`, `help`, `call`, `trace`, `panel`, `inject`) and adds `deploy`, which
-reads a file on this computer and sends it to the Mac.
+It offers the Mac's tools and adds `deploy`, which reads a file on this computer and sends it to the
+Mac. The Mac's are `status`, `build`, `job`, `builds`, `install`, `update`, `reports` and `remove` for
+managing apps, and `apps`, `help`, `call`, `trace`, `panel` and `inject` for debugging them; what each
+does is in [STORE.md](STORE.md#tools-for-agents-mcp). From another computer:
+
+- `build` takes a project's name, or a folder on the Mac. This computer's own folders mean nothing
+  there, so they aren't sent.
+- `remove` waits for the person at the Mac, whose Apparition shows this computer's name. Nothing sent
+  from here can answer it.
 
 ## Deploy a build made here (xtool)
 
@@ -154,8 +161,8 @@ pages all run in the Store, in the app. What other computers can't do through it
   leaves the install to the device.
 - **The device reaching the Mac away from home** goes through the Store's HTTPS address and
   password (Developer › Connect), not the channel.
-- **No build tool over MCP.** An agent elsewhere builds through the Mac's shell (Remote SSH, `ssh`),
-  not through `apparition mcp`.
+- **`build` compiles code that is on the Mac.** It doesn't copy this computer's sources there: edit
+  the Mac's checkout in place (above), or build here and `deploy`.
 - **`inject` patches sources that are on the Mac.** It runs `debugtrace-inject` there, from the
   app's project root, so the project has to be the Mac's own checkout, edited in place (above).
 - **Older builds aren't attached to over Bonjour.** The Store sends no token to an address that

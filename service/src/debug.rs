@@ -183,6 +183,8 @@ pub struct Debug {
     sockets_dir: PathBuf,
     panels_dir: PathBuf,
     browser: Arc<dyn Browse>,
+    /// Apps paired with this Mac on the device. For agents only: the page addresses apps by build.
+    pub pairs: crate::debug_pairs::Pairs,
     pub client_name: String,
     cache: tokio::sync::Mutex<Option<(Instant, Vec<Session>)>>,
     last: Mutex<Vec<Session>>,
@@ -209,6 +211,7 @@ impl Debug {
             key_dir,
             sessions_dir: state_dir.join("sessions"),
             sockets_dir: state_dir.join("sockets"),
+            pairs: crate::debug_pairs::Pairs::new(state_dir.join("paired")),
             browser,
             client_name,
             cache: tokio::sync::Mutex::new(None),
@@ -290,6 +293,8 @@ impl Debug {
             s.insert("build".into(), json!(rec("build").or(txt("build"))));
             s.insert("version".into(), json!(txt("version")));
             s.insert("keyId".into(), json!(rec("keyId").or(txt("keyId"))));
+            s.insert("project".into(), json!(rec("project")));
+            s.insert("projectName".into(), json!(rec("projectName")));
             s.insert("device".into(), json!(device));
             s.insert("startedAt".into(), Value::Null);
             s.insert("source".into(), json!("bonjour"));
@@ -332,9 +337,16 @@ impl Debug {
         sessions
     }
 
+    /// Every session an agent sees: the running apps, and the ones paired with this Mac.
+    pub async fn agent_sessions(&self) -> Vec<Session> {
+        let mut sessions = self.all_sessions().await;
+        sessions.extend(self.pairs.sessions());
+        sessions
+    }
+
     /// Sessions this Mac can attach to (`attachable` is not false): what an agent may address.
     pub async fn live_sessions(&self) -> Vec<Session> {
-        self.all_sessions().await.into_iter().filter(|s| s.get("attachable").and_then(Value::as_bool) != Some(false)).collect()
+        self.agent_sessions().await.into_iter().filter(|s| s.get("attachable").and_then(Value::as_bool) != Some(false)).collect()
     }
 
     /// Forget the last Bonjour answer, so the next lookup asks again.
@@ -357,15 +369,17 @@ impl Debug {
             s.insert("bundleId".into(), json!(rec("bundleId")));
             s.insert("build".into(), json!(led("build").or(rec("build"))));
             s.insert("version".into(), json!(rec("version")));
+            s.insert("project".into(), json!(led("project")));
+            s.insert("projectName".into(), json!(led("projectName")));
             s.insert("keyId".into(), json!(key_id));
             s.insert("device".into(), json!(crate::state::hostname().split('.').next().unwrap_or("").to_string()));
             s.insert("startedAt".into(), json!(rec("startedAt")));
             s.insert("source".into(), json!("local"));
             s.insert("url".into(), json!(format!("unix:{}", socket.display())));
             if record.get("tokenRequired").and_then(Value::as_bool) == Some(false) {
-                // A server with no token (an Xcode run): the page addresses apps by key id, so it lists it only.
-                s.insert("attachable".into(), json!(key_id.is_some()));
-                if key_id.is_none() { s.insert("reason".into(), json!("this run has no build key; launch a build signed by apparition build")); }
+                // A server with no token (an Xcode run). An agent reaches it; the page, which addresses
+                // apps by key id, lists it only (`public_app`).
+                s.insert("attachable".into(), json!(true));
             } else if let Some(token) = led("commandToken") {
                 s.insert("token".into(), json!(token));
                 s.insert("attachable".into(), json!(true));
@@ -488,18 +502,32 @@ impl Debug {
         // A Mac app widened to the network also advertises: its socket is the better way in.
         let local_keys: Vec<String> = local.iter().filter_map(|s| str_of(s, "keyId").map(String::from)).collect();
         sessions.extend(local);
-        let seen: Vec<(Option<String>, String)> = sessions.iter().map(|s| (str_of(s, "bundleId").map(String::from), port_of(str_of(s, "url").unwrap_or("")).to_string())).collect();
+        let device = |s: &Session| str_of(s, "device").unwrap_or("").to_lowercase();
+        let key = |s: &Session| (str_of(s, "bundleId").map(String::from), device(s), port_of(str_of(s, "url").unwrap_or("")).to_string());
+        let same_build = |r: &Session, found: &Session| {
+            str_of(r, "bundleId") == str_of(found, "bundleId") && device(r) == device(found)
+                && str_of(r, "keyId").is_some_and(|k| !k.is_empty()) && str_of(r, "keyId") == str_of(found, "keyId")
+        };
         for found in self.recent_discoveries().await {
-            let key = (str_of(&found, "bundleId").map(String::from), port_of(str_of(&found, "url").unwrap_or("")).to_string());
-            if seen.contains(&key) || str_of(&found, "keyId").is_some_and(|k| local_keys.iter().any(|l| l == k)) {
+            if str_of(&found, "keyId").is_some_and(|k| local_keys.iter().any(|l| l == k)) || sessions.iter().any(|s| key(s) == key(&found)) {
                 continue;
             }
-            let recovered = inactive.iter().find(|r| {
-                str_of(r, "bundleId") == str_of(&found, "bundleId")
-                    && str_of(r, "device").unwrap_or("").to_lowercase() == str_of(&found, "device").unwrap_or("").to_lowercase()
-                    && str_of(r, "keyId").is_some_and(|k| !k.is_empty())
-                    && str_of(r, "keyId") == str_of(&found, "keyId")
-            });
+            // The app's server came back on another port while its console still streams: the same
+            // app, so its record moves there. The new address came from Bonjour, so requests to it
+            // are signed.
+            if let Some(moved) = sessions.iter_mut().find(|s| str_of(s, "source").is_none() && same_build(s, &found)) {
+                if found.get("attachable").and_then(Value::as_bool) == Some(true) {
+                    moved.insert("url".into(), found["url"].clone());
+                    moved.insert("proof".into(), json!(true));
+                    for k in ["build", "token"] {
+                        if moved.get(k).is_none_or(Value::is_null) && let Some(v) = found.get(k) {
+                            moved.insert(k.into(), v.clone());
+                        }
+                    }
+                }
+                continue;
+            }
+            let recovered = inactive.iter().find(|r| same_build(r, &found));
             let mut merged = found.clone();
             if let Some(recovered) = recovered {
                 for k in ["projectRoot", "injectDir", "consoleLog", "startedAt", "_path"] {
@@ -540,6 +568,8 @@ impl Debug {
         if !usable || s.get("attachable").and_then(Value::as_bool) == Some(false) {
             app["reason"] = json!(str_of(s, "reason").filter(|r| !r.is_empty()).map(String::from).unwrap_or_else(|| if key_id.is_some() {
                 "no command token for this build in the key ledger".into()
+            } else if str_of(s, "source") == Some("local") {
+                "this run has no build key; launch a build signed by apparition build".into()
             } else {
                 "launched before per-build keys; relaunch it with apparition build".into()
             }));

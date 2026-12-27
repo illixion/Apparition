@@ -17,7 +17,7 @@ use apparition_core::companion_channel::DeveloperRoute;
 use serde_json::{Value, json};
 use tokio::sync::watch;
 
-use crate::hosted::{self, Found, Run};
+use crate::hosted::{self, AnswerToken, Found, Run};
 
 /// Whether the system can start the Store at login.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -61,7 +61,7 @@ enum Why {
 struct Now {
     found: Option<Found>,
     since: Option<Instant>,
-    answer: Option<String>,
+    answer: Option<AnswerToken>,
     waiting: Option<(Why, usize)>,
     /// What the person should know: why it isn't the login item, or why nothing runs.
     note: Option<String>,
@@ -275,7 +275,7 @@ impl Supervisor {
 
     async fn start_child(&self) -> Result<Found, String> {
         self.end_child(Duration::ZERO).await;
-        let answer = crate::auth::new_token();
+        let answer = AnswerToken::new();
         let mut command = Command::new(&self.config.program);
         command.args(&self.config.child_args).stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null());
         // Windows: a program without a console can't point its own output at a file.
@@ -289,7 +289,7 @@ impl Supervisor {
         let mut child = command.spawn().map_err(|e| format!("Couldn't start the Store: {e}"))?;
         // The token goes first and the pipe stays open: the Store ends when it closes.
         if let Some(pipe) = child.stdin.as_mut() {
-            let _ = pipe.write_all(format!("{answer}\n").as_bytes()).and_then(|()| pipe.flush());
+            let _ = pipe.write_all(format!("{}\n", answer.expose()).as_bytes()).and_then(|()| pipe.flush());
         }
         let pid = child.id();
         *self.child.lock().unwrap() = Some(child);
@@ -439,9 +439,9 @@ impl Supervisor {
 
     // ---- what the app shows and uses ----
 
-    /// The token that proves an answer comes from this app (`server::ANSWER_HEADER`). None when
+    /// The token that proves an answer comes from this app (`approvals::ANSWER_HEADER`). None when
     /// the Store wouldn't take it from this app: one run in a terminal, or from another version.
-    pub async fn answer_token(&self) -> Option<String> {
+    pub async fn answer_token(&self) -> Option<AnswerToken> {
         let (answer, found) = {
             let now = self.now.lock().unwrap();
             (now.answer.clone(), now.found.clone())

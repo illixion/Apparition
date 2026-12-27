@@ -46,7 +46,7 @@ this computer's, and `--json` prints the Store's answer as it is. `store status`
 
 | | |
 |---|---|
-| `store serve [--port N]` | run the Store without the app |
+| `store serve [--port N] [--answer-token-stdin]` | run the Store without the app (the flag: [Approvals](#approvals)) |
 | `store login <address> [--password-stdin]` · `store logout` | sign in to another computer's Store with its password, and out again |
 | `store status` · `store web-ui on\|off [--password]` · `store open [debug [<app>]]` | the Store itself, its web pages and password, its page or Debug console in the browser here |
 | `store projects` · `store add <folder> [--app S] [--device D]` | the projects; add an Xcode project (as the Developer tab's Add project) |
@@ -60,7 +60,8 @@ this computer's, and `--json` prints the Store's answer as it is. `store status`
 
 Alongside: `apparition updates` (the update queue), `apparition deploy` (send an IPA built
 elsewhere), `apparition deploy-signing` (the certificate the Store signs sent builds with),
-`apparition crash-reports` and `apparition mcp` (the apps' debug servers, for agents).
+`apparition crash-reports` and `apparition mcp` ([tools for agents](#tools-for-agents-mcp): builds, installs,
+updates, and the apps' debug servers).
 
 **Signing in with the password.** For a Store on another computer that this one isn't paired with
 (a server running `store serve`, a Mac whose web pages you turned on), `apparition store login
@@ -273,7 +274,7 @@ and the build a re-sign waits for. Jobs and their logs are in `data/queue.json` 
 - At most `maxConcurrentBuilds` builds run at once, and one at a time per checkout or build clone,
   since each holds one `build/` folder.
 - A deploy of the branch that is checked out (or `current`) builds in the checkout itself, so its
-  uncommitted state is part of the build. Any other branch, an update, an AltStore download and a
+  uncommitted state is part of the build. An agent's `build` of a git worktree does the same there. Any other branch, an update, an AltStore download and a
   Mac download build in a **build clone** at an exact commit, so your working tree is never touched.
 - **Build clones** (`data/clones/<repo>/<branch>/`) are laid out like `~/Projects`: the app, and
   each local Swift package it builds against beside it, found from its Xcode projects and
@@ -628,10 +629,9 @@ highlights matches in Info and endpoint results. A device chip in **Apps** shows
   tune from this page on a phone, or on the Mac Virtual Display (Settings › Developer › Allow Mac
   Virtual Display), which breaks `.progressive` immersion styles, so turn it off to test those.
   Details are in DebugTrace's `Docs/tuning.md`.
-- **MCP.** `POST /mcp` is an MCP server (`apps`, `help`, `call`, `trace`, `panel`, `inject`) behind
-  the same bearer as the service API. Agents on the Mac run `apparition mcp`, which reads
-  `developer.json`; agents on another computer reach it through the companion's channel, see
-  [REMOTE_DEVELOPER.md](REMOTE_DEVELOPER.md).
+- **For agents**, the same through `apps`, `help`, `call`, `trace`, `panel` and `inject`: see
+  [Tools for agents](#tools-for-agents-mcp). They also reach apps paired with this Mac on the device
+  (RAVESDK's `rave-debug` holds the pairing's key; `DEBUGTRACE_PAIR_HELPER` names another copy of it).
 - **Routes.** `GET /api/debug/apps`, `GET /api/debug/<keyId>/help`, `POST /api/debug/<keyId>/call
   {endpoint, arguments}` (binary replies pass through with a locked-down CSP), `GET
   /api/debug/<keyId>/panels`, and `GET /api/debug/<keyId>/logs?level=&contains=`, an SSE stream that
@@ -654,6 +654,56 @@ compiler optimization remarks under `build/inject/optimization-records/`, which 
 `debugtrace-inject callers` can query; they are incomplete observations and authorize nothing. See
 `DebugTrace/Docs/live-patching.md` for what can be patched and [DEVELOPER.md](DEVELOPER.md) for the
 workflow.
+
+## Tools for agents (MCP)
+
+`POST /mcp` is an MCP server behind the same bearer as the service API. Agents run `apparition mcp`,
+which carries their messages to it: on this Mac with `developer.json`, from a paired computer through
+the companion's channel ([REMOTE_DEVELOPER.md](REMOTE_DEVELOPER.md)), or with a `store login`.
+
+| Tool | |
+|---|---|
+| `status` | what each device runs, what is behind and why, when profiles expire, running jobs, waiting approvals |
+| `build` | build a project; `device` installs it, `run` launches it with its debug server, `jit`, `inject`, `debug` |
+| `job` | a job's state, result or errors; `cancel` stops it, `log` adds the last lines |
+| `builds` · `install` | kept builds; install one, as it was signed |
+| `update` | build and install what is behind; `check` only says what that is |
+| `reports` | crash reports and traces, and the files in one |
+| `remove` | uninstall an app, or wipe its data (`what: "data"`), after the user's yes |
+| `apps` · `help` · `call` · `trace` · `panel` · `inject` | [debugging](#live-debugging) running apps |
+
+- **Which code is built.** `project` is a project's name, or any folder in its checkout or in a git
+  worktree of it. A worktree's folder builds that worktree, with its uncommitted edits, in its own
+  `build/` folder. An agent on this Mac can leave `project` out: `apparition mcp` sends the folder it
+  runs in. `branch` builds that branch's last commit in a build clone. A folder that isn't a project
+  yet is refused with the call that adds it (`register: true`), and a worktree without its ignored
+  `build-signing.conf` with the command that copies it.
+- **Waiting.** `build`, `install`, `update`, `job` and `remove` wait up to `wait` seconds (45, at most
+  110) and then return the id to ask again with. A failed build answers with the compiler's errors,
+  and a build answered from a kept one says `reused`. `next` in a reply lists the calls that make
+  sense now.
+- **Who asked.** `apparition mcp` passes on the name the agent's program gives itself, and the channel
+  adds a paired computer's. Jobs (`askedBy`) and approvals show it. It is a label, not proof.
+- **Profile expiry** comes from the kept build that is installed; without one it is `unknown`.
+
+### Approvals
+
+`remove` changes nothing until the person at the Store's computer allows it. The request says who
+asks, what, on which device and what is lost. It waits 5 minutes. A yes is good for 10 minutes, once,
+for that same app, device and action. No answer is a no.
+
+- `GET /api/service/v1/approvals` returns `{approvals, answerable}` to anyone signed in.
+  `answerable` is false when no app holds the answer token; a request then only expires, and `remove`
+  says so.
+- `POST /api/service/v1/approvals/<id> {"allow": true|false}` answers. It needs the app's own token as
+  the bearer **and** the answer token in `X-Apparition-Answer`. Agents can read the first
+  (`developer.json`), so it isn't enough, and paired computers and password sessions are refused
+  whatever they send.
+- **The answer token** is made by the app that hosts or starts the Store
+  (`hosted::AnswerToken::new()`) and is kept in memory only, never in a file, an argument or the
+  environment. An app with the Store in its process passes it as `hosted::Options.answer_token`; one
+  that runs `apparition store serve --answer-token-stdin` writes it as the first line of that
+  process's input.
 
 ## JIT apps
 
@@ -809,14 +859,15 @@ remote hosts and don't follow redirects. Only the service address is remembered 
 - `GET /api/service` advertises protocol `apparition-service`, version 1, and its capabilities
   (`projects`, `devices`, `builds`, `build-logs`, `cancel-builds`, `traces`, `crash-logs`,
   `debug-endpoints`, `artifact-manifests`, `artifact-downloads`, `project-registration`,
-  `project-discovery`, `resign`, `resign-build`, `entry-patching`, `install-modes`, `report-install`).
+  `project-discovery`, `resign`, `resign-build`, `entry-patching`, `install-modes`, `report-install`,
+  `approvals`).
   Clients enable features from that list.
 - Authenticated operations under `/api/service/v1/`: `state`, `build`, `builds/<id>/log`,
   `builds/<id>/cancel`, `traces`, trace files, `crashlogs`, crash files, `debug/apps` and an app's
   `help`/`call`, `artifacts` (recent kept builds) with `artifacts/<buildId>/manifest` and
   `/download`, `updates` with `updates/{check,run,auto}`, `inject`, `installs`, `projects` and
   `projects/discover`, `resign` and `resign/options`, `devices`, `devices/<device>/apps`,
-  `builds/<id>/install?device=`, and `deploy`.
+  `builds/<id>/install?device=`, `deploy`, and `approvals` ([Approvals](#approvals)).
 - **A build request** is `{repo, device, targetPlatform, branch, run, mcp, jit, inject,
   injectBackend, buildDebug, deploy, install}`. The booleans are optional; `jit` applies only with
   `run`. The project, platform, device and branch (`current` or a configured one) must match the

@@ -105,7 +105,7 @@ async fn the_protocol_basics_and_the_bearer() {
     let (status, v) = rpc(&r.app, json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2025-03-26" } })).await;
     assert_eq!(status, 200);
     assert_eq!((v["result"]["protocolVersion"].as_str(), v["result"]["serverInfo"]["name"].as_str()), (Some("2025-03-26"), Some("debugtrace-apps")));
-    assert!(v["result"]["instructions"].as_str().unwrap().contains("Call `apps` to see what is running"));
+    assert!(v["result"]["instructions"].as_str().unwrap().contains("Call `status` first"));
     let (_, v) = rpc(&r.app, json!({ "jsonrpc": "2.0", "id": 2, "method": "initialize", "params": { "protocolVersion": "1999" } })).await;
     assert_eq!(v["result"]["protocolVersion"], "2025-06-18");
     assert_eq!(rpc(&r.app, json!({ "jsonrpc": "2.0", "id": 3, "method": "ping" })).await.1["result"], json!({}));
@@ -127,15 +127,17 @@ async fn the_protocol_basics_and_the_bearer() {
 }
 
 #[tokio::test]
-async fn tool_schemas_and_instructions_are_the_python_tools() {
+async fn the_debugging_tools_schemas_are_the_python_tools() {
     let r = rig(false).await;
     let (_, v) = rpc(&r.app, json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" })).await;
     let script = "import importlib.machinery as m, importlib.util as u, sys, json\nl=m.SourceFileLoader('d',sys.argv[1]);s=u.spec_from_loader('d',l);mod=u.module_from_spec(s);l.exec_module(mod)\nprint(json.dumps({'tools':mod.TOOLS,'instructions':mod.INSTRUCTIONS}))";
     let Some(out) = Command::new("python3").args(["-I", "-c", script, PYTHON_TOOL]).output().ok().filter(|o| o.status.success()) else { return };
     let python: Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(v["result"]["tools"], python["tools"], "the Rust tool list drifted from debugtrace-mcp: regenerate service/src/mcp_tools.json");
-    let (_, init) = rpc(&r.app, json!({ "jsonrpc": "2.0", "id": 2, "method": "initialize", "params": {} })).await;
-    assert_eq!(init["result"]["instructions"], python["instructions"]);
+    // The Store's own tools (tests/manage.rs) come first; the six debugging tools stay the Python tool's.
+    let tools = v["result"]["tools"].as_array().unwrap();
+    let debugging: Vec<&Value> = tools.iter().filter(|t| python["tools"].as_array().unwrap().iter().any(|p| p["name"] == t["name"])).collect();
+    assert_eq!(json!(debugging), python["tools"], "the Rust tool list drifted from debugtrace-mcp: regenerate service/src/mcp_tools.json");
+    assert_eq!(debugging.len(), 6);
 }
 
 #[tokio::test]
@@ -310,6 +312,7 @@ async fn inject_runs_the_patch_tool_and_sends_its_libraries() {
     let summary: Value = serde_json::from_str(&text_of(&result)).unwrap();
     assert_eq!(summary["applied"], json!(["p1"]));
     assert_eq!(summary["output"], "42");
+    assert!(summary["timings"]["loadMs"].is_u64(), "{summary}");
     assert_eq!(summary["patched"], json!(["A.swift: f()"]));
     assert_eq!(summary["warnings"], json!(["A.swift: reordered"]));
 
@@ -350,4 +353,81 @@ async fn inject_needs_a_build_made_for_patching() {
     assert_eq!(result["isError"], true);
     let expected = if cfg!(target_os = "macos") { "was not launched for live patching" } else { "only a Mac has" };
     assert!(text_of(&result).contains(expected), "{result}");
+}
+
+/// Each way the Python tool names an app, and the sessions only it could reach before.
+#[cfg(unix)]
+#[tokio::test]
+async fn apps_are_named_by_project_and_paired_ones_go_through_their_helper() {
+    let r = rig(true).await;
+    // The project's folder, though the app calls itself something else.
+    for name in ["project", "My App", "com.x.app", "app@vision pro", "project@Vision Pro"] {
+        let found = tool(&r.app, "call", json!({ "app": name, "endpoint": "ping" })).await;
+        assert!(found["isError"].is_null(), "{name}: {found}");
+    }
+
+    let paired = r.dir.path().join("state/paired");
+    std::fs::create_dir_all(&paired).unwrap();
+    std::fs::write(paired.join("a.json"), json!({ "hostID": "host-1", "name": "Shipped on ixPhone", "key": "never shown" }).to_string()).unwrap();
+    std::fs::write(paired.join("b.json"), json!({ "hostID": "--evil", "name": "Evil on ixPhone" }).to_string()).unwrap();
+    let listed = text_of(&tool(&r.app, "apps", json!({})).await);
+    assert!(listed.contains("Shipped") && listed.contains("paired with this Mac") && !listed.contains("never shown") && !listed.contains("Evil"), "{listed}");
+    // Listed whether or not it is open, so a call that names no app means the one launched here.
+    assert!(tool(&r.app, "call", json!({ "endpoint": "ping" })).await["isError"].is_null());
+
+    // The helper answers for the app on loopback, with a token of its own; here, the same fake app.
+    let sessions: Value = serde_json::from_slice(&std::fs::read(r.dir.path().join("state/sessions/a.json")).unwrap()).unwrap();
+    let port = sessions["url"].as_str().unwrap().rsplit(':').next().unwrap().to_string();
+    let (helper, runs) = (r.dir.path().join("rave-debug"), r.dir.path().join("runs"));
+    std::fs::write(&helper, format!("#!/bin/sh\necho \"$*\" >> {}\necho '{{\"port\":{port},\"token\":\"{TOKEN}\"}}'\nexec cat >/dev/null\n", runs.display())).unwrap();
+    std::fs::set_permissions(&helper, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    unsafe { std::env::set_var("DEBUGTRACE_PAIR_HELPER", &helper) };
+    for _ in 0..2 {
+        let called = tool(&r.app, "call", json!({ "app": "shipped@ixphone", "endpoint": "ping" })).await;
+        assert!(called["isError"].is_null() && text_of(&called).contains("ping"), "{called}");
+    }
+    assert_eq!(std::fs::read_to_string(&runs).unwrap(), "proxy host-1\n", "started once and kept");
+    let refused = tool(&r.app, "inject", json!({ "app": "Shipped" })).await;
+    assert!(refused["isError"] == true && (cfg!(not(target_os = "macos")) || text_of(&refused).contains("was paired, not built here")), "{refused}");
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_launched_app_whose_port_moved_is_one_app_at_the_new_port() {
+    let r = rig(true).await;
+    let record = r.dir.path().join("state/sessions/a.json");
+    let mut session: Value = serde_json::from_slice(&std::fs::read(&record).unwrap()).unwrap();
+    // Its console still streams, and the record has the port from before.
+    let mut console = Command::new("bash").args(["-c", "exec -a 'devicectl test' sleep 60"]).spawn().unwrap();
+    session["pid"] = json!(console.id());
+    session["url"] = json!("http://127.0.0.1:1");
+    session["token"] = json!(TOKEN);
+    std::fs::write(&record, session.to_string()).unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    let listed: Value = serde_json::from_str(&text_of(&tool(&r.app, "apps", json!({})).await)).unwrap();
+    let called = tool(&r.app, "call", json!({ "app": "com.x.app", "endpoint": "ping" })).await;
+    console.kill().unwrap();
+    console.wait().unwrap();
+    assert_eq!(listed["apps"].as_array().unwrap().len(), 1, "{listed}");
+    assert_eq!((&listed["apps"][0]["startedAt"], listed["apps"][0]["url"] != "http://127.0.0.1:1"), (&json!("t0"), true), "{listed}");
+    assert!(called["isError"].is_null(), "{called}");
+}
+
+/// An Xcode run of a Mac app serves this user's agents without a token, and has no build key.
+#[cfg(unix)]
+#[tokio::test]
+async fn a_local_app_without_a_token_is_reachable() {
+    let r = rig(false).await;
+    let sockets = r.dir.path().join("state/sockets");
+    std::fs::create_dir_all(&sockets).unwrap();
+    let stem = format!("{}-7", std::process::id());
+    let info = || async { Json(json!({ "ok": true, "data": { "app": { "bundleId": "com.x.mac" }, "echo": "here" } })) };
+    let app = Router::new().route("/_info", get(info)).route("/_call", post(info));
+    let listener = tokio::net::UnixListener::bind(sockets.join(format!("{stem}.sock"))).unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    std::fs::write(sockets.join(format!("{stem}.json")), json!({ "bundleId": "com.x.mac", "appName": "Mac App", "tokenRequired": false }).to_string()).unwrap();
+    let called = tool(&r.app, "call", json!({ "app": "Mac App", "endpoint": "ping" })).await;
+    assert!(called["isError"].is_null() && text_of(&called).contains("here"), "{called}");
+    let listed: Value = serde_json::from_str(&text_of(&tool(&r.app, "apps", json!({})).await)).unwrap();
+    assert_eq!(listed["apps"][0]["inject"]["ready"], "unknown", "{listed}");
 }

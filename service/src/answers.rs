@@ -1,4 +1,4 @@
-//! Handing the answer token (`server::Settings::answer_token`) from a Store the system started
+//! Handing the answer token (`approvals.rs`) from a Store the system started
 //! to the desktop app, and to nothing else that asks.
 //!
 //! The Store listens on `answers.sock` in its folder and looks at who connected before it says
@@ -26,6 +26,8 @@ use serde_json::{Value, json};
 
 use apparition_core::companion_channel::DeveloperRoute;
 
+use crate::approvals::AnswerToken;
+
 fn socket(dir: &Path) -> PathBuf {
     dir.join("answers.sock")
 }
@@ -39,13 +41,13 @@ pub fn prepare() {
 /// Offers `answer` to the desktop app until the returned value is dropped. Call it holding the
 /// folder's lock: it replaces a socket left behind.
 #[cfg(unix)]
-pub fn offer(dir: &Path, route: &DeveloperRoute, answer: &str) -> std::io::Result<Offer> {
+pub fn offer(dir: &Path, route: &DeveloperRoute, answer: &AnswerToken) -> std::io::Result<Offer> {
     use tokio::io::AsyncWriteExt;
     let path = socket(dir);
     let _ = std::fs::remove_file(&path);
     let listener = tokio::net::UnixListener::bind(&path)?;
     std::fs::set_permissions(&path, std::os::unix::fs::PermissionsExt::from_mode(0o600))?;
-    let reply = json!({ "url": format!("http://{}", route.address), "token": route.token, "answer": answer }).to_string();
+    let reply = json!({ "url": format!("http://{}", route.address), "token": route.token, "answer": answer.expose() }).to_string();
     let task = tokio::spawn(async move {
         loop {
             let Ok((mut stream, _)) = listener.accept().await else {
@@ -84,7 +86,7 @@ impl Drop for Offer {
 /// The answer token of the Store running for `dir`, if it is the one at `route` and is this
 /// same program.
 #[cfg(unix)]
-pub async fn ask(dir: &Path, route: &DeveloperRoute) -> Option<String> {
+pub async fn ask(dir: &Path, route: &DeveloperRoute) -> Option<AnswerToken> {
     use tokio::io::AsyncReadExt;
     let talk = async {
         let mut stream = tokio::net::UnixStream::connect(socket(dir)).await.ok()?;
@@ -98,11 +100,11 @@ pub async fn ask(dir: &Path, route: &DeveloperRoute) -> Option<String> {
     };
     let reply = tokio::time::timeout(Duration::from_secs(10), talk).await.ok()??;
     let same = reply["token"].as_str() == Some(&route.token) && reply["url"].as_str() == Some(&format!("http://{}", route.address));
-    reply["answer"].as_str().filter(|_| same).map(String::from)
+    reply["answer"].as_str().filter(|_| same).and_then(|t| AnswerToken::read(t.as_bytes()).ok())
 }
 
 #[cfg(not(unix))]
-pub async fn ask(_dir: &Path, _route: &DeveloperRoute) -> Option<String> {
+pub async fn ask(_dir: &Path, _route: &DeveloperRoute) -> Option<AnswerToken> {
     let _ = (Duration::ZERO, socket, json!(null), Value::Null);
     None
 }
@@ -227,9 +229,10 @@ mod tests {
     #[tokio::test]
     async fn the_same_program_gets_the_token_and_only_for_the_store_it_knows() {
         let dir = tempfile::tempdir().unwrap();
-        let offer = offer(dir.path(), &route(), "secret").unwrap();
-        assert_eq!(ask(dir.path(), &route()).await.as_deref(), Some("secret"));
-        assert_eq!(ask(dir.path(), &DeveloperRoute { token: "another".into(), ..route() }).await, None);
+        let token = AnswerToken::new();
+        let offer = offer(dir.path(), &route(), &token).unwrap();
+        assert_eq!(ask(dir.path(), &route()).await.unwrap().expose(), token.expose());
+        assert!(ask(dir.path(), &DeveloperRoute { token: "another".into(), ..route() }).await.is_none());
         drop(offer);
         assert!(!socket(dir.path()).exists());
     }
@@ -237,7 +240,7 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn another_program_gets_nothing() {
         let dir = tempfile::tempdir().unwrap();
-        let _offer = offer(dir.path(), &route(), "secret").unwrap();
+        let _offer = offer(dir.path(), &route(), &AnswerToken::new()).unwrap();
         let path = socket(dir.path());
         let output = tokio::process::Command::new("nc").arg("-U").arg(&path).stdin(std::process::Stdio::null()).output().await;
         let Ok(output) = output else { return }; // no nc here

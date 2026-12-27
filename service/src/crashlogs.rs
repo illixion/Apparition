@@ -26,7 +26,7 @@ pub struct Ref {
     pub tolerance: i64,
 }
 
-fn parse_time(text: &str) -> Option<i64> {
+pub(crate) fn parse_time(text: &str) -> Option<i64> {
     // ISO 8601 as MetricKit writes it ("2026-10-09T08:00:00Z", fractional seconds allowed).
     let t = text.trim();
     let (date, rest) = t.split_once('T')?;

@@ -113,6 +113,18 @@ impl Devices for CoreDevices {
             off_thread(move || block_on(install_on(store, signing, device, ipa, false))).await
         })
     }
+
+    fn uninstall(&self, udid: String, bundle_id: String) -> Fut<'_, ()> {
+        Box::pin(async move {
+            let _turn = self.one_at_a_time.lock().await;
+            let device = self.device(&udid)?;
+            let store = self.store.clone();
+            off_thread(move || block_on(async {
+                let mut tunnel = store.connect_verified(&device).await.map_err(|e| format!("{} didn't answer: {e}", device.name))?;
+                tunnel.uninstall(&bundle_id).await.map_err(|e| format!("{}: {e}", device.name))
+            })).await
+        })
+    }
 }
 
 /// `resign`: sign it here first when an imported certificate covers the device; otherwise it

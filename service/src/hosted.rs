@@ -13,6 +13,8 @@ use std::path::{Path, PathBuf};
 use apparition_core::companion_channel::DeveloperRoute;
 use serde_json::{Value, json};
 
+pub use crate::approvals::AnswerToken;
+
 pub const DEFAULT_PORT: u16 = 8484;
 
 /// The Store's folder: `APPARITION_STORE_DIR` when set (a second Store, a test), else the app's.
@@ -208,8 +210,10 @@ pub struct Options {
     pub run: Run,
     /// The version of the program that runs it.
     pub version: String,
-    /// `server::Settings::answer_token`.
-    pub answer_token: Option<String>,
+    /// Answers approvals (removing an app). The app that hosts or starts the Store makes it with
+    /// `AnswerToken::new` and keeps a copy; a Store in its own process reads it from the app's
+    /// pipe (`AnswerToken::read`). None: nothing can answer, and every request ends refused.
+    pub answer_token: Option<AnswerToken>,
     /// Look for apps' debug servers over Bonjour and offer this computer's paired devices. Off
     /// (`APPARITION_STORE_LAN=off`), the Store touches nothing but loopback: for tests.
     pub lan: bool,

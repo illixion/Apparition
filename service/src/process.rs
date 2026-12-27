@@ -14,7 +14,7 @@ use std::time::Duration;
 
 use tokio::sync::Notify;
 
-use crate::hosted::{self, Hosted, Options, Run};
+use crate::hosted::{self, AnswerToken, Hosted, Options, Run};
 
 /// How long stopped builds get to end by themselves. launchd and systemd give the whole process
 /// 30 s (the login item's plist, the user unit).
@@ -32,7 +32,7 @@ pub async fn serve<T>(mut options: Options, ready: impl FnOnce(&Hosted) -> T) ->
     if run == Run::Child {
         options.answer_token = lifeline(orphaned.clone());
     }
-    let answer = (run == Run::Login).then(crate::auth::new_token);
+    let answer = (run == Run::Login).then(AnswerToken::new);
     if answer.is_some() {
         options.answer_token = answer.clone();
     }
@@ -79,16 +79,14 @@ pub async fn serve<T>(mut options: Options, ready: impl FnOnce(&Hosted) -> T) ->
 
 /// The app that started this process writes the answer token as one line, then keeps the pipe
 /// open for as long as it lives, so the Store can't outlive it however it ends.
-fn lifeline(orphaned: Arc<Notify>) -> Option<String> {
-    use std::io::BufRead;
-    let mut line = String::new();
-    let _ = std::io::stdin().lock().read_line(&mut line);
+fn lifeline(orphaned: Arc<Notify>) -> Option<AnswerToken> {
+    let token = AnswerToken::read(std::io::stdin().lock()).map_err(|e| eprintln!("no app can answer approvals: {e}")).ok();
     // A thread of its own: a blocked read would hold up the runtime's end.
     std::thread::spawn(move || {
         let _ = std::io::copy(&mut std::io::stdin().lock(), &mut std::io::sink());
         orphaned.notify_one();
     });
-    Some(line.trim().to_string()).filter(|t| t.len() == 43)
+    token
 }
 
 /// Settles once `program` has been missing twice in a row (an update may move it aside for a

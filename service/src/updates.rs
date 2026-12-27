@@ -168,6 +168,15 @@ pub fn real_path(recorded: &Path, clone_roots: &[PathBuf], repo_parent: &Path) -
     recorded.to_path_buf()
 }
 
+/// A package beside a worktree of the app (`~/Worktrees/App-x/RAVESDK`, next to
+/// `~/Worktrees/App-x/App`) mirrors the one beside the app's checkout, which outlives it.
+fn beside(recorded: PathBuf, app: Option<&str>, repo_dir: &Path, repo_parent: &Path) -> PathBuf {
+    let elsewhere = app.map(Path::new).filter(|a| *a != repo_dir).and_then(Path::parent);
+    let Some(rest) = elsewhere.and_then(|parent| recorded.strip_prefix(parent).ok()) else { return recorded };
+    let real = repo_parent.join(rest);
+    if real.is_dir() { real } else { recorded }
+}
+
 /// What changed in `dir` between `from` and `to` that changes the build, or None when nothing did.
 /// `ignored` counts the commits that changed nothing the build compiles.
 /// `whole`: everything in the repository counts, not just the folders of a package at its root.
@@ -241,7 +250,12 @@ pub fn plan(target: &Target, installed: Option<&Installed>, manifests: &[Arc<Val
     let recorded_branch = app_source.and_then(|s| s["branch"].as_str()).filter(|b| !b.is_empty() && *b != "HEAD");
     let branch = installed.and_then(|i| i.branch.clone()).filter(|b| b != "current" && !b.is_empty())
         .or(recorded_branch.map(String::from)).unwrap_or_else(|| target.default_branch.clone());
-    let head = git.commit_of(&repo_dir, &format!("refs/heads/{branch}"));
+    let mut head = git.commit_of(&repo_dir, &format!("refs/heads/{branch}"));
+    // Built in a worktree whose branch is merged and gone: the app is back on the branch the device follows.
+    let branch = if head.is_none() && branch != target.default_branch {
+        head = git.commit_of(&repo_dir, &format!("refs/heads/{}", target.default_branch));
+        if head.is_some() { target.default_branch.clone() } else { branch }
+    } else { branch };
     let mut row = Row {
         repo: target.repo.clone(), platform: target.platform.clone(), device: target.device.clone(), bundle_id: target.bundle_id.clone(),
         branch: branch.clone(), head: head.as_deref().map(|h| git.short(&repo_dir, h)).unwrap_or_default(),
@@ -261,7 +275,7 @@ pub fn plan(target: &Target, installed: Option<&Installed>, manifests: &[Arc<Val
         for source in &sources {
             let Some(recorded) = source["path"].as_str().map(PathBuf::from) else { continue };
             let is_app = source["path"] == app["path"];
-            let real = if is_app { repo_dir.clone() } else { real_path(&recorded, clone_roots, &repo_parent) };
+            let real = if is_app { repo_dir.clone() } else { beside(real_path(&recorded, clone_roots, &repo_parent), app["path"].as_str(), &repo_dir, &repo_parent) };
             let name = real.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
             let Some(from) = source["commit"].as_str() else {
                 row.note = Some(format!("{name} isn't in git, so its changes can't be followed."));

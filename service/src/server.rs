@@ -6,16 +6,18 @@ use crate::{
     altsource::{self, AltSource},
     auth::{Auth, COOKIE, Login, cookie_value, hash_password, system_ms},
     config::Config,
+    approvals::{self, Approvals},
     artifacts, crashlogs, deploy, devices,
     debug::{self, Debug},
     macapps::{self, MacBuilds},
-    mcp::Mcp,
+    mcp::{self, Mcp},
     projects,
     queue::{self, Queue},
     state::{State as StoreState, hostname},
     traces,
 };
 mod delivery;
+mod manage;
 mod routes;
 use axum::{
     Router,
@@ -67,16 +69,12 @@ pub struct Settings {
     /// the program it runs in: `GET .../host/process`.
     pub run: &'static str,
     pub version: String,
-    /// The secret that proves a request comes from the desktop app's own window, for what only a
-    /// person may answer (`App::answers`). Handed over by `answers.rs` or down the child's
-    /// stdin, never written to disk. None: nothing can answer.
-    pub answer_token: Option<String>,
+    /// What the app that hosts or starts this Store answers approvals with (`approvals`); None
+    /// when no app can.
+    pub answer_token: Option<approvals::AnswerToken>,
     /// Told when `POST .../host/stop` asks this process to end. None: that route refuses.
     pub stop: Option<Arc<tokio::sync::Notify>>,
 }
-
-/// The header that carries `Settings::answer_token`.
-pub const ANSWER_HEADER: &str = "x-apparition-answer";
 
 impl Settings {
     pub fn new(config_path: PathBuf, data_dir: PathBuf, public_dir: PathBuf) -> Settings {
@@ -114,6 +112,9 @@ pub struct App {
     config: Mutex<(Option<SystemTime>, Arc<Config>)>,
     host_sessions: Mutex<HashSet<String>>,
     host_codes: Mutex<HashMap<String, u64>>,
+    approvals: Approvals,
+    /// Build ID -> when its embedded profile expires (None: it has none).
+    expiries: Mutex<HashMap<String, Option<String>>>,
     /// Requests that change a device or bring a build in, under way now: a stop waits for them
     /// as it does for builds.
     working: std::sync::atomic::AtomicUsize,
@@ -144,7 +145,8 @@ enum Deferred {
     Call(String, Value),
     Panels(String),
     Logs(String, String, Option<String>),
-    Mcp(Value),
+    /// A JSON-RPC message, and the paired computer it came from.
+    Mcp(Value, Option<String>),
     /// Ask the devices what they have installed, then plan.
     UpdatesCheck,
     /// `POST /api/refresh-devices`: look at the devices in the background.
@@ -306,6 +308,7 @@ fn build(settings: Settings) -> std::io::Result<Arc<App>> {
     let queue = Arc::new(Queue::open(&settings.data_dir, max));
     let data = settings.data_dir.clone();
     let mut failed = None;
+    let approvals = Approvals::new(settings.answer_token.clone());
     let app = Arc::new_cyclic(|me: &std::sync::Weak<App>| {
         let feeds = Arc::new(Feeds(me.clone()));
         let log = |m: &str| eprintln!("{m}");
@@ -327,6 +330,8 @@ fn build(settings: Settings) -> std::io::Result<Arc<App>> {
             host_sessions: Mutex::default(),
             host_codes: Mutex::default(),
             working: Default::default(),
+            approvals,
+            expiries: Mutex::default(),
         }
     });
     if let Some(error) = failed {
@@ -922,30 +927,27 @@ impl App {
         json_reply(200, self.state_bundle())
     }
 
-    /// Builds queued or running, and installs or uploads under way.
+    /// What a stop would interrupt besides the queue: installs and uploads under way, and
+    /// approvals the person hasn't answered yet.
+    fn in_hand(&self) -> usize {
+        self.working.load(std::sync::atomic::Ordering::SeqCst) + self.approvals.pending(system_ms())
+    }
+
     fn busy(&self) -> usize {
-        self.queue.active() + self.working.load(std::sync::atomic::Ordering::SeqCst)
+        self.queue.active() + self.in_hand()
     }
 
     fn stop_if_idle(&self) -> Result<(), usize> {
-        match self.working.load(std::sync::atomic::Ordering::SeqCst) {
+        match self.in_hand() {
             0 => self.queue.stop_if_idle(),
             working => Err(working + self.queue.active()),
         }
     }
 
-    /// Whether `req` comes from the desktop app's own window: it carries the secret only that app
-    /// was given (`Settings::answer_token`). The host token alone, which any program of this user
-    /// can read in `developer.json`, is not enough. What it protects against: docs/STORE.md,
-    /// "Who may answer".
-    fn answers(&self, req: &Req) -> bool {
-        self.settings.answer_token.as_deref().is_some_and(|t| constant_eq(req.header(ANSWER_HEADER), t))
-    }
-
     fn process_status(&self, req: &Req) -> Value {
         json!({
             "pid": std::process::id(), "run": self.settings.run, "version": self.settings.version,
-            "busy": self.busy(), "answers": self.answers(req),
+            "busy": self.busy(), "answers": self.approvals.accepts(req.header(approvals::ANSWER_HEADER)),
         })
     }
 
@@ -1011,7 +1013,7 @@ fn capabilities() -> Value {
     json!({ "protocol": "apparition-service", "version": 1, "hostPlatform": std::env::consts::OS,
         "capabilities": ["projects", "devices", "builds", "build-logs", "cancel-builds", "traces", "crash-logs", "debug-endpoints",
             "artifact-manifests", "artifact-downloads", "project-registration", "project-discovery", "resign", "resign-build", "entry-patching", "install-modes",
-            "report-install"], "authentication": "password-session" })
+            "report-install", "approvals"], "authentication": "password-session" })
 }
 
 /// Whether the request carries the service API's bearer: Some(true) for the hosting app's own
@@ -1237,12 +1239,13 @@ async fn run_debug(app: &Arc<App>, route: Deferred) -> Response {
         Deferred::AltIpa { path, query, slug, commit } => app.serve_alt_ipa(path, query, slug, commit).await,
         Deferred::MacZip { path, query, slug, commit } => app.serve_mac_zip(path, query, slug, commit).await,
         Deferred::Inject(job) => app.inject_run(job).await,
-        Deferred::Mcp(message) => {
+        Deferred::Mcp(message, computer) => {
             if message.is_array() {
                 return json_reply(200, json!({ "jsonrpc": "2.0", "id": null, "error": { "code": -32600, "message": "batches are not supported" } }));
             }
             app.mcp.set_cli(queue::cli(&app.config()));
-            match app.mcp.handle(&message).await {
+            let caller = mcp::Caller::of(&message, computer);
+            match app.mcp.handle(&message, &caller, app).await {
                 Some(answer) => json_reply(200, answer),
                 None => reply(202, "text/plain", ""),
             }
@@ -1418,7 +1421,8 @@ fn service_api(app: &App, req: &Req) -> Option<Response> {
             return Some(with_header(json_reply(405, json!({ "error": "POST JSON-RPC messages to /mcp" })), "allow", "POST"));
         }
         return Some(match serde_json::from_slice::<Value>(&req.body) {
-            Ok(message) => defer(Deferred::Mcp(message)),
+            // Named by the companion channel, which sets it with the app's token.
+            Ok(message) => defer(Deferred::Mcp(message, Some(req.header("x-apparition-computer")).filter(|c| is_host && !c.is_empty()).map(String::from))),
             Err(_) => json_reply(200, json!({ "jsonrpc": "2.0", "id": null, "error": { "code": -32700, "message": "parse error" } })),
         });
     }
@@ -1482,6 +1486,8 @@ fn service_api(app: &App, req: &Req) -> Option<Response> {
         }
         ("GET", "/resign/options") => app.api(req, "/api/resign/options").unwrap_or_else(unknown),
         ("POST", "/resign") => app.api(req, "/api/resign").unwrap_or_else(unknown),
+        ("GET", "/approvals") => json_reply(200, json!({ "approvals": app.approvals.list(system_ms()), "answerable": app.approvals.answerable() })),
+        ("POST", s) if s.starts_with("/approvals/") => app.answer_approval(req, &s["/approvals/".len()..], is_host),
         ("POST", "/build") => app.service_build(req),
         ("POST", "/inject") => app.service_inject(req),
         ("POST", "/installs") => app.service_installs(req),
