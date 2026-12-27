@@ -45,8 +45,9 @@ Setup runs these steps, each skipped when its result is already there:
    OCR, and the stage it fetches writes the first boot into the guest's Data volume. Root in recoveryOS is the only way to
    write the guest's disk without an administrator password on the host, and everything is served under a one-off token.
    recoveryOS starts in the installing Mac's language and keyboard. If its Terminal doesn't type what a US keyboard would,
-   setup switches it to ABC from the keyboard menu, by keys alone, and this stage sets English and ABC in the VM's NVRAM
-   for the later visits. A language written in another script (Russian, say) can't be switched this way, and setup says so.
+   setup switches it to ABC from the keyboard menu, opening the menu by keys and clicking the row that reads ABC, and this
+   stage sets English and ABC in the VM's NVRAM for the later visits. Keys go to the VM's own keyboard, never through
+   the runner's window, which must not take the focus: the framework would then hand the VM everything typed on the Mac.
 3. **First boot**, network off: makes the first user, turns on automatic login and shuts down. A boot that ends without
    reporting that is booted again (three times at most, 15 minutes each).
 4. **recoveryOS, setup stage:** turns SIP off, sets the AMFI boot argument and installs `apparition` with its entitled helper

@@ -1202,7 +1202,7 @@ async fn drive_recovery(
 ) -> Result<(), Report> {
     let (stage, step) = (visit.stage, visit.step);
     let (mut sent, mut consented, mut password_sent, mut terminal_attempts) = (false, false, false, 0);
-    let mut keyboard_checked = false;
+    let (mut keyboard_checked, mut picker_tries) = (false, 0);
     let deadline = Instant::now() + Duration::from_secs(15 * 60);
     while Instant::now() < deadline {
         if progress.borrow().done {
@@ -1218,6 +1218,13 @@ async fn drive_recovery(
         if early == Some(EarlyScreen::Languages) {
             control(bundle, "key", &[("key", "return")], Duration::from_secs(5)).await?;
         } else if early == Some(EarlyScreen::StartupPicker) {
+            // Now and then the picker takes no keys until something has been clicked. Still here after a try: click
+            // the empty space left of the icons first.
+            if picker_tries > 0 {
+                control(bundle, "click", &[("x", "0.08"), ("y", "0.5")], Duration::from_secs(5)).await?;
+                tokio::time::sleep(Duration::from_secs(1)).await;
+            }
+            picker_tries += 1;
             // The startup picker: Options is the last icon, so Right twice always lands on it.
             for _ in 0..2 {
                 control(bundle, "key", &[("key", "right")], Duration::from_secs(5)).await?;
@@ -1319,10 +1326,40 @@ async fn types_us(bundle: &Path) -> Result<bool, Report> {
     Ok(typed_as_sent(&read_screen(bundle).await?))
 }
 
+/// The plain "ABC" row of the input-source list, as fractions of the window. The list also has "ABC – India", "ABC –
+/// AZERTY" and so on, so it is the "ABC" with nothing written after it. In a Russian list the recognition gives the
+/// word back in its Cyrillic lookalikes.
+fn abc_row(items: &[Value]) -> Option<(f64, f64)> {
+    let words: Vec<(f64, f64, f64, f64, &str)> = items
+        .iter()
+        .filter_map(|item| Some((item["x"].as_f64()?, item["y"].as_f64()?, item["w"].as_f64()?, item["h"].as_f64()?, item["text"].as_str()?)))
+        .collect();
+    let abc = |word: &str| word.chars().map(|c| match c { 'А' => 'A', 'В' => 'B', 'С' => 'C', c => c }).eq("ABC".chars());
+    words
+        .iter()
+        .filter(|(.., word)| abc(word))
+        .find(|&&(x, y, w, h, _)| !words.iter().any(|&(next, row, ..)| (row - y).abs() < h / 2.0 && next > x && next - (x + w) < 0.1))
+        .map(|&(x, y, w, h, _)| (x + w / 2.0, y + h / 2.0))
+}
+
+/// Waits for [`abc_row`]: the submenu lists every layout there is and takes a moment to draw.
+async fn find_abc(bundle: &Path) -> Result<Option<(f64, f64)>, Report> {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        let screen = control(bundle, "screen", &[], Duration::from_secs(60)).await?;
+        let row = screen["items"].as_array().and_then(|items| abc_row(items));
+        if row.is_some() || Instant::now() >= deadline {
+            return Ok(row);
+        }
+        tokio::time::sleep(Duration::from_secs(1)).await;
+    }
+}
+
 /// Setup sends a US keyboard's keys, and recoveryOS reads them with the layout in the VM's NVRAM. On another one,
-/// switch to ABC using keys alone, which don't depend on where anything is drawn: Control-F8 goes to the keyboard menu,
-/// the third Down is "Other input sources", and its submenu starts with ABC in every language written in Latin letters.
-/// setup.sh then writes English and ABC to NVRAM for the visits after this one.
+/// switch to ABC: Control-F8 goes to the keyboard menu and the third Down is "Other input sources", in any language.
+/// Its submenu has the Latin-lettered names at the top in a language written in Latin letters and at the very end in
+/// the others, where Option-Down goes. ABC can't be picked by typing its name under another script's layout, so it
+/// is clicked where it is read. setup.sh then writes English and ABC to NVRAM for the visits after this one.
 async fn us_keyboard(bundle: &Path, step: &'static str, say: Say<'_>) -> Result<(), Report> {
     // Twice before touching anything: one misread screen must not move a US keyboard to another layout.
     if types_us(bundle).await? || types_us(bundle).await? {
@@ -1333,14 +1370,15 @@ async fn us_keyboard(bundle: &Path, step: &'static str, say: Say<'_>) -> Result<
         control(bundle, "key", &[("key", key)], Duration::from_secs(5)).await?;
         tokio::time::sleep(Duration::from_secs(1)).await;
     }
-    // The submenu lists every layout there is and takes a moment to draw; a Space pressed before it's there is lost.
-    let deadline = Instant::now() + Duration::from_secs(20);
-    while !read_screen(bundle).await?.contains("abc") && Instant::now() < deadline {
-        tokio::time::sleep(Duration::from_secs(1)).await;
+    let mut row = find_abc(bundle).await?;
+    if row.is_none() {
+        control(bundle, "key", &[("key", "alt+down")], Duration::from_secs(5)).await?;
+        row = find_abc(bundle).await?;
     }
-    tokio::time::sleep(Duration::from_secs(1)).await;
-    control(bundle, "key", &[("key", "space")], Duration::from_secs(5)).await?;
-    tokio::time::sleep(Duration::from_secs(2)).await;
+    if let Some((x, y)) = row {
+        control(bundle, "click", &[("x", &x.to_string()), ("y", &y.to_string())], Duration::from_secs(5)).await?;
+        tokio::time::sleep(Duration::from_secs(2)).await;
+    }
     if types_us(bundle).await? || types_us(bundle).await? {
         return Ok(());
     }
@@ -1538,6 +1576,22 @@ mod tests {
         for wrong in ["qawzy", "echo aqywz-öß.47", "усрщ фйяцн"] {
             assert!(!typed_as_sent(wrong), "{wrong}");
         }
+    }
+
+    #[test]
+    fn the_abc_row_is_the_one_with_nothing_after_it() {
+        let word = |x: f64, y: f64, text: &str| serde_json::json!({ "x": x, "y": y, "w": 0.02, "h": 0.018, "text": text });
+        // The end of a Russian list, as recognized: the plain row's word comes back in Cyrillic.
+        let russian = [
+            word(0.484, 0.830, "A"), word(0.505, 0.830, "\u{410}\u{412}\u{421}"),
+            word(0.505, 0.858, "ABC"), word(0.545, 0.858, "Индия"),
+            word(0.505, 0.916, "ABC"), word(0.535, 0.916, "AZERTY"),
+        ];
+        let (x, y) = abc_row(&russian).unwrap();
+        assert!((x - 0.515).abs() < 0.001 && (y - 0.839).abs() < 0.001, "{x} {y}");
+        // The parent menu's text on the same line, well to the right, is not part of the row.
+        assert!(abc_row(&[word(0.505, 0.095, "ABC"), word(0.82, 0.095, "Français")]).is_some());
+        assert!(abc_row(&russian[2..]).is_none());
     }
 
     #[test]
