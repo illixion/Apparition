@@ -25,7 +25,7 @@ Store's answer as it is.
       AltStore links, Mac downloads, re-signs, trace uploads, MCP at /mcp. `apparition relay`
       beside it lets paired computers reach it. Only one Store runs per folder. --answer-token-stdin
       is for an app that runs the Store as its own process: it reads, as one line, the token that app
-      answers agents' approval requests with. Without it, requests to remove an app are refused.
+      answers agents' approval requests with. Without it, requests to remove an app expire unanswered.
   apparition store login <address> [--password-stdin]
       Sign in to another computer's Store with its password (set under Web UI and other devices
       in its Apparition, or `apparition store web-ui on --password` there). The address is HTTPS,
