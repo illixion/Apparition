@@ -1,0 +1,3 @@
+# GPUI 0.3.0 uses library features newer than the 1.97 this repo otherwise builds with.
+[toolchain]
+channel = "1.101.0"
