@@ -39,7 +39,7 @@ crc32fast = "1"
 # The signer (signer/) is ours, over indygreg's apple-codesign; isideload signs with it too.
 apparition-signer = { path = "signer" }
 p12-keystore = { version = "0.3.0-rc4", package = "isideload-p12-keystore" }
-rsa = "0.9.10"
+rsa = "0.10.0"
 x509-cert = "0.2.5"
 ring = "0.17"
 # Sharing the Apple ID's certificate key (share.rs), and sealing it under a passphrase
