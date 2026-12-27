@@ -146,7 +146,15 @@ Assessed 2026-12-27 by reading the code; nothing was run.
    GPUs, and a place in the public installer.
 4. **Meanwhile:** .NET 8 is out of support, so move the backend to .NET 10.
 
-Open: the PCVR page is closed-source HTML inside the private bundle, which GPUI can't show.
+PCVR, decided 2026-12-27:
+
+- **The PCVR page joins the public app,** rebuilt natively. The closed-source HTML page goes.
+- **CloudXR streaming goes,** on the PC and in the headset. Longwave's own stream is the only PCVR engine, and its
+  foveation stays centred. It has to be in the public installer before CloudXR is removed from it.
+- **Eyes in VRChat come from the Persona camera,** read on the headset and sent as VRChat's eye tracking. They
+  move an avatar's eyes; they never steer foveation. Two headset checks come first: how close the pupils
+  read to a real gaze direction, and whether the Persona camera keeps working while the low-latency
+  Compositor Services space is open.
 
 ## Order
 
