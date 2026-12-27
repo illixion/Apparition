@@ -1397,6 +1397,278 @@
       }
     }
   },
+  "keep_the_store_running": {
+    "en": "Keep the Store running when Apparition is closed",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Den Store weiterlaufen lassen, wenn Apparition geschlossen ist"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Apparitionを閉じてもStoreを動かし続ける"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Не останавливать Store, когда Apparition закрыт"
+      }
+    }
+  },
+  "keep_the_store_running_hint": {
+    "en": "The Store builds, installs and updates your apps, and answers your agents and devices. Kept running, it also starts when you log in.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Der Store baut, installiert und aktualisiert Ihre Apps und beantwortet Anfragen Ihrer Agenten und Geräte. Läuft er weiter, startet er auch bei der Anmeldung."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Storeはアプリのビルド、インストール、更新を行い、エージェントやデバイスからの要求に応えます。動かし続ける場合は、ログイン時にも起動します。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Store собирает, устанавливает и обновляет ваши приложения и отвечает агентам и устройствам. Если его не останавливать, он запускается и при входе в систему."
+      }
+    }
+  },
+  "open_login_items": {
+    "en": "Open Login Items",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Anmeldeobjekte öffnen"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "ログイン項目を開く"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Открыть «Объекты входа»"
+      }
+    }
+  },
+  "stop_it_now": {
+    "en": "Stop it now…",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Jetzt beenden…"
+      },
+      "ja": {
+        "state": "translated",
+        "value": "今すぐ停止…"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Остановить сейчас…"
+      }
+    }
+  },
+  "store_runs_login": {
+    "en": "The Store runs on its own and stays when you quit Apparition.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Der Store läuft eigenständig und bleibt aktiv, wenn Sie Apparition beenden."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Storeは単独で動作しており、Apparitionを終了しても動き続けます。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Store работает сам по себе и останется, когда вы закроете Apparition."
+      }
+    }
+  },
+  "store_runs_child": {
+    "en": "The Store runs with Apparition and stops when you quit it.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Der Store läuft mit Apparition und endet, wenn Sie es beenden."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "StoreはApparitionと一緒に動作し、Apparitionを終了すると停止します。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Store работает вместе с Apparition и остановится, когда вы его закроете."
+      }
+    }
+  },
+  "store_runs_terminal": {
+    "en": "The Store was started in a terminal. Apparition uses it and leaves it alone.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Der Store wurde in einem Terminal gestartet. Apparition nutzt ihn und lässt ihn in Ruhe."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Storeはターミナルから起動されています。Apparitionはそれを使い、停止はしません。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Store запущен в терминале. Apparition использует его и не останавливает."
+      }
+    }
+  },
+  "store_runs_older": {
+    "en": "The Store of an older Apparition is running.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Der Store eines älteren Apparition läuft."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "古いApparitionのStoreが動作しています。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Работает Store из более старой версии Apparition."
+      }
+    }
+  },
+  "store_not_running": {
+    "en": "The Store isn't running.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Der Store läuft nicht."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Storeは動作していません。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Store не запущен."
+      }
+    }
+  },
+  "store_login_needs_approval": {
+    "en": "Apparition is switched off in System Settings › General › Login Items. Allow it there to keep the Store running.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Apparition ist in Systemeinstellungen › Allgemein › Anmeldeobjekte ausgeschaltet. Erlauben Sie es dort, damit der Store weiterläuft."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "「システム設定」›「一般」›「ログイン項目」でApparitionがオフになっています。Storeを動かし続けるには、そこで許可してください。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Apparition отключён в «Системных настройках» › «Основные» › «Объекты входа». Разрешите его там, чтобы Store не останавливался."
+      }
+    }
+  },
+  "store_login_only_mac": {
+    "en": "This needs macOS 13 or later, and Apparition in the Applications folder.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Dafür braucht es macOS 13 oder neuer und Apparition im Ordner „Programme“."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "macOS 13以降と、「アプリケーション」フォルダにあるApparitionが必要です。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Нужны macOS 13 или новее и Apparition в папке «Программы»."
+      }
+    }
+  },
+  "store_login_only_linux": {
+    "en": "This needs Apparition installed from the .deb package, on a system with systemd.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Dafür muss Apparition aus dem .deb-Paket auf einem System mit systemd installiert sein."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "systemdを使うシステムに、.debパッケージでインストールしたApparitionが必要です。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Нужен Apparition, установленный из пакета .deb, в системе с systemd."
+      }
+    }
+  },
+  "store_login_not_here": {
+    "en": "Not possible on this computer. To have the Store after you log in, open Apparition when you log in.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Auf diesem Computer nicht möglich. Öffnen Sie Apparition bei der Anmeldung, damit der Store danach läuft."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "このコンピュータでは利用できません。ログイン後にStoreを使うには、ログイン時にApparitionを開くようにしてください。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "На этом компьютере невозможно. Чтобы Store работал после входа, открывайте Apparition при входе в систему."
+      }
+    }
+  },
+  "store_waiting_update": {
+    "en": "The Store from before the update still has work: {count}. It is replaced once that is done.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Der Store von vor dem Update hat noch Arbeit: {count}. Danach wird er ersetzt."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "更新前のStoreに処理中の作業があります: {count}件。完了すると入れ替わります。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "У Store из версии до обновления ещё есть работа: {count}. После её завершения он будет заменён."
+      }
+    }
+  },
+  "store_waiting_switch": {
+    "en": "The Store still has work: {count}. This changes once that is done.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Der Store hat noch Arbeit: {count}. Danach wird umgestellt."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Storeに処理中の作業があります: {count}件。完了すると切り替わります。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "У Store ещё есть работа: {count}. Настройка изменится после её завершения."
+      }
+    }
+  },
+  "store_stop_confirm": {
+    "en": "Stop the Store now? Its running builds stop too: {count}.",
+    "translations": {
+      "de": {
+        "state": "translated",
+        "value": "Den Store jetzt beenden? Auch seine laufenden Aufträge enden: {count}."
+      },
+      "ja": {
+        "state": "translated",
+        "value": "Storeを今すぐ停止しますか？実行中の作業も停止します: {count}件。"
+      },
+      "ru": {
+        "state": "translated",
+        "value": "Остановить Store сейчас? Текущая работа тоже прервётся: {count}."
+      }
+    }
+  },
   "updates": {
     "en": "Updates",
     "translations": {

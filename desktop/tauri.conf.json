@@ -55,13 +55,15 @@
     ],
     "linux": {
       "deb": {
-        "depends": ["pkexec"]
+        "depends": ["pkexec"],
+        "files": { "/usr/lib/systemd/user/apparition-store.service": "linux/apparition-store.service" }
       }
     },
     "macOS": {
       "minimumSystemVersion": "11.0",
       "signingIdentity": "-",
-      "entitlements": "Entitlements.plist"
+      "entitlements": "Entitlements.plist",
+      "files": { "Library/LaunchAgents/com.illixion.apparition.desktop.store.plist": "macos/com.illixion.apparition.desktop.store.plist" }
     }
   }
 }

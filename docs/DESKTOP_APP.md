@@ -153,6 +153,16 @@ was a connect failure or a timeout, the scrubbed cause), each refusal (the statu
 or more even when it works, and the session's start, stop and retry. To find a "Couldn't reach the build
 service": `grep "build service" apparition-core.log`.
 
+The Store is a process of its own ([STORE.md](STORE.md#a-process-of-its-own)) and logs in its folder
+(`~/Library/Application Support/Apparition/Store/`): `store.log` is what it prints, `store-core.log` its
+`tracing` output, under the same rules. To try a build's Store without touching the installed one, give it
+another folder, and `APPARITION_STORE_LAN=off` to keep it on loopback (no Bonjour, no devices). It then never
+uses the login item:
+
+```sh
+APPARITION_STORE_DIR="$PWD/build/store-test" APPARITION_STORE_LAN=off target/debug/apparition-app --store=login
+```
+
 ## Building it
 
     scripts/install-tauri-cli.sh      # once (or cargo install tauri-cli --version '^2' --locked)

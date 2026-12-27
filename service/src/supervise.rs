@@ -22,7 +22,7 @@ use crate::hosted::{self, AnswerToken, Found, Run};
 /// Whether the system can start the Store at login.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LoginState {
-    /// Not here, and why (for the person).
+    /// Not here; what the app would need, as a word its page has a text for ("mac", "linux").
     Unavailable(&'static str),
     /// Possible, not set up yet.
     Off,
@@ -70,6 +70,7 @@ struct Now {
     failures: u32,
     next_try: Option<Instant>,
     missed: u32,
+    looks: u32,
 }
 
 pub struct Supervisor {
@@ -146,7 +147,7 @@ impl Supervisor {
     async fn login_state(&self) -> LoginState {
         match self.config.login.clone() {
             Some(item) => tokio::task::spawn_blocking(move || item.state()).await.unwrap_or(LoginState::Unavailable("")),
-            None => LoginState::Unavailable("This computer has no way to start it for you."),
+            None => LoginState::Unavailable("none"),
         }
     }
 
@@ -235,8 +236,10 @@ impl Supervisor {
                     return Ok(self.adopt(found).await);
                 }
                 Err(error) => {
+                    // One the person switched off is asked again when they allow it (`follow_once`).
+                    let failed = self.login_state().await != LoginState::NeedsApproval;
                     let mut now = self.now.lock().unwrap();
-                    now.login_failed = true;
+                    now.login_failed = failed;
                     now.note = Some(format!("The login item didn't start the Store ({error}), so it runs only while Apparition is open."));
                 }
             }
@@ -411,12 +414,14 @@ impl Supervisor {
             self.child.lock().unwrap().take();
         }
         if let Some(found) = self.look().await {
-            let (known, waiting) = {
+            let (known, waiting, look_closer) = {
                 let mut now = self.now.lock().unwrap();
                 now.missed = 0;
-                (now.found.as_ref().is_some_and(|old| same(&old.route, &found.route)), now.waiting.is_some())
+                now.looks = now.looks.wrapping_add(1);
+                (now.found.as_ref().is_some_and(|old| same(&old.route, &found.route)), now.waiting.is_some(), now.looks.is_multiple_of(10))
             };
-            if waiting {
+            // Now and then: the login item may have been allowed since, or the program updated.
+            if waiting || look_closer && self.outdated(&found).await.is_some() {
                 let _ = self.bring_up().await;
             } else if !known {
                 eprintln!("the Store restarted (process {})", found.pid.unwrap_or(0));

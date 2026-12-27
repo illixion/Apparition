@@ -30,8 +30,29 @@ fn the_store_itself() {
     std::process::exit(if ended.is_ok() { 0 } else { 1 });
 }
 
-fn spawn(run: &str, dir: &Path) -> Child {
-    Command::new(std::env::current_exe().unwrap()).args(args(run, dir)).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap()
+/// A Store this test started, ended with it however the test ends.
+struct Started(Child);
+
+impl std::ops::Deref for Started {
+    type Target = Child;
+    fn deref(&self) -> &Child { &self.0 }
+}
+
+impl std::ops::DerefMut for Started {
+    fn deref_mut(&mut self) -> &mut Child { &mut self.0 }
+}
+
+impl Drop for Started {
+    fn drop(&mut self) {
+        if matches!(self.0.try_wait(), Ok(None)) {
+            signal(self.0.id(), libc::SIGTERM);
+            let _ = self.0.wait();
+        }
+    }
+}
+
+fn spawn(run: &str, dir: &Path) -> Started {
+    Started(Command::new(std::env::current_exe().unwrap()).args(args(run, dir)).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap())
 }
 
 fn signal(pid: u32, signal: i32) {
@@ -62,7 +83,7 @@ async fn call(route: &DeveloperRoute, method: &str, path: &str, body: Value) -> 
 struct Login {
     dir: PathBuf,
     state: Mutex<LoginState>,
-    process: Mutex<Option<Child>>,
+    process: Mutex<Option<Started>>,
     /// Refuse to start until set up afresh, as macOS does after an ad-hoc signed app is replaced.
     stale: Mutex<bool>,
 }
@@ -88,15 +109,6 @@ impl LoginItem for Login {
     fn remove(&self) -> Result<(), String> {
         *self.state.lock().unwrap() = LoginState::Off;
         Ok(())
-    }
-}
-
-impl Drop for Login {
-    fn drop(&mut self) {
-        if let Some(mut process) = self.process.lock().unwrap().take() {
-            signal(process.id(), libc::SIGTERM);
-            let _ = process.wait();
-        }
     }
 }
 

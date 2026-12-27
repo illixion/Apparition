@@ -1,0 +1,15 @@
+[Unit]
+Description=Apparition Store
+Documentation=https://github.com/illixion/Apparition/blob/main/docs/STORE.md
+
+[Service]
+ExecStart=/usr/bin/Apparition --store=login
+# Exit code 0 means it is meant to be down.
+Restart=on-failure
+RestartSec=5
+# The Store ends its builds itself; systemd ends what is left.
+KillMode=mixed
+TimeoutStopSec=30
+
+[Install]
+WantedBy=default.target

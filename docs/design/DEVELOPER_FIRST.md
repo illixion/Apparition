@@ -41,9 +41,13 @@ others can, because it's an operation of the Store and not of a window.
 
 - **macOS:** a launch agent inside the app bundle (`Contents/Library/LaunchAgents`), registered with
   `SMAppService`. macOS lists it in Login Items and drops it when the app is deleted; nothing is written to
-  `~/Library/LaunchAgents`. To prove before relying on it: registration with an ad-hoc signature, survival of
-  an update that swaps the bundle, and that Local Network access is granted to it.
-- **Windows:** the service that setup already installs and removes. **Linux:** a systemd user unit owned by
+  `~/Library/LaunchAgents`. Tried on macOS 27.3 with test apps: an ad-hoc signed app registers without a
+  click. A swapped bundle starts by itself when signed with a certificate; ad-hoc signed, macOS refuses the new
+  build until the item is set up again, which works about 20 s after the swap. The agent needs the Local
+  Network permission, and asks under the app's name when it is the app's own executable. To check on the real
+  app: that the permission it already has covers the agent.
+- **Windows:** a child of the app, which can open at login. The service setup installs runs as another user, so
+  it can't build or sign with yours. **Linux:** a systemd user unit owned by
   the .deb. An AppImage runs the Store only while it is open.
 - **Fallback everywhere:** if the background item isn't allowed, the app starts the Store as a child process
   and stops it on quit. It's a setting, and the app says which one is in use.

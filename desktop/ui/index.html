@@ -189,6 +189,14 @@
     <div class="group">
       <h2 class="small" data-l10n="at_login">At login</h2>
       <label class="check"><input type="checkbox" data-role="login"><span data-l10n="open_apparition_when_you_log_in_straight_to_the">Open Apparition when you log in, straight to the <span data-role="where" data-l10n="menu_bar" data-l10n-slot="where">menu bar</span></span></label>
+      <label class="check"><input type="checkbox" data-role="store-login"><span data-l10n="keep_the_store_running">Keep the Store running when Apparition is closed</span></label>
+      <p class="hint" data-l10n="keep_the_store_running_hint">The Store builds, installs and updates your apps, and answers your agents and devices. Kept running, it also starts when you log in.</p>
+      <p class="status" data-role="store-state" hidden></p>
+      <p class="status" data-role="store-note" hidden></p>
+      <div class="row">
+        <button type="button" class="button quiet small" data-role="store-allow" hidden data-l10n="open_login_items">Open Login Items</button>
+        <button type="button" class="button quiet small" data-role="store-replace" hidden data-l10n="stop_it_now">Stop it now…</button>
+      </div>
     </div>
 
     <div class="group">

@@ -4,6 +4,7 @@ import { UpdateBanner, UpdatePreferences } from './updater.js';
 import { guardRepeatedActivation } from './clicks.js';
 import { loadLocalization, t } from './l10n.js';
 import { androidPage } from './android.js';
+import { storeSetting } from './store-setting.js';
 // Apparition's page: the install wizard and the Companion view. Every action is a Rust command
 // (see src/flow.rs and src/companion.rs); this page only shows steps and collects answers. Passwords are read from their field, sent with the
 // command and cleared from the field at once; nothing here stores them.
@@ -1995,6 +1996,8 @@ const DEVELOPER_TABS = /** @type {const} */ ({ projects: "tab-apps", debug: "tab
 const developerTabs = Object.fromEntries(Object.entries(DEVELOPER_TABS).map(([section, id]) => [section, /** @type {HTMLButtonElement} */ (document.getElementById(id))]));
 const developer = new DeveloperView(document.getElementById("developer-panel"), invoke);
 /** @type {number|undefined} */ let companionTimer;
+/** Draws Settings' Store line again, once the panel is built. */
+let refreshStore = async () => {};
 /** What an action in progress, or one that just failed, has to say. @type {{text: string, kind?: "error"|"good"|""}|null} */
 let companionNote = null;
 /** The third-party server's address is being chosen or edited, though the companion doesn't offer it (yet). */
@@ -2031,8 +2034,9 @@ function showView(/** @type {"install"|"companion"|"developer"|"mode"} */ view, 
   if (view === "mode") modeView.querySelector("main")?.focus({ preventScroll: true });
   if (companion) {
     if (!companionPanel.firstElementChild) buildCompanion();
-    refreshCompanion();
-    companionTimer = setInterval(refreshCompanion, 2000);
+    const refresh = () => { refreshCompanion(); refreshStore(); };
+    refresh();
+    companionTimer = setInterval(refresh, 2000);
     companionPanel.focus({ preventScroll: true });
   }
   developer.placeSetup(companion);
@@ -2346,6 +2350,7 @@ function buildCompanion() {
   $(companionPanel, "quit").addEventListener("click", () => invoke("quit_app"));
   const login = /** @type {HTMLInputElement} */ ($(companionPanel, "login"));
   invoke("launch_at_login").then((/** @type {boolean} */ on) => (login.checked = on));
+  refreshStore = storeSetting({ find: role => $(companionPanel, role), invoke, t, setStatus, messageOf });
   login.addEventListener("change", async () => {
     try {
       login.checked = await invoke("set_launch_at_login", { on: login.checked });

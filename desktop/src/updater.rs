@@ -366,6 +366,11 @@ pub async fn install_update(app: AppHandle) -> Result<(), Failure> {
     if !release::is_newer(&update.version, VERSION) {
         return Err(Failure::new("Refusing to install an older version."));
     }
+    // The Store this app started quits with it, and its builds too: that is the person's to decide.
+    let lost = app.state::<crate::host::ServiceHost>().0.lost_on_quit().await;
+    if lost > 0 {
+        return Err(Failure::new(format!("The Store has {lost} in progress (builds, installs or approvals), which updating would stop. Wait for it or cancel it, then update.")));
+    }
     let mut status = state.status.lock().unwrap().clone();
     status.phase = "downloading";
     status.message = "Downloading and verifying the signed update...".into();

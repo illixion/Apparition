@@ -44,7 +44,7 @@ on every agent machine, give every computer the same credential, and depend on H
 in front of it. The pairing already exists, is per computer, and already reaches the Mac over the
 LAN and the tailnet.
 
-On the Mac itself, agents use the app's Store directly: the app leaves `developer.json` (the
+On the Mac itself, agents use the app's Store directly: the Store leaves `developer.json` (the
 loopback URL and token, mode 0600) in `~/Library/Application Support/Apparition/Store` while it
 runs, and `apparition mcp` reads it.
 

@@ -718,12 +718,12 @@ export class DeveloperView {
     this.hostCheck(false);
   }
 
-  // This Mac's own build service (desktop/src/host.rs): the app runs it in its own process, so there
-  // is nothing to install, start or sign in to. Another Mac's service is the alternative.
+  // This Mac's own build service (desktop/src/host.rs): the app finds or starts it, so there is
+  // nothing to install or sign in to. Another Mac's service is the alternative.
   hostSection() {
     const card = element('section', 'dev-card dev-host');
     card.append(element('h2', 'small', 'Build service on this Mac'));
-    this.hostText = element('p', '', 'Apparition runs Apparition Store while it is open. It builds your Xcode projects and keeps each artifact. Device-side installs are signed by Apparition on the device; direct Mac installs use this Mac’s development certificate and profile.');
+    this.hostText = element('p', '', 'Apparition Store runs on this Mac. It builds your Xcode projects and keeps each artifact. Device-side installs are signed by Apparition on the device; direct Mac installs use this Mac’s development certificate and profile.');
     this.hostProblem = element('p', 'status error'); this.hostProblem.hidden = true;
     const row = element('div', 'service-row');
     this.hostStart = button('Start', () => this.startLocal(), 'button primary');

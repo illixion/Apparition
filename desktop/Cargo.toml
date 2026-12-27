@@ -33,7 +33,7 @@ reqwest = { version = "0.13", default-features = false, features = ["rustls-no-p
 sha2 = "0.10"
 tempfile = "3"
 zip = { version = "9.0.5", default-features = false, features = ["deflate"] }
-# The Apparition Store, in-process: deploys from other computers, kept builds and the apps'
+# The Apparition Store, run by this program in a process of its own: deploys from other computers, kept builds and the apps'
 # debug servers (MCP), on every desktop OS. Builds with Xcode stay on a Mac.
 apparition-service = { path = "../service", features = ["hosted"] }
 
@@ -41,7 +41,10 @@ apparition-service = { path = "../service", features = ["hosted"] }
 libc = "0.2"
 # The main thread watchdog (watchdog.rs).
 block2 = "0.6"
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "block2", "NSDate", "NSObjCRuntime", "NSRunLoop", "NSTimer"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "block2", "NSDate", "NSError", "NSObjCRuntime", "NSRunLoop", "NSString", "NSTimer"] }
+# The Store as a login item (login_item.rs). In the tree already, through the autostart plugin.
+objc2 = "0.6"
+objc2-service-management = { version = "0.3", default-features = false, features = ["std", "SMAppService", "objc2", "objc2-foundation"] }
 [target.'cfg(windows)'.dependencies]
 base64 = "0.22"
 dunce = "1"

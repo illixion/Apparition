@@ -88,7 +88,7 @@ pub struct CompanionState {
     settings: Mutex<Settings>,
     running: tokio::sync::Mutex<Option<Arc<Companion>>>,
     /// This app's claim on the companion's ports while its relay is on, so that the background
-    /// service on a Windows PC set up for everyone leaves them to it.
+    /// service on a Windows PC set up for everyone, or the login Store (`in_background`), leaves them to it.
     front: Mutex<Option<Front>>,
     /// The relay's, or the anisette's, last failure, for the page.
     relay_error: Mutex<Option<String>>,
@@ -197,7 +197,7 @@ impl CompanionState {
             return;
         }
         if running.is_none() {
-            // The service lets go of the ports within a second or two of this claim; the loop
+            // The service, or the Store the system started, lets go of the ports within a second or two of this claim; the loop
             // that keeps the relay current (setup) tries again until it has.
             {
                 let mut front = self.front.lock().unwrap();
@@ -214,9 +214,11 @@ impl CompanionState {
             });
             let (relay_port, anisette_port) = ports();
             let mut started = Companion::start(relay_port, anisette_port, settings.advertise, &self.data_dir, log.clone()).await;
-            // Give the service its second or two before saying the port is taken.
+            // Give it that second or two before saying the port is taken.
+            // Once: a port something else keeps is said at every try after that.
+            let patient = self.relay_error.lock().unwrap().is_none();
             for _ in 0..3 {
-                if started.is_ok() || !cfg!(windows) {
+                if started.is_ok() || !patient {
                     break;
                 }
                 tokio::time::sleep(Duration::from_secs(1)).await;
@@ -246,23 +248,7 @@ impl CompanionState {
         let companion = running.as_ref().expect("running").clone();
         drop(running);
         companion.relay.set_advertise(settings.advertise);
-        let result = match settings.anisette {
-            AnisetteMode::Builtin => companion.share_builtin_anisette().await.map_err(|error| error.to_string()),
-            #[cfg(target_os = "macos")]
-            AnisetteMode::Vm => companion.share_vm_anisette(api::vm::default_bundle()).await.map_err(|error| error.to_string()),
-            #[cfg(not(target_os = "macos"))]
-            AnisetteMode::Vm => Err("The anisette VM runs only on a Mac.".to_string()),
-            AnisetteMode::Android => companion.share_android_anisette(self.data_dir.clone()).await.map_err(|error| error.to_string()),
-            AnisetteMode::Server => match settings.anisette_server.as_deref() {
-                Some(address) => companion.share_server_anisette(address).await.map_err(|error| error.to_string()),
-                None => Err("Give the anisette server's address.".to_string()),
-            },
-            AnisetteMode::Off | AnisetteMode::Retired => {
-                companion.stop_builtin_anisette().await;
-                Ok(())
-            }
-        };
-        *self.anisette_error.lock().unwrap() = result.err();
+        *self.anisette_error.lock().unwrap() = offer_anisette(&companion, &settings, &self.data_dir).await.err();
     }
 
     /// The anisette VM was just set up here: offer its anisette, unless the companion offers something already.
@@ -379,6 +365,72 @@ impl CompanionState {
             let _ = tray.relay.set_text(relay);
             let _ = tray.anisette.set_text(anisette);
         }
+    }
+}
+
+/// Offers devices the anisette the settings name.
+async fn offer_anisette(companion: &Companion, settings: &Settings, data_dir: &std::path::Path) -> Result<(), String> {
+    match settings.anisette {
+        AnisetteMode::Builtin => companion.share_builtin_anisette().await.map_err(|error| error.to_string()),
+        #[cfg(target_os = "macos")]
+        AnisetteMode::Vm => companion.share_vm_anisette(api::vm::default_bundle()).await.map_err(|error| error.to_string()),
+        #[cfg(not(target_os = "macos"))]
+        AnisetteMode::Vm => Err("The anisette VM runs only on a Mac.".to_string()),
+        AnisetteMode::Android => companion.share_android_anisette(data_dir.to_path_buf()).await.map_err(|error| error.to_string()),
+        AnisetteMode::Server => match settings.anisette_server.as_deref() {
+            Some(address) => companion.share_server_anisette(address).await.map_err(|error| error.to_string()),
+            None => Err("Give the anisette server's address.".to_string()),
+        },
+        AnisetteMode::Off | AnisetteMode::Retired => {
+            companion.stop_builtin_anisette().await;
+            Ok(())
+        }
+    }
+}
+
+/// How long no app may hold the companion's ports before the login Store takes them: long enough
+/// for one that restarts (an update) to be back.
+const APP_AWAY: u32 = 10;
+
+/// The companion while the app is closed, in the Store the system runs (store_process.rs): the relay, so paired
+/// devices and computers still reach this computer and its Store, and the anisette the app was set to offer. It
+/// steps aside as soon as an app claims the ports (`Front`), and declines pairings, which only a person at the app
+/// can allow. Not the anisette VM: the app runs that, and saves it when it quits.
+pub async fn in_background(store: api::DeviceStore, route: apparition_core::companion_channel::DeveloperRoute) {
+    let (path, data_dir) = (store.dir.join("companion.json"), store.dir.join("anisette"));
+    let read = || std::fs::read(&path).ok().and_then(|data| serde_json::from_slice::<Settings>(&data).ok()).unwrap_or_default();
+    let (relay_port, anisette_port) = ports();
+    let mut running: Option<Companion> = None;
+    let mut away = 0;
+    loop {
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        away = if Front::claimed(&data_dir) { 0 } else { away + 1 };
+        let settings = read();
+        if away == 0 || !settings.relay {
+            if let Some(companion) = running.take() {
+                companion.stop_builtin_anisette().await;
+                tracing::info!("companion: the login Store leaves the ports to the app");
+            }
+            continue;
+        }
+        // After a failure (another relay has the port), every tenth second.
+        if running.is_some() || away % APP_AWAY != 0 {
+            continue;
+        }
+        let log: relay::Log = Arc::new(|line: &str| tracing::info!("companion: {}", crate::applog::scrub(line)));
+        let Ok(companion) = Companion::start(relay_port, anisette_port, settings.advertise, &data_dir, log).await else { continue };
+        let devices = companion.devices.clone();
+        companion.devices.on_pairing(Arc::new(move |id, _| {
+            tracing::info!("companion: a pairing was declined; only the open app can ask about it");
+            devices.decide(id, false);
+        }));
+        companion.set_developer(Some(route.clone()));
+        if settings.anisette == AnisetteMode::Vm {
+            tracing::info!("companion: no anisette while the app is closed; it comes from the VM the app runs");
+        } else if let Err(error) = offer_anisette(&companion, &settings, &data_dir).await {
+            tracing::warn!("companion: no anisette: {}", crate::applog::scrub(&error));
+        }
+        running = Some(companion);
     }
 }
 

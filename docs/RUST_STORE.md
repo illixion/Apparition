@@ -2,7 +2,7 @@
 
 How the Apparition Store is built. What it does, and how to use it, is in
 **[STORE.md](STORE.md)**. The Store began as a Node.js server with a bash build script, and was
-rewritten in Rust so that the desktop app serves it from its own process, with no Node, no bash
+rewritten in Rust so that it is part of Apparition, with no Node, no bash
 and no `devicectl` on the Mac. The Node server is gone; this page is the map of what replaced it.
 
 ## Constraint that does not move
@@ -13,7 +13,7 @@ a Mac (xtool, another Mac) goes through `apparition deploy`, which sends the fin
 
 ## Crate layout
 
-Three crates carry it, plus the desktop app that hosts it.
+Three crates carry it, plus the desktop app that starts it.
 
 - **`service/` (`apparition-service`)**: the Store, as a library, so it tests without Tauri. It
   knows nothing of devices or of the signer. The host supplies them.
@@ -39,6 +39,12 @@ Three crates carry it, plus the desktop app that hosts it.
     suite over `x25519-dalek` and ring, checked against RFC 9180's vectors and a CryptoKit-sealed
     fixture; `traces::receive_report` is their intake (STORE.md, "Problem reports from public copies"). `altsource.rs`, `macapps.rs`: the two feeds. `assets.rs`: the web pages, compiled in
     from `service/public`.
+  - `hosted.rs`: the Store as a computer runs it: its folder, `store.lock` (one Store per folder, let go
+    of by the system however the process ends) and `developer.json`. `process.rs`: that Store as a
+    process, for the login item, the app's child and `apparition store serve`: what ends it, its log,
+    its exit code (0 means it is meant to be down). `supervise.rs`: the app's side: find a Store or
+    start one, follow it, replace one from before an update. It knows no window and tests without one.
+    `answers.rs`: giving the answer token to the app alone (STORE.md, "Approvals").
 - **`installer/` (the `apparition` command line)**: `builder/` is `apparition build` (below),
   `developer.rs` is `apparition mac`, `deploy`, `mcp` and `updates` (a client of the Store over the
   companion channel or the app's loopback), `crash_reports.rs` reads the Store's data folder
@@ -46,12 +52,14 @@ Three crates carry it, plus the desktop app that hosts it.
 - **`core/` (`apparition-core`)**: pairing and tunnels, installing, launching with console and JIT,
   app data containers, uninstall, the signer, and the companion channel the other computers come
   through. The Store reaches all of it through the `Devices` trait and the command line.
-- **`desktop/`**: hosts the Store. `host.rs` and `developer.rs` start it in-process on a tokio task,
-  bound to `127.0.0.1` on `config.json`'s `port`, with a token made at launch and held in memory,
-  and write `developer.json` for agents on the same computer. `store_devices.rs` implements
-  `Devices` over the core's pairings. The companion channel forwards `/developer/*` from paired
-  computers to the Store with the app's token added. Stopping the app drops the task: the Store
-  never outlives it.
+- **`desktop/`**: the Store's window. `store_process.rs` is the same program run as the Store
+  (`Apparition --store=login` or `--store=child`), before anything of Tauri. It is the app's own
+  executable, not the command line, because macOS ties the Local Network permission and an ad-hoc
+  signed app's Keychain access to an executable's identity. `login_item.rs` has the system start it
+  (`SMAppService`, or systemd). `host.rs` and `developer.rs` keep the page, the Developer tab and the
+  companion on the running Store. The companion channel forwards `/developer/*` from paired computers
+  to the Store with its token added; `companion::in_background` does that in the login Store while no
+  app holds the ports (`Front`).
 
 ## `apparition build`
 

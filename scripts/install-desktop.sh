@@ -152,17 +152,20 @@ echo "▶ Quitting the running app (if any)…"
 # quit it. If it ignores the quit, it is stopped by its process id (below), never by name.
 # Matched by the installed binary's path: a bare name also matches the iOS Apparition app in the Simulator.
 BINARY="$DEST/Contents/MacOS/$APP_NAME"
-running() { pgrep -f "^$BINARY( |\$)" >/dev/null 2>&1; }
 # The process ids of this app's own binary, each checked against `ps` so only a process whose
 # executable is exactly the installed one is ever signalled (the pattern alone is not trusted).
 app_pids() {
   local pid
   for pid in $(pgrep -f "^$BINARY( |\$)" 2>/dev/null); do
     case "$(ps -o command= -p "$pid" 2>/dev/null)" in
+      # The Store's own process (desktop/src/store_process.rs) isn't the app: its login item may be
+      # building, and the new app replaces it by itself once it is done.
+      "$BINARY --store="*) ;;
       "$BINARY"|"$BINARY "*) echo "$pid" ;;
     esac
   done
 }
+running() { [[ -n "$(app_pids)" ]]; }
 wait_for_exit() {  # $1 = tenths of a second to wait
   local _
   for _ in $(seq 1 "$1"); do

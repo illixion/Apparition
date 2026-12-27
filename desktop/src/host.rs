@@ -1,115 +1,107 @@
-//! The Apparition Store inside this app, which is then its GUI.
+//! The Apparition Store this app is the window of.
 //!
-//! The Store (`apparition-service`) runs in this process on the loopback port of config.json's
-//! `port` (8484 by default: what apps upload debug traces to, and what `tailscale serve` points
-//! at), with a token only this app and the agents on this computer (`developer.json`) hold. Its
-//! web pages stay off until the person turns them on with a password (`host_web_ui`), which also
-//! lets other devices' Apparition connect. Apps' signed trace uploads, OTA links, the AltStore
-//! feed and Mac downloads work either way while the app is open.
+//! The Store (`apparition-service`) runs in a process of its own (store_process.rs): one the system
+//! starts at login and keeps (login_item.rs), or, where that isn't possible or wanted, one this app
+//! starts and stops on quit. `apparition_service::supervise` finds, starts, follows and replaces it.
+//! It listens on the loopback port of config.json's `port` (8484 by default: what apps upload
+//! debug traces to, and what `tailscale serve` points at), with a token only this app and the
+//! programs of this user (`developer.json`) hold. Its web pages stay off until the person turns
+//! them on with a password (`host_web_ui`), which also lets other devices' Apparition connect.
 //!
 //! The Store's config and data live in `~/Library/Application Support/Apparition/Store` (the
 //! per-OS equivalent elsewhere): `config.json`, `data/` (traces, logs, state, kept clones).
 
-use std::path::PathBuf;
-use std::sync::Mutex;
-use std::time::Instant;
+use std::sync::Arc;
 
-use apparition_core::companion_channel::DeveloperRoute;
+use apparition_service::hosted::AnswerToken;
+use apparition_service::supervise::{Config, Supervisor};
 use serde_json::{Value, json};
 
 use crate::service::BuildService;
 
-struct Running {
-    stop: Box<dyn FnOnce() + Send>,
-    route: DeveloperRoute,
-    started: Instant,
-}
+pub struct ServiceHost(pub Arc<Supervisor>);
 
-#[derive(Default)]
-pub struct ServiceHost {
-    running: Mutex<Option<Running>>,
-    last_error: Mutex<Option<String>>,
-    /// One start at a time: the Developer tab and the launch both ask for it.
-    start_turn: tokio::sync::Mutex<()>,
-}
-
-pub(crate) fn support_dir() -> PathBuf {
-    apparition_service::hosted::store_dir()
+impl Default for ServiceHost {
+    fn default() -> Self {
+        ServiceHost(Arc::new(Supervisor::new(Config {
+            dir: apparition_service::hosted::store_dir(),
+            program: std::env::current_exe().unwrap_or_default(),
+            child_args: vec![crate::store_process::CHILD.into()],
+            login: crate::login_item::here(),
+        })))
+    }
 }
 
 impl ServiceHost {
-    /// Whether it is running, with where and why not; nothing secret.
-    fn status(&self) -> Value {
-        let running = self.running.lock().unwrap();
-        json!({
-            "available": cfg!(target_os = "macos"),
-            "running": running.is_some(),
-            "bundled": true,
-            "port": running.as_ref().map(|r| r.route.address.port()),
-            "uptimeSeconds": running.as_ref().map(|r| r.started.elapsed().as_secs()),
-            "folder": support_dir().display().to_string(),
-            "error": self.last_error.lock().unwrap().clone(),
-        })
-    }
-
-    /// Starts the Store if it isn't running, and says where it is.
-    pub async fn start(&self) -> Result<DeveloperRoute, String> {
-        let _turn = self.start_turn.lock().await;
-        if let Some(running) = self.running.lock().unwrap().as_ref() {
-            return Ok(running.route.clone());
-        }
-        match crate::developer::start_store().await {
-            Ok((route, moved, stop)) => {
-                // Running, but not where apps and links expect it: worth saying.
-                if let Some(note) = &moved {
-                    tracing::warn!("Store: not on its usual port: {}", crate::applog::scrub(note));
-                }
-                *self.last_error.lock().unwrap() = moved;
-                *self.running.lock().unwrap() = Some(Running { stop, route: route.clone(), started: Instant::now() });
-                Ok(route)
-            }
-            Err(error) => {
-                tracing::warn!("Store: didn't start: {}", crate::applog::scrub(&error));
-                *self.last_error.lock().unwrap() = Some(error.clone());
-                Err(error)
-            }
-        }
-    }
-
-    fn stop(&self) {
-        if let Some(running) = self.running.lock().unwrap().take() {
-            tracing::info!("Store: stopping after {} s", running.started.elapsed().as_secs());
-            (running.stop)();
-            crate::developer::store_stopped();
-        }
+    /// What proves to the Store that an answer to an approval comes from this app
+    /// (`apparition_service::approvals`), for the `X-Apparition-Answer` header. Asked for when it
+    /// is needed, never kept or shown: a Store that restarted has another. None when the Store
+    /// takes no answers from this app (one run in a terminal).
+    #[allow(dead_code)] // The approvals page uses it.
+    pub async fn answer_token(&self) -> Option<AnswerToken> {
+        self.0.answer_token().await
     }
 }
 
+/// Whether it is running, how and where; nothing secret.
+async fn status(host: &ServiceHost) -> Value {
+    let mut status = host.0.status().await;
+    status["available"] = json!(cfg!(target_os = "macos"));
+    status["bundled"] = json!(true);
+    status["folder"] = json!(apparition_service::hosted::store_dir().display().to_string());
+    // What kept it from running, or from where apps and links expect it; the rest is for Settings.
+    let wanted = apparition_service::hosted::ensure_config(&apparition_service::hosted::store_dir()).map(|(_, port)| json!(port)).unwrap_or_default();
+    status["error"] = if status["running"] != true {
+        status["note"].clone()
+    } else if !wanted.is_null() && wanted != status["port"] {
+        json!(format!("Port {wanted} is taken, so the Store listens on {}: apps' trace uploads and links made for {wanted} don't reach it. Quit what holds {wanted}, then stop the Store and start it again.", status["port"]))
+    } else {
+        Value::Null
+    };
+    status
+}
+
 #[tauri::command]
-pub fn host_status(host: tauri::State<'_, ServiceHost>) -> Value {
-    host.status()
+pub async fn host_status(host: tauri::State<'_, ServiceHost>) -> Result<Value, String> {
+    Ok(status(&host).await)
 }
 
 /// Starts the Store if needed and makes it the one the Developer tab talks to.
 #[tauri::command]
-pub async fn host_connect(host: tauri::State<'_, ServiceHost>, service: tauri::State<'_, BuildService>,
-    companion: tauri::State<'_, std::sync::Arc<crate::companion::CompanionState>>) -> Result<Value, String> {
+pub async fn host_connect(host: tauri::State<'_, ServiceHost>, service: tauri::State<'_, BuildService>) -> Result<Value, String> {
     if !cfg!(target_os = "macos") {
         return Err("Builds need a Mac with Xcode. Connect to one instead.".into());
     }
-    let route = host.start().await?;
-    // A start after a stop has a new token (and maybe port): paired computers get it too.
-    companion.offer_developer(Some(route.clone())).await;
+    let route = host.0.ensure().await?;
     service.adopt_local(route.address.port(), route.token).await
 }
 
 #[tauri::command]
-pub async fn host_stop(host: tauri::State<'_, ServiceHost>, service: tauri::State<'_, BuildService>,
-    companion: tauri::State<'_, std::sync::Arc<crate::companion::CompanionState>>) -> Result<(), String> {
+pub async fn host_stop(host: tauri::State<'_, ServiceHost>, service: tauri::State<'_, BuildService>) -> Result<(), String> {
     service.forget_local();
-    host.stop();
-    companion.offer_developer(None).await;
+    host.0.stop().await;
     Ok(())
+}
+
+/// Whether the Store keeps running without this app. A running one changes over once it has
+/// nothing in progress (`waiting` in the status says so meanwhile).
+#[tauri::command]
+pub async fn host_set_at_login(host: tauri::State<'_, ServiceHost>, on: bool) -> Result<Value, String> {
+    host.0.set_at_login(on).await?;
+    Ok(status(&host).await)
+}
+
+/// Ends the older Store that waits for its work, and that work with it.
+#[tauri::command]
+pub async fn host_replace_now(host: tauri::State<'_, ServiceHost>) -> Result<Value, String> {
+    host.0.replace_now().await?;
+    Ok(status(&host).await)
+}
+
+/// Opens Login Items in System Settings.
+#[tauri::command]
+pub fn host_open_login_items() {
+    crate::login_item::open_settings();
 }
 
 /// Turns the Store's web pages on or off; a password, when given, replaces the old one.
@@ -160,7 +152,7 @@ pub async fn host_settings(service: tauri::State<'_, BuildService>) -> Result<Va
     service.host_call("host", None).await
 }
 
-/// The app is quitting: the Store goes with it.
+/// The app is quitting: a Store it started goes with it, one the system runs stays.
 pub fn shutdown(host: &ServiceHost) {
-    host.stop();
+    host.0.quit();
 }

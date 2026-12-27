@@ -121,6 +121,11 @@ impl Signals {
     }
 }
 
+/// A line in the log (stderr), for a program that otherwise prints nothing.
+pub fn note(line: &str) {
+    eprintln!("{line}");
+}
+
 /// The log of a Store without a terminal, in its folder.
 pub fn log_path(dir: &Path) -> PathBuf {
     dir.join("store.log")

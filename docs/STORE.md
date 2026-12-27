@@ -7,34 +7,68 @@ signed debug traces from apps that link [DebugTrace](https://github.com/illixion
 reaches those apps' debug servers, serves an AltStore feed and Mac app downloads, and re-signs an
 installed app with another profile.
 
-It is part of the Apparition desktop app. There is nothing to install or run besides the app: it
-starts with Apparition, runs in the app's own process and stops when you quit. This page is the
+It is part of the Apparition desktop app, and there is nothing else to install. It runs as a process
+of its own, so agents, devices and automatic updates reach it with the app closed. This page is the
 reference. **[DEVELOPER.md](DEVELOPER.md)** is the guide to setting it up and using it from the
 Developer tab, **[REMOTE_DEVELOPER.md](REMOTE_DEVELOPER.md)** covers driving it from another
 computer, and **[RUST_STORE.md](RUST_STORE.md)** describes how it is built.
 
 ## Where it runs
 
-- **In the desktop app.** The Store listens on `127.0.0.1` on the `port` in `config.json` (8484 by
-  default). If that port is taken it listens on another free one and says so in the app's log; apps
+- **As a process of its own**, which the desktop app starts and uses
+  ([how](#a-process-of-its-own)). It listens on `127.0.0.1` on the `port` in `config.json` (8484 by
+  default). If that port is taken it listens on another free one and says so in its log; apps
   that upload traces to 8484 and a `tailscale serve` pointed there then miss it, so keep the port
   free (the app's Developer tab shows it when this happens). Nothing outside the computer reaches the
   port directly: other computers come through the companion's encrypted channel, and devices through
   an HTTPS address you put in front of it (see "Security").
 - **Without the app: `apparition store serve`.** The same Store, folder and port, in a terminal,
   under launchd or systemd, until Ctrl-C or SIGTERM. One Store runs per folder: `serve` refuses
-  while the app's runs, and the reverse. `apparition relay` beside it offers it to computers paired
-  for developer access, as the app's companion does. `APPARITION_STORE_DIR` runs a Store over
-  another folder (a second Store, a test). Stopping a Store (quitting the app, Stop in the Developer
-  tab, or ending `serve`) stops its running builds too and notes them as failed.
+  while another runs, and the app uses a `serve` it finds and never stops it by itself.
+  `apparition relay` beside it offers it to computers paired for developer access, as the app's
+  companion does. `APPARITION_STORE_DIR` runs a Store over another folder (a second Store, a test).
+- **Stopping a Store** stops its running builds too, with everything they started, and notes them as
+  failed.
 - **Config and data** are in `~/Library/Application Support/Apparition/Store/` on a Mac
   (`%APPDATA%\Apparition\Store` on Windows, `~/.local/share/Apparition/Store` on Linux):
   `config.json`, and `data/` with `state.json` (what is installed where), `queue.json` (build
   jobs), `logs/` (one log per build), `clones/` (build clones), `traces/`, `crashlogs/`, `ota/`,
   `altsource/`, `macapps/`, `sessions.json` and `secret`. `developer.json` appears beside them while
-  a Store runs.
+  a Store runs, and `store.log` is what it printed.
 - **Builds need a Mac with Xcode.** On Windows and Linux the Store runs too, with kept builds,
   deploys from other computers, traces and the apps' debug servers, but it doesn't build.
+
+## A process of its own
+
+Settings › At login has **Keep the Store running when Apparition is closed**, on unless you turn it
+off, and says how the Store runs now:
+
+| | Started by | Ends |
+|---|---|---|
+| **On its own** | the system, at login and after a crash | when you log out, or stop it |
+| **With Apparition** | the app | when you quit the app, or the app dies |
+
+- **macOS 13 and later:** a launch agent inside the app (`Contents/Library/LaunchAgents`), listed
+  under Apparition in System Settings › General › Login Items. Apparition has to be in the
+  Applications folder (yours or the Mac's). Switched off there, the Store runs with Apparition, and
+  Settings says so.
+- **Linux:** a systemd user unit in the .deb (`apparition-store.service`). An AppImage runs the Store
+  with Apparition.
+- **Windows:** always with Apparition. The background service setup installs doesn't fit: it runs as
+  another user while nobody is signed in, so it reaches none of your projects or keys.
+
+If the login item doesn't start, the app runs the Store itself and says why. When the Store restarts,
+the app, `apparition mcp` and `apparition relay` move to the new one by themselves.
+
+**After an update** the Store from before it is replaced once it has nothing in progress. Settings shows
+what it waits for, and can stop it at once. Where the Store runs with Apparition, updating is refused
+while something is in progress, because quitting would stop it. (An ad-hoc signed Mac app is tied to
+its exact build, so its login item is set up again after an update, which can take up to a minute.)
+
+**The companion** (the relay and the anisette server) stays in the app while it is open: pairing and key
+requests need its window, and it runs the anisette VM. With the app closed, a Store that runs on its
+own takes over the relay, so paired devices and computers still reach it. It declines new pairings and
+offers no anisette from the VM.
 
 ## From the command line
 
@@ -186,7 +220,7 @@ are kept untouched, never rejected. A fresh Store starts with
 
 | Key | What it does |
 |---|---|
-| `port` | The loopback port (default 8484). Needs the Store restarted (quit and reopen the app). |
+| `port` | The loopback port (default 8484). Needs the Store restarted (Stop, then Start in the Developer tab). |
 | `repos` | The projects, below. |
 | `bundlePrefix` | A string or a list. Only apps whose bundle ID starts with one of these are tracked from a device's app inventory. Empty tracks all of them. |
 | `deployDefaults` | Which deploy-menu checkboxes start ticked: `launch`, `mcp` (default on), `jit`, `buildDebug`, `inject`. Per repo too: a repo's keys win. Non-boolean values are ignored. |
@@ -702,8 +736,17 @@ for that same app, device and action. No answer is a no.
 - **The answer token** is made by the app that hosts or starts the Store
   (`hosted::AnswerToken::new()`) and is kept in memory only, never in a file, an argument or the
   environment. An app with the Store in its process passes it as `hosted::Options.answer_token`; one
-  that runs `apparition store serve --answer-token-stdin` writes it as the first line of that
-  process's input.
+  that starts the Store writes it as the first line of that process's input (the desktop app's child,
+  and `apparition store serve --answer-token-stdin`).
+- **A Store the system started** has no input from the app, so it makes the token itself and gives it
+  out on `answers.sock` in its folder, after asking the system who connected. On a Mac the program must
+  meet the Store's own code signature: the same team and app, or for an ad-hoc signed one the very
+  same build. On Linux it must run the same program file. The app checks the Store the same way.
+- **What this protects against:** an agent, a script or the command line answering for you by reading
+  the Store's files or calling its API. **What it doesn't:** a program running as you that sets out to
+  get in. It can load code into an app without the hardened runtime (which ad-hoc signed releases
+  don't have), start Apparition's program itself, or click in its window. A Store run in a terminal
+  without the flag gives nobody the token.
 
 ## JIT apps
 
@@ -849,7 +892,7 @@ The Debug window is the same page signed in by a one-time link, with the pages o
 
 ## The service API and the desktop app
 
-The desktop app is the Store's client on the Mac: it starts the Store in its own process and
+The desktop app is the Store's client on the Mac: it finds or starts the Store ([how](#a-process-of-its-own)) and
 talks to it with a 43-character token it makes at launch and keeps in memory, as a bearer on
 `/api/service/v1/*`. The same API serves Apparition on devices and other Macs, which sign in with
 the web password (`POST /api/service/connect {password}` returns a session token; password changes
@@ -879,13 +922,13 @@ remote hosts and don't follow redirects. Only the service address is remembered 
 - **Only the app's token** (which `apparition store` on the same computer reads from `developer.json`) reaches `GET /api/service/v1/host` (status) and `POST
   /api/service/v1/host/web-ui {enabled, password?}`, and `POST /api/service/v1/host/web-link`, which
   returns `/host-login?code=...`: a code good once for 60 seconds that becomes an in-memory session
-  cookie (gone when the app quits), which passes the web gate even with the pages off. The Debug window
+  cookie (gone when the Store stops), which passes the web gate even with the pages off. The Debug window
   window uses it. Computers paired for developer access come in with the app's token too, but the
   channel names them (`X-Apparition-Computer`), and the Store gives them what a password session
   gets: builds, deploys, debugging, not the password, the pages or sign-in links. The channel also
   drops `X-Forwarded-*` and `Tailscale-*` headers they send.
 - **Agents on the Mac** use the app's token through `developer.json` in the Store's folder (the
-  loopback URL, token and pid, mode 0600, removed when the app quits), which `apparition mcp`,
+  loopback URL, token, pid and how it was started, mode 0600, removed when the Store stops), which `apparition mcp`,
   `apparition updates`, `apparition deploy` and `apparition store` read. Other computers come through the companion's
   encrypted channel with a pairing of their own, see
   [REMOTE_DEVELOPER.md](REMOTE_DEVELOPER.md).

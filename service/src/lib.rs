@@ -1,7 +1,7 @@
 //! Apparition Store in Rust. Scope and phases: docs/RUST_STORE.md.
 //!
-//! A library, so it tests without Tauri; the desktop app runs it in-process, and so does
-//! `apparition store serve` (`hosted`, with the `hosted` feature).
+//! A library, so it tests without Tauri; the desktop app runs it as a process of its own, and so
+//! does `apparition store serve` (`process`, with the `hosted` feature).
 
 //! It runs on macOS, Windows and Linux. What needs a Mac (Xcode builds, `inject`) says so when
 //! asked for elsewhere; kept builds, deploys from other

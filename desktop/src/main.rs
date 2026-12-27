@@ -18,8 +18,10 @@ mod companion;
 mod developer;
 mod flow;
 mod host;
+mod login_item;
 mod report;
 mod service;
+mod store_process;
 mod updater;
 mod vm;
 #[cfg(target_os = "macos")]
@@ -31,9 +33,9 @@ use std::sync::Arc;
 
 use tauri::Manager;
 
-fn main() {
+fn runtime() -> &'static tokio::runtime::Runtime {
     static RUNTIME: std::sync::OnceLock<tokio::runtime::Runtime> = std::sync::OnceLock::new();
-    let runtime = RUNTIME.get_or_init(|| {
+    RUNTIME.get_or_init(|| {
         tokio::runtime::Builder::new_multi_thread()
             .thread_name("tokio-rt-worker")
             // Windows defaults thread stacks to 1 MiB (vs 8 MiB on Unix); unoptimised debug
@@ -42,7 +44,15 @@ fn main() {
             .enable_all()
             .build()
             .expect("couldn't start async runtime")
-    });
+    })
+}
+
+fn main() {
+    // The Store's own process: no window, no tray, none of what follows.
+    if let Some(code) = store_process::run_if_asked() {
+        std::process::exit(code);
+    }
+    let runtime = runtime();
     tauri::async_runtime::set(runtime.handle().clone());
 
     apparition_core::api::init();
@@ -77,6 +87,9 @@ fn main() {
             host::host_status,
             host::host_connect,
             host::host_stop,
+            host::host_set_at_login,
+            host::host_replace_now,
+            host::host_open_login_items,
             host::host_web_ui,
             host::host_settings,
             host::host_open_console,

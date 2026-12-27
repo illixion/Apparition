@@ -198,9 +198,9 @@ impl BuildService {
 
     /// Sends a request on `session`. When the service is this app's own and the request can't
     /// get through, the connection is rebuilt from scratch and the request tried once more: the
-    /// service is in this process, so a failure is the app's old connection going bad (a pooled
-    /// socket, proxy settings read at the time), not the service being away, and a person
-    /// shouldn't have to Stop and Start it to get a fresh one.
+    /// service is on this computer, so a failure is the app's old connection going bad (a pooled
+    /// socket, proxy settings read at the time), and a person shouldn't have to Stop and Start it
+    /// to get a fresh one. A Store that restarted has a new token: developer.rs adopts that.
     async fn send(
         &self,
         session: Session,

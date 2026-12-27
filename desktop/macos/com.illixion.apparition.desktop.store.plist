@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The Apparition Store as a login item (desktop/src/login_item.rs). Lives in the app, at
+     Contents/Library/LaunchAgents; the app registers it with SMAppService. -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.illixion.apparition.desktop.store</string>
+	<key>BundleProgram</key>
+	<string>Contents/MacOS/Apparition</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>Apparition</string>
+		<string>--store=login</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<!-- Started again when it crashes or is killed; exit code 0 means it is meant to be down. -->
+	<key>KeepAlive</key>
+	<dict>
+		<key>SuccessfulExit</key>
+		<false/>
+	</dict>
+	<key>ThrottleInterval</key>
+	<integer>5</integer>
+	<!-- Its builds get 8 seconds to end. -->
+	<key>ExitTimeOut</key>
+	<integer>30</integer>
+	<!-- Builds run in it: not throttled as background work is. -->
+	<key>ProcessType</key>
+	<string>Interactive</string>
+	<key>LimitLoadToSessionType</key>
+	<string>Aqua</string>
+</dict>
+</plist>

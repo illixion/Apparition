@@ -38,22 +38,23 @@ pub enum AnisetteSource {
 }
 
 /// The claim an Apparition someone is using (the desktop app, `apparition relay` in a terminal)
-/// makes on the companion's ports, on a Windows PC where the background service
-/// (`apparition-cli service`, which setup installs for everyone) would otherwise hold them.
+/// makes on the companion's ports, where a background process would otherwise hold them: on a
+/// Windows PC the service setup installs for everyone (`apparition-cli service`), on a Mac or
+/// Linux computer the Apparition Store the system starts at login.
 ///
-/// The service is the companion while nobody is signed in. An Apparition with a person in front
-/// of it can ask them to approve a pairing, which the service can't, so the service steps aside
+/// The service is the companion while nobody is signed in, and the Store while the app is closed. An Apparition with a person in front
+/// of it can ask them to approve a pairing, which neither can, so they step aside
 /// for as long as one holds this, and takes the ports back within a second or two of its going.
 /// The claim is a file in the companion's folder (`front.lock`), held open so that nothing else
-/// can open it: Windows lets go of it when the program ends, however it ends, so a crash never
-/// leaves the service waiting. Elsewhere there is no such service and a claim is empty.
+/// can open it (Windows) or lock it (elsewhere): the system lets go of it when the program ends,
+/// however it ends, so a crash never leaves the others waiting.
 pub struct Front(#[allow(dead_code)] Option<std::fs::File>);
 
 impl Front {
     const FILE: &str = "front.lock";
 
     /// Claims the ports for this program, for as long as the value lives. Empty when another
-    /// Apparition holds the claim already (it has the ports too), or off Windows.
+    /// Apparition holds the claim already (it has the ports too).
     pub fn claim(data_dir: &Path) -> Front {
         #[cfg(windows)]
         {
@@ -63,7 +64,15 @@ impl Front {
         }
         #[cfg(not(windows))]
         {
-            let _ = data_dir;
+            let _ = std::fs::create_dir_all(data_dir);
+            let Ok(file) = std::fs::OpenOptions::new().write(true).create(true).truncate(false).open(data_dir.join(Self::FILE)) else { return Front(None) };
+            // A look (`claimed`) holds the lock for an instant, so one refusal isn't an answer.
+            for _ in 0..5 {
+                if file.try_lock().is_ok() {
+                    return Front(Some(file));
+                }
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
             Front(None)
         }
     }
@@ -73,7 +82,7 @@ impl Front {
         self.0.is_some()
     }
 
-    /// Whether some program holds the claim now: what the service asks.
+    /// Whether some program holds the claim now: what the service and the login Store ask.
     pub fn claimed(data_dir: &Path) -> bool {
         #[cfg(windows)]
         {
@@ -86,9 +95,28 @@ impl Front {
         }
         #[cfg(not(windows))]
         {
-            let _ = data_dir;
-            false
+            std::fs::OpenOptions::new().read(true).open(data_dir.join(Self::FILE))
+                .is_ok_and(|file| matches!(file.try_lock_shared(), Err(std::fs::TryLockError::WouldBlock)))
         }
+    }
+}
+
+#[cfg(test)]
+mod front_tests {
+    use super::Front;
+
+    #[test]
+    fn one_program_claims_the_ports_and_others_see_it() {
+        let dir = std::env::temp_dir().join(format!("apparition-front-{}", std::process::id()));
+        assert!(!Front::claimed(&dir), "nothing there yet");
+        let claim = Front::claim(&dir);
+        assert!(claim.held() && Front::claimed(&dir));
+        assert!(!Front::claim(&dir).held(), "a second one gets none");
+        assert!(Front::claimed(&dir), "and doesn't take the first one's");
+        drop(claim);
+        assert!(!Front::claimed(&dir));
+        assert!(Front::claim(&dir).held());
+        let _ = std::fs::remove_dir_all(dir);
     }
 }
 
