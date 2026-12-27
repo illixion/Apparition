@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use apparition_core::api::paired_mac::{self, Access, Reply, Upload};
+use apparition_service::mcp::{CLIENT_META, FOLDER_META};
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt};
 
@@ -56,6 +57,15 @@ impl Target {
             Target::Paired { name, .. } => name.clone(),
             Target::Local { .. } => "this computer".into(),
             Target::Remote(login) => login.name(),
+        }
+    }
+
+    /// Whether the Store runs on this computer, so a path here means the same there.
+    fn is_here(&self) -> bool {
+        match self {
+            Target::Paired { .. } => false,
+            Target::Local { .. } => true,
+            Target::Remote(login) => matches!(login.url.host_str(), Some("localhost" | "127.0.0.1" | "[::1]")),
         }
     }
 
@@ -234,7 +244,10 @@ pub async fn mcp(args: &[String]) -> Result<(), Error> {
         _ => return Err(fail("usage: apparition mcp [--local]")),
     };
     let target = Arc::new(Target::find(local)?);
-    eprintln!("apparition mcp: the apps' debug servers through {}", target.name());
+    eprintln!("apparition mcp: apps, builds and devices through {}", target.name());
+    // The folder says which checkout or worktree the agent works in, where the Store can see it.
+    let folder = if target.is_here() { std::env::current_dir().ok() } else { None };
+    let mut client = None;
     let stdout = Arc::new(tokio::sync::Mutex::new(tokio::io::stdout()));
     let mut lines = tokio::io::BufReader::new(tokio::io::stdin()).lines();
     let mut tasks = tokio::task::JoinSet::new();
@@ -242,6 +255,7 @@ pub async fn mcp(args: &[String]) -> Result<(), Error> {
         if line.trim().is_empty() {
             continue;
         }
+        let line = signed(line, &mut client, folder.as_deref());
         let (target, stdout) = (target.clone(), stdout.clone());
         // Each message on its own, so a slow call doesn't hold up a quick one.
         tasks.spawn(async move {
@@ -254,6 +268,29 @@ pub async fn mcp(args: &[String]) -> Result<(), Error> {
     }
     while tasks.join_next().await.is_some() {}
     Ok(())
+}
+
+/// The message with who sends it: the client's name, which it gives only in `initialize`, and its
+/// folder. The Store keeps no sessions, so each call carries them; approvals and jobs show the name.
+fn signed(line: String, client: &mut Option<String>, folder: Option<&Path>) -> String {
+    let Ok(mut message) = serde_json::from_str::<Value>(&line) else { return line };
+    if message["method"] == "initialize" {
+        *client = message.pointer("/params/clientInfo/name").and_then(Value::as_str).map(String::from);
+    }
+    if message["method"] != "tools/call" {
+        return line;
+    }
+    let Some(params) = message["params"].as_object_mut() else { return line };
+    let meta = params.entry("_meta").or_insert_with(|| json!({}));
+    let Some(meta) = meta.as_object_mut() else { return line };
+    // Only what this bridge knows, never what the message claims.
+    for (key, value) in [(CLIENT_META, client.clone()), (FOLDER_META, folder.map(|f| f.to_string_lossy().into_owned()))] {
+        match value {
+            Some(value) => { meta.insert(key.into(), json!(value)); }
+            None => { meta.remove(key); }
+        }
+    }
+    message.to_string()
 }
 
 /// The reply to one message, or `None` for a notification.
@@ -313,6 +350,22 @@ mod tests {
     fn names_are_encoded_for_the_query() {
         assert_eq!(super::encode("My App 2.ipa"), "My%20App%202.ipa");
         assert_eq!(super::encode("a&b=c"), "a%26b%3Dc");
+    }
+
+    #[test]
+    fn calls_carry_the_clients_name_and_folder() {
+        use super::{CLIENT_META, FOLDER_META, Value, signed};
+        let mut client = None;
+        let folder = std::path::Path::new("/work/App");
+        let hello = r#"{"id":1,"method":"initialize","params":{"clientInfo":{"name":"claude-code"}}}"#;
+        assert_eq!(signed(hello.into(), &mut client, Some(folder)), hello);
+        let call = r#"{"id":2,"method":"tools/call","params":{"name":"status","_meta":{"progressToken":7,"apparition/client":"someone else"}}}"#;
+        let sent: Value = serde_json::from_str(&signed(call.into(), &mut client, Some(folder))).unwrap();
+        let meta = &sent["params"]["_meta"];
+        assert_eq!((&meta[CLIENT_META], &meta[FOLDER_META], &meta["progressToken"]), (&"claude-code".into(), &"/work/App".into(), &7.into()));
+        let elsewhere: Value = serde_json::from_str(&signed(call.into(), &mut None, None)).unwrap();
+        assert_eq!(elsewhere["params"]["_meta"], serde_json::json!({ "progressToken": 7 }));
+        assert_eq!(signed("not json".into(), &mut client, None), "not json");
     }
 }
 

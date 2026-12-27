@@ -19,11 +19,13 @@ paired for developer access (`apparition mac pair`), else the Apparition app's (
 here; --local insists on this computer's. --json prints the
 Store's answer as it is.
 
-  apparition store serve [--port <port>]
+  apparition store serve [--port <port>] [--answer-token-stdin]
       Run the Store without the app, in the app's folder and on config.json's port (8484), until
       Ctrl-C or SIGTERM. What the app's Store does, it does: builds and the update queue, OTA and
       AltStore links, Mac downloads, re-signs, trace uploads, MCP at /mcp. `apparition relay`
-      beside it lets paired computers reach it. Only one Store runs per folder.
+      beside it lets paired computers reach it. Only one Store runs per folder. --answer-token-stdin
+      is for an app that runs the Store as its own process: it reads, as one line, the token that app
+      answers agents' approval requests with. Without it, requests to remove an app are refused.
   apparition store login <address> [--password-stdin]
       Sign in to another computer's Store with its password (set under Web UI and other devices
       in its Apparition, or `apparition store web-ui on --password` there). The address is HTTPS,
@@ -294,11 +296,15 @@ async fn logout(opts: &Opts) -> Result<(), Error> {
 
 async fn serve(args: &[String]) -> Result<(), Error> {
     let opts = Opts::parse(args)?;
-    opts.only(&[])?;
+    opts.only(&["--answer-token-stdin"])?;
     let port = opts.value("--port").map(|p| p.parse::<u16>().map_err(|_| fail("--port needs a number"))).transpose()?;
     let name = format!("Apparition Store on {}", apparition_core::relay::machine_name());
     let mut options = apparition_service::hosted::Options::new(name);
     options.port = port;
+    // An app that runs the Store as its own process passes the token that answers approvals here.
+    if opts.has("--answer-token-stdin") {
+        options.answer_token = Some(apparition_service::hosted::AnswerToken::read(std::io::stdin().lock()).map_err(fail)?);
+    }
     let mut hosted = apparition_service::hosted::start(options).await.map_err(fail)?;
     if let Some(moved) = hosted.moved() {
         eprintln!("warning: {moved}");
