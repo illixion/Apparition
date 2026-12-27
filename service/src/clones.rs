@@ -175,7 +175,8 @@ pub fn prepare(clones: &Path, repo: &Path, branch: &str, rev: &str, exclude: &[S
     }
     // Into a ref of its own, so the clone's checked-out branch never blocks the fetch.
     git(&app, &["fetch", "-q", "--no-tags", &repo.to_string_lossy(), &format!("+refs/heads/{branch}:refs/remotes/store/{branch}")], log)?;
-    git(&app, &["checkout", "-q", "-f", "-B", branch, rev], log)?;
+    // The copy lists the checkout's worktrees as its own, and one of them may have this branch.
+    git(&app, &["checkout", "-q", "-f", "--ignore-other-worktrees", "-B", branch, rev], log)?;
     git(&app, &["clean", "-q", "-fd"], log)?;
     if app.join(".gitmodules").is_file() {
         git(&app, &["submodule", "update", "-q", "--init", "--recursive", "--force"], log)?;
